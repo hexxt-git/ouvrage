@@ -5,18 +5,17 @@ import type { Person, Project } from "./projects.js";
 export const DOCUMENT_KINDS = ["cdc", "tdr", "prd", "brd", "srs", "frd", "other"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-/** `planned` is a document the project will have and nobody has started. */
-export const DOCUMENT_STATUSES = ["planned", "draft", "review", "approved"] as const;
+export const DOCUMENT_STATUSES = ["draft", "review", "approved"] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
 export const DOCUMENT_TITLE_MAX = 200;
 
 export const documentTitleSchema = z.string().trim().min(1).max(DOCUMENT_TITLE_MAX);
 
-/** A document as its project lists it; without a title until it is started. */
+/** A document as its project lists it. */
 export type ProjectDocument = {
     id: string;
-    title: string | null;
+    title: string;
     kind: DocumentKind;
     status: DocumentStatus;
 };

@@ -41,7 +41,7 @@ test("an agent can join with a name and a password", async () => {
             { ref: "Name", action: "setValue", args: ["Amina"] },
             { ref: refOf("Password"), action: "setValue", args: ["Correct horse 1!"] },
             { ref: "Confirm password", action: "setValue", args: ["Correct horse 1!"] },
-            { ref: "Join workspace", action: "press" },
+            { ref: "Create account and join", action: "press" },
         ],
     });
     expect(result.ok, result.error?.message).toBe(true);
@@ -64,7 +64,7 @@ test("declining says so", async () => {
 });
 
 test("another account is told whose invitation it is", () => {
-    setup({ signedInAs: "karim@example.com" });
+    setup({ signedInAs: "karim@example.com", invitation: { ...invitation, hasAccount: true } });
     expect(
         screen.getByText("This invitation is for another account. Switch accounts to accept it."),
     ).toBeTruthy();
@@ -83,6 +83,6 @@ test("a refused join shows why", async () => {
     await userEvent.type(screen.getByLabelText("Name"), "Amina");
     await userEvent.type(screen.getByLabelText("Password"), "Correct horse 1!");
     await userEvent.type(screen.getByLabelText("Confirm password"), "Correct horse 1!");
-    await userEvent.click(screen.getByRole("button", { name: "Join workspace" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
     expect((await screen.findByRole("alert")).textContent).toBe("That didn't work: taken");
 });

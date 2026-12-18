@@ -8,6 +8,17 @@
 @import "@fontsource-variable/instrument-sans";
 @import "./icons.css";
 
+/* The same digits plus the tabular ones Wix Madefor lacks (scripts/tabular-digits.py); it must come after
+   the import to win over it. */
+@font-face {
+    font-family: "Wix Madefor Display Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 800;
+    src: url("../fonts/wix-madefor-display-digits.woff2") format("woff2");
+    unicode-range: U+0030-0039;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

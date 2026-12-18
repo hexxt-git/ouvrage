@@ -21,7 +21,7 @@ export type OverviewData = {
     /** Every issue the AI review ever found, settled ones included. */
     caught: number;
     approved: number;
-    /** All the documents of all the projects, those not started included. */
+    /** All the documents of all the projects. */
     documents: number;
     /** Requirements written, in all documents. */
     requirements: number;

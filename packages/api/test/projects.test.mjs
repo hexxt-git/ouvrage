@@ -7,7 +7,6 @@ const url = process.env.TEST_DATABASE_URL;
 const skip = url ? false : "TEST_DATABASE_URL is not set";
 const PAGE = 24;
 const SAMPLES = 5;
-const SAMPLE_DOCUMENTS = 17;
 
 let db;
 const member = `test-${randomUUID()}`;
@@ -59,7 +58,6 @@ test("a created project is stored, logged, and first in its own workspace only",
         name: "  Port of Oran ",
         client: "Port",
         brief: "A new quay.",
-        kinds: ["cdc", "prd"],
         memberIds: [outsider],
     });
     const { entries, total, counts } = await mine.projects.list({});
@@ -69,7 +67,6 @@ test("a created project is stored, logged, and first in its own workspace only",
     assert.equal(total, SAMPLES + 1);
     assert.equal(counts.notStarted, 2);
     assert.equal((await mine.projects.recent())[0].id, id);
-    assert.equal((await mine.overview.get()).documents, SAMPLE_DOCUMENTS + 2);
     const [entry] = (await mine.logs.list({ area: "project" })).entries;
     assert.deepEqual([entry.action, entry.subject], ["project.created", "Port of Oran"]);
 
@@ -78,13 +75,7 @@ test("a created project is stored, logged, and first in its own workspace only",
         { name, brief, status },
         { name: "Port of Oran", brief: "A new quay.", status: "notStarted" },
     );
-    assert.deepEqual(
-        documents.map(({ kind, title, status }) => [kind, title, status]),
-        [
-            ["cdc", null, "planned"],
-            ["prd", null, "planned"],
-        ],
-    );
+    assert.deepEqual(documents, []);
     assert.equal((await mine.projects.get({ id: "atlas" })).name, "Atlas Mobile App");
     await assert.rejects(caller(outsider, otherId).projects.get({ id }), { code: "NOT_FOUND" });
     const theirs = await caller(outsider, otherId).projects.list({});

@@ -27,7 +27,7 @@ export class Project {
     @Column({ type: "text", default: "" })
     brief: string;
 
-    /** The kinds of document it should end up with (`DOCUMENT_KINDS`). */
+    /** Neither read nor written: documents are added to a project, not declared with it. */
     @Column({ type: "text", array: true, default: () => "'{}'" })
     kinds: string[];
 

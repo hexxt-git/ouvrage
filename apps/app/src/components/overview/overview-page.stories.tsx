@@ -1,15 +1,12 @@
-import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppShell, AppShellSkeleton } from "@/components/shell/app-shell";
 import { LOADING, ME, withApp } from "@/test/stories";
 import { OverviewPage } from "./overview-page";
-import type { OverviewView } from "./overview-view";
 
 function Page() {
-    const [view, setView] = useState<OverviewView>({});
     return (
         <AppShell me={ME}>
-            <OverviewPage view={view} onViewChange={setView} />
+            <OverviewPage />
         </AppShell>
     );
 }

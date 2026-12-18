@@ -29,7 +29,7 @@ export function TableFooter({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             className={cn(
-                "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-table-line px-5 py-3.5",
+                "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-table-line px-5 py-3.5 tabular-nums",
                 className,
             )}
             {...props}
@@ -49,7 +49,7 @@ export function Table({
     return (
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
             <table
-                className={cn("w-full border-separate border-spacing-0 text-start", className)}
+                className={cn("w-full border-separate border-spacing-0 text-start tabular-nums", className)}
                 {...props}
             />
         </div>
@@ -196,7 +196,7 @@ export function Badge({
     return (
         <span
             className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 font-display text-[13px] font-semibold whitespace-nowrap",
+                "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 font-display text-[13px] font-semibold whitespace-nowrap tabular-nums",
                 TONES[tone],
                 className,
             )}
@@ -275,7 +275,7 @@ export function AvatarStack({
                 {rest > 0 && (
                     <span
                         className={cn(
-                            "inline-flex items-center justify-center rounded-full bg-hover font-display font-bold text-ink-soft",
+                            "inline-flex items-center justify-center rounded-full bg-hover font-display font-bold text-ink-soft tabular-nums",
                             disc,
                         )}
                     >

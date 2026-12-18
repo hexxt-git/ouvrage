@@ -72,7 +72,7 @@ test("each card leads to its project's page, which shows it", async () => {
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Kora Analytics Dashboard" })).toBeTruthy();
     expect(screen.getByText("Scheduled reports")).toBeTruthy();
-    expect(screen.getAllByText("1 of 5 approved").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1 of 4 approved").length).toBeGreaterThan(0);
 });
 
 test("an unknown status in the URL shows every project", () => {

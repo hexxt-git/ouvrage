@@ -1,26 +1,22 @@
-import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import type { OverviewData } from "@ouvrage/shared";
 import { LOADING, withApp } from "@/test/stories";
 import { OverviewPage } from "./overview-page";
-import type { OverviewView } from "./overview-view";
+import { useOverviewView } from "./overview-view";
 
 const agent = createAgent();
 
-function Page() {
-    const [view, setView] = useState<OverviewView>({});
-    return <OverviewPage view={view} onViewChange={setView} />;
-}
+beforeEach(() => useOverviewView.setState({ list: "issues" }, true));
 
 const show = (data?: OverviewData) =>
     render(
         <>
             {withApp("/overview", data && { "overview.get": () => data })(
                 () => (
-                    <Page />
+                    <OverviewPage />
                 ),
                 {} as never,
             )}
@@ -37,7 +33,7 @@ test("shows the workspace's figures, and where to start", async () => {
     expect(await screen.findByText("Document health is 86%, up 12 points")).toBeTruthy();
     expect(screen.getByRole("link", { name: "New project" }).getAttribute("href")).toBe("/projects/new");
     expect(screen.getByText("128")).toBeTruthy();
-    expect(screen.getByText("of 17 in your projects")).toBeTruthy();
+    expect(screen.getByText("of 12 in your projects")).toBeTruthy();
     expect(screen.getByText("1,246")).toBeTruthy();
     expect(screen.getByText("documents to approve")).toBeTruthy();
 });
@@ -87,6 +83,22 @@ test("the recent documents have a tab, filtered by status, and lead to their pro
     expect(linksIn("Recent documents")).toHaveLength(3);
 });
 
+test("the open tab is remembered, the filters aren't, and a tab that no longer exists is ignored", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("tab", { name: "Recent documents" }));
+    await userEvent.click(await screen.findByRole("radio", { name: /Approved/ }));
+    expect(JSON.parse(localStorage.getItem("overview")!).state).toEqual({ list: "documents" });
+
+    const reloadWith = async (list: string) => {
+        useOverviewView.setState({ list: "issues" }, true);
+        localStorage.setItem("overview", JSON.stringify({ state: { list }, version: 0 }));
+        await useOverviewView.persist.rehydrate();
+        return useOverviewView.getState().list;
+    };
+    expect(await reloadWith("projects")).toBe("projects");
+    expect(await reloadWith("gone")).toBe("issues");
+});
+
 test("recent activity is the last ten entries of the workspace log", async () => {
     show();
     const card = await screen.findByRole("region", { name: "Recent activity" });
@@ -121,7 +133,7 @@ test("while it loads it says so, without figures or empty messages; a failure sa
                     }),
             })(
                 () => (
-                    <Page />
+                    <OverviewPage />
                 ),
                 {} as never,
             )}

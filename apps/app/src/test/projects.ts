@@ -42,12 +42,12 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
             return { brief: "", ...found };
         },
         "projects.create": (input: unknown) => {
-            const { name, client, kinds } = input as CreateProjectInput;
+            const { name, client } = input as CreateProjectInput;
             const created: Project = {
                 id: crypto.randomUUID(),
                 name,
                 client,
-                documents: kinds.map((kind) => ({ id: kind, title: null, kind, status: "planned" })),
+                documents: [],
                 status: "notStarted",
                 issues: 0,
                 people: [{ name: "Amina Haddad", email: "amina@example.com" }],

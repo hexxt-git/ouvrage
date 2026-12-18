@@ -2,11 +2,9 @@ import {
     PROJECT_PAGE_SIZE,
     projectStatus,
     type CreateProjectInput,
-    type DocumentKind,
     type Person,
     type Project,
     type ProjectDetails,
-    type ProjectDocument,
 } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 
@@ -15,12 +13,11 @@ type Row = {
     name: string;
     client: string;
     brief: string;
-    kinds: DocumentKind[];
     people: Person[];
 };
 
 /** A project and those of its people still in the workspace, its creator first. */
-const SELECT = `SELECT p."id", p."name", p."client", p."brief", p."kinds", COALESCE((
+const SELECT = `SELECT p."id", p."name", p."client", p."brief", COALESCE((
         SELECT json_agg(json_build_object('name', u."name", 'email', u."email")
                         ORDER BY (u."id" = p."createdById") DESC NULLS LAST, u."name")
         FROM "project_member" pm
@@ -29,15 +26,9 @@ const SELECT = `SELECT p."id", p."name", p."client", p."brief", p."kinds", COALE
         WHERE pm."projectId" = p."id"), '[]') AS "people"
     FROM "project" p`;
 
-/** Documents aren't stored yet: a project has the ones it was set up with, none of them started. */
-function toProject({ id, name, client, kinds, people }: Row): Project {
-    const documents = kinds.map((kind): ProjectDocument => ({
-        id: `${id}-${kind}`,
-        title: null,
-        kind,
-        status: "planned",
-    }));
-    return { id, name, client, documents, status: projectStatus(documents, 0), issues: 0, people };
+/** Documents aren't stored yet, so a stored project has none. */
+function toProject({ id, name, client, people }: Row): Project {
+    return { id, name, client, documents: [], status: projectStatus([], 0), issues: 0, people };
 }
 
 const MATCHES = `($2::text IS NULL OR strpos(lower(p."name"), lower($2)) > 0
@@ -78,11 +69,10 @@ export async function projectById(
     return row ? { ...toProject(row), brief: row.brief } : null;
 }
 
-/** How many projects the workspace has, how many match the search, and how many documents they have in all. */
+/** How many projects the workspace has, and how many match the search. */
 export async function projectCounts(db: Db, organizationId: string, search?: string) {
-    const [counts]: [{ total: number; found: number; documents: number }] = await db.query(
-        `SELECT count(*)::int AS "total", count(*) FILTER (WHERE ${MATCHES})::int AS "found",
-                COALESCE(sum(cardinality(p."kinds")), 0)::int AS "documents"
+    const [counts]: [{ total: number; found: number }] = await db.query(
+        `SELECT count(*)::int AS "total", count(*) FILTER (WHERE ${MATCHES})::int AS "found"
          FROM "project" p WHERE p."organizationId" = $1`,
         [organizationId, search || null],
     );
@@ -94,12 +84,12 @@ export async function insertProject(
     db: Db,
     organizationId: string,
     userId: string,
-    { name, client, brief, kinds, memberIds }: CreateProjectInput,
+    { name, client, brief, memberIds }: CreateProjectInput,
 ) {
     const [created]: { id: string; name: string }[] = await db.query(
-        `INSERT INTO "project" ("organizationId", "createdById", "name", "client", "brief", "kinds")
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id", "name"`,
-        [organizationId, userId, name, client, brief, kinds],
+        `INSERT INTO "project" ("organizationId", "createdById", "name", "client", "brief")
+         VALUES ($1, $2, $3, $4, $5) RETURNING "id", "name"`,
+        [organizationId, userId, name, client, brief],
     );
     await db.query(
         `INSERT INTO "project_member" ("projectId", "userId")

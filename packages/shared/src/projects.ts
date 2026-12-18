@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DOCUMENT_KINDS, type ProjectDocument } from "./documents.js";
+import type { ProjectDocument } from "./documents.js";
 
 export const PROJECT_STATUSES = ["notStarted", "inProgress", "attention", "complete"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -15,8 +15,6 @@ export const createProjectSchema = z.object({
     client: z.string().trim().max(PROJECT_NAME_MAX),
     /** What it is about, in the team's words: background for its documents. */
     brief: z.string().trim().max(PROJECT_BRIEF_MAX).default(""),
-    /** The documents it should end up with. */
-    kinds: z.array(z.enum(DOCUMENT_KINDS)).max(DOCUMENT_KINDS.length).default([]),
     /** Who works on it besides its creator, as user ids. */
     memberIds: z.array(z.string().max(100)).max(200).default([]),
 });
@@ -41,6 +39,6 @@ export type ProjectDetails = Project & Pick<CreateProjectInput, "brief">;
 /** Follows from the project's documents; nobody sets it. */
 export function projectStatus(documents: ProjectDocument[], issues: number): ProjectStatus {
     if (issues) return "attention";
-    if (documents.every(({ status }) => status === "planned")) return "notStarted";
+    if (!documents.length) return "notStarted";
     return documents.every(({ status }) => status === "approved") ? "complete" : "inProgress";
 }

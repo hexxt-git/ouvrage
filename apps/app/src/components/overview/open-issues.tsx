@@ -85,7 +85,7 @@ function IssueRow({ issue }: { issue: Issue }) {
                     {summary}
                 </span>
                 <span className="truncate text-sm font-medium text-muted">
-                    {document.title ?? t(`documentKinds.${document.kind}`)}, {section} · {project.name}
+                    {document.title}, {section} · {project.name}
                 </span>
             </span>
             <span title={owner.name}>

@@ -1,23 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Project } from "@ouvrage/shared";
-import { cn } from "@ouvrage/ui/cn";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { AvatarStack } from "@ouvrage/ui/table";
-import papers from "@/assets/papers.avif";
+import sheets from "@/assets/sheets.avif";
 import { ProjectBadge, ProjectProgress } from "./project-status";
 
-/** Ways to lay the sheets on a cover. */
-const POSES = [
-    "right-0 -top-3 size-72 rotate-18",
-    "right-2 -top-4 size-72 -scale-x-100 -rotate-18",
-    "-right-4 -top-5 size-80 rotate-22",
-    "right-6 -top-3 size-72 rotate-15",
-    "-right-2 -top-4 size-80 -scale-x-100 -rotate-22",
-] as const;
-
-/** A project as a cover over its name, how many of its documents are approved, and its people. Covers next to each other differ by `index`. */
-export function ProjectCard({ project, index }: { project: Project; index: number }) {
+/** A project as a cover over its name, how many of its documents are approved, and its people. */
+export function ProjectCard({ project }: { project: Project }) {
     const { t } = useTranslation();
     const { id, name, client, people } = project;
     return (
@@ -32,15 +22,12 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
                     <span className="absolute top-0 left-[38%] h-[30%] w-[30%] bg-graphite/7" />
                     <span className="absolute top-[56%] left-[22%] h-[22%] w-[46%] bg-graphite/7" />
                     <img
-                        src={papers}
+                        src={sheets}
                         alt=""
-                        width={1024}
-                        height={1024}
+                        width={480}
+                        height={556}
                         decoding="async"
-                        className={cn(
-                            "absolute max-w-none transition-[translate] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 motion-reduce:transition-none",
-                            POSES[index % POSES.length],
-                        )}
+                        className="absolute top-5 left-1/2 w-56 max-w-none -translate-x-1/2 transition-[translate] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 motion-reduce:transition-none"
                     />
                 </div>
                 <div className="flex flex-col gap-4 p-3.5">

@@ -60,6 +60,7 @@ export function invitationEmail(input: {
                         "Ouvrage aide les équipes à rédiger et gérer leurs cahiers des charges, termes de référence, PRD et spécifications.",
                     ) +
                     button(input.url, "Rejoindre l’espace") +
+                    paragraph("Pas encore de compte ? Vous choisirez un mot de passe en ouvrant ce lien.") +
                     paragraph(`Ce lien expire dans ${input.days} jours.`),
             ),
         };
@@ -76,6 +77,7 @@ export function invitationEmail(input: {
                     "Ouvrage helps teams write and manage requirement documents: specifications, terms of reference, PRDs and more.",
                 ) +
                 button(input.url, "Join the workspace") +
+                paragraph("No account yet? You’ll choose a password when you open the link.") +
                 paragraph(`This link expires in ${input.days} days.`),
         ),
     };

@@ -170,6 +170,7 @@ test("emails are written in the reader's language and escape what people typed",
     assert.match(fr.subject, /^Ada Lovelace vous invite à rejoindre <b>Acme<\/b> sur Ouvrage$/);
     assert.doesNotMatch(fr.html, /<b>Acme<\/b>/);
     assert.match(fr.html, /administrateur/);
+    assert.match(fr.html, /choisirez un mot de passe/);
     const en = codeEmail({ locale: "en", to: "a@example.com", otp: "123456", purpose: "reset", minutes: 10 });
     assert.match(en.subject, /123456/);
     assert.match(en.html, /new password/);

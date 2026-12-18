@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { DOCUMENT_KINDS, PROJECT_BRIEF_MAX, PROJECT_NAME_MAX, type DocumentKind } from "@ouvrage/shared";
+import { PROJECT_BRIEF_MAX, PROJECT_NAME_MAX } from "@ouvrage/shared";
 import { Button, buttonClass } from "@ouvrage/ui/button";
 import { ChoiceCheckbox, ChoiceCheckboxGroup } from "@ouvrage/ui/choice";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
@@ -15,15 +15,14 @@ import { toast } from "@ouvrage/ui/toast";
 import { Loading } from "@/components/common/loading";
 import { FormError } from "@/components/common/form-error";
 import { useTRPC } from "@/trpc";
-import { KIND_ICONS } from "./kind-icons";
 import { ProjectPreview } from "./project-preview";
 import { useCreateProject } from "./use-projects";
 
-export const PROJECT_STEPS = ["project", "documents", "team"] as const;
+export const PROJECT_STEPS = ["project", "team"] as const;
 export type ProjectStep = (typeof PROJECT_STEPS)[number];
 
-type Answers = { name: string; client: string; brief: string; kinds: DocumentKind[]; memberIds: string[] };
-const EMPTY: Answers = { name: "", client: "", brief: "", kinds: [], memberIds: [] };
+type Answers = { name: string; client: string; brief: string; memberIds: string[] };
+const EMPTY: Answers = { name: "", client: "", brief: "", memberIds: [] };
 
 /**
  * A new project, one step at a time, beside a page that fills in with the answers. Nothing is saved before
@@ -173,24 +172,6 @@ export function NewProjectPage({
                                 </Field>
                             </>
                         )}
-                        {step === "documents" && (
-                            <ChoiceCheckboxGroup
-                                aria-labelledby="project-step"
-                                className="grid grid-cols-1 gap-2.5"
-                                value={answers.kinds}
-                                onValueChange={(kinds) =>
-                                    set({ kinds: DOCUMENT_KINDS.filter((kind) => kinds.includes(kind)) })
-                                }
-                            >
-                                {DOCUMENT_KINDS.map((kind) => (
-                                    <ChoiceCheckbox key={kind} value={kind} icon={KIND_ICONS[kind]}>
-                                        <span className="text-[15px] font-semibold tracking-normal">
-                                            {t(`documentKinds.${kind}`)}
-                                        </span>
-                                    </ChoiceCheckbox>
-                                ))}
-                            </ChoiceCheckboxGroup>
-                        )}
                         {step === "team" && (
                             <div className="flex flex-col gap-2.5">
                                 <div className="flex h-16 shrink-0 items-center rounded-button bg-raised px-4">
@@ -257,7 +238,6 @@ export function NewProjectPage({
                     name={answers.name.trim()}
                     client={answers.client.trim()}
                     brief={answers.brief.trim()}
-                    kinds={answers.kinds}
                     people={[me, ...others.filter(({ userId }) => answers.memberIds.includes(userId))]}
                 />
             </div>

@@ -30,7 +30,7 @@ function project(
     name: string,
     client: string,
     people: Person[],
-    outline: [key: string, title: string | null, kind: DocumentKind, status: DocumentStatus][],
+    outline: [key: string, title: string, kind: DocumentKind, status: DocumentStatus][],
 ): Project {
     const documents = outline.map(([key, title, kind, status]): ProjectDocument => ({
         id: `${id}-${key}`,
@@ -63,7 +63,6 @@ export const SAMPLE_PROJECTS: Project[] = [
         [
             ["scope", "Brand scope", "tdr", "review"],
             ["case", "Business case", "brd", "draft"],
-            ["brief", null, "cdc", "planned"],
         ],
     ),
     project(
@@ -86,20 +85,9 @@ export const SAMPLE_PROJECTS: Project[] = [
             ["reports", "Scheduled reports", "prd", "review"],
             ["platform", "Analytics platform", "cdc", "draft"],
             ["dashboards", "Dashboards", "frd", "draft"],
-            ["pipeline", null, "srs", "planned"],
         ],
     ),
-    project(
-        "sahara",
-        "Sahara Logistics Portal",
-        "Sahara Group",
-        [SARA, KARIM, LEILA],
-        [
-            ["fleet", null, "cdc", "planned"],
-            ["customs", null, "frd", "planned"],
-            ["driver", null, "srs", "planned"],
-        ],
-    ),
+    project("sahara", "Sahara Logistics Portal", "Sahara Group", [SARA, KARIM, LEILA], []),
 ];
 
 const DOCUMENTS = SAMPLE_PROJECTS.flatMap(({ id, name, documents }) =>

@@ -16,7 +16,9 @@ export function PageHeader({
             <div className="flex flex-col gap-1.5">
                 <h1 className="font-display text-heading font-bold text-ink">{title}</h1>
                 {subtitle && (
-                    <div className="font-display text-subtitle font-medium text-muted">{subtitle}</div>
+                    <div className="font-display text-subtitle font-medium text-muted tabular-nums">
+                        {subtitle}
+                    </div>
                 )}
             </div>
             {actions && <div className="flex max-w-full flex-wrap items-center gap-2.5">{actions}</div>}

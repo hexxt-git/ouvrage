@@ -62,14 +62,8 @@ function DocumentRow({ document: { title, kind, status } }: { document: ProjectD
         <div className="flex h-17.5 items-center gap-3.5 px-5.5">
             <Icon name={KIND_ICONS[kind]} className="text-muted" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[15px] leading-5 font-semibold text-ink">
-                    {title ?? t(`documentKinds.${kind}`)}
-                </span>
-                {title && (
-                    <span className="truncate text-sm font-medium text-muted">
-                        {t(`documentKinds.${kind}`)}
-                    </span>
-                )}
+                <span className="truncate text-[15px] leading-5 font-semibold text-ink">{title}</span>
+                <span className="truncate text-sm font-medium text-muted">{t(`documentKinds.${kind}`)}</span>
             </span>
             <DocumentBadge status={status} />
         </div>

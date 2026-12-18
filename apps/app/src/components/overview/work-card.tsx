@@ -3,7 +3,7 @@ import type { Issue } from "@ouvrage/shared";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ouvrage/ui/tabs";
 import { Card, CardEmpty, CardLink } from "@/components/common/card";
 import { OpenIssues } from "./open-issues";
-import type { OverviewList, OverviewView } from "./overview-view";
+import { useOverviewView, type OverviewList } from "./overview-view";
 import { RecentDocuments } from "./recent-documents";
 import { RunningProjects } from "./running-projects";
 
@@ -13,23 +13,18 @@ const panelClass = "flex min-h-0 flex-1 flex-col";
 export function WorkCard({
     issues,
     failed,
-    view,
-    onViewChange,
 }: {
     /** Undefined while they load. */
     issues: Issue[] | undefined;
     failed: boolean;
-    view: OverviewView;
-    onViewChange: (view: OverviewView) => void;
 }) {
     const { t } = useTranslation();
+    const view = useOverviewView();
     return (
         <Card>
             <Tabs
-                value={view.list ?? "issues"}
-                onValueChange={(value) =>
-                    onViewChange({ list: value === "issues" ? undefined : (value as OverviewList) })
-                }
+                value={view.list}
+                onValueChange={(value) => useOverviewView.setState({ list: value as OverviewList })}
                 className="flex min-h-0 flex-1 flex-col"
             >
                 <TabsList
@@ -51,20 +46,20 @@ export function WorkCard({
                         <OpenIssues
                             issues={issues}
                             category={view.issues}
-                            onCategoryChange={(category) => onViewChange({ issues: category })}
+                            onCategoryChange={(category) => useOverviewView.setState({ issues: category })}
                         />
                     )}
                 </TabsPanel>
                 <TabsPanel value="projects" className={panelClass}>
                     <RunningProjects
-                        status={view.status}
-                        onStatusChange={(status) => onViewChange({ list: "projects", status })}
+                        status={view.projects}
+                        onStatusChange={(status) => useOverviewView.setState({ projects: status })}
                     />
                 </TabsPanel>
                 <TabsPanel value="documents" className={panelClass}>
                     <RecentDocuments
                         status={view.documents}
-                        onStatusChange={(documents) => onViewChange({ list: "documents", documents })}
+                        onStatusChange={(documents) => useOverviewView.setState({ documents })}
                     />
                 </TabsPanel>
             </Tabs>

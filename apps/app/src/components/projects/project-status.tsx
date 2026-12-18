@@ -22,7 +22,6 @@ export function ProjectBadge({ project: { status, issues } }: { project: Project
 }
 
 const DOCUMENT_TONES = {
-    planned: "neutral",
     draft: "waiting",
     review: "positive",
     approved: "positive",
@@ -42,7 +41,6 @@ const SEGMENTS: [DocumentStatus, string][] = [
     ["approved", "bg-positive"],
     ["review", "bg-positive/45"],
     ["draft", "bg-waiting/60"],
-    ["planned", "bg-ink/8"],
 ];
 
 /** How many of the project's documents are approved, over a bar with a piece for each of them. */
@@ -51,7 +49,7 @@ export function ProjectProgress({ project, className }: { project: Project; clas
     const { documents } = project;
     const approved = documents.filter(({ status }) => status === "approved").length;
     return (
-        <div className={cn("flex flex-col gap-1.5 font-display text-sm", className)}>
+        <div className={cn("flex flex-col gap-1.5 font-display text-sm tabular-nums", className)}>
             <p className="truncate font-semibold">
                 {documents.length
                     ? t("projects.approved", { approved, count: documents.length })

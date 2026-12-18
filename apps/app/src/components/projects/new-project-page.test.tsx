@@ -50,10 +50,6 @@ test("the steps gather a project, and the last one creates it", async () => {
     await userEvent.type(screen.getByLabelText("What is it about? (optional)"), "A new quay.");
     for (const entry of agent.snapshot())
         expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Next: Documents" }));
-
-    await userEvent.click(await screen.findByRole("checkbox", { name: "Terms of reference" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Cahier des charges" }));
     await userEvent.click(screen.getByRole("button", { name: "Next: Team" }));
 
     await userEvent.click(await screen.findByRole("checkbox", { name: /Karim Belaïd/ }));
@@ -64,7 +60,6 @@ test("the steps gather a project, and the last one creates it", async () => {
         name: "Port of Oran",
         client: "",
         brief: "A new quay.",
-        kinds: ["cdc", "tdr"],
         memberIds: ["u2"],
     });
 });
@@ -74,7 +69,6 @@ test("going back keeps the answers", async () => {
     await userEvent.type(await screen.findByLabelText("Project name"), "Port of Oran");
     await userEvent.click(screen.getByRole("button", { name: "Team" }));
     await userEvent.click(await screen.findByRole("checkbox", { name: /Karim Belaïd/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect((screen.getByLabelText("Project name") as HTMLInputElement).value).toBe("Port of Oran");
     await userEvent.click(screen.getByRole("button", { name: "Team" }));
@@ -86,7 +80,7 @@ test("no later step shows without a name, from the URL or the step bar", async (
     const { steps } = show({ initial: "team" });
     const name = await screen.findByLabelText("Project name");
     expect(steps).toEqual(["project"]);
-    await userEvent.click(screen.getByRole("button", { name: "Documents" }));
+    await userEvent.click(screen.getByRole("button", { name: "Team" }));
     await waitFor(() => expect(name.getAttribute("aria-invalid")).toBe("true"));
     expect(screen.queryByRole("checkbox")).toBeNull();
     await userEvent.type(name, "P");

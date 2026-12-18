@@ -40,7 +40,7 @@ export function RecentActivity() {
                                     </span>
                                     <time
                                         dateTime={entry.createdAt.toISOString()}
-                                        className="shrink-0 text-[13px] font-medium text-muted"
+                                        className="shrink-0 text-[13px] font-medium text-muted tabular-nums"
                                     >
                                         {timeAgo(entry.createdAt, i18n.resolvedLanguage)}
                                     </time>

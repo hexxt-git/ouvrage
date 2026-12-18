@@ -66,8 +66,8 @@ export function ProjectsPage({
             />
             {projects?.length ? (
                 <ul className={cn(gridClass, "relative overflow-y-auto")}>
-                    {projects.map((project, index) => (
-                        <ProjectCard key={project.id} project={project} index={index} />
+                    {projects.map((project) => (
+                        <ProjectCard key={project.id} project={project} />
                     ))}
                     {loadingMore && <ProjectCardSkeletons count={4} />}
                     {hasMore && <LoadMore loaded={projects.length} onReach={loadMore} />}

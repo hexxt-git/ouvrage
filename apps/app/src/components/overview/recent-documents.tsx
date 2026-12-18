@@ -11,9 +11,6 @@ import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
 import { CardEmpty, CardList, CardListSkeleton, filterTabClass } from "@/components/common/card";
 
-/** Nobody has edited the ones not started. */
-const STATUSES = DOCUMENT_STATUSES.filter((status) => status !== "planned");
-
 /** The documents edited last, newest first; each one leads to its project. */
 export function RecentDocuments({
     status,
@@ -41,7 +38,7 @@ export function RecentDocuments({
                 <FilterTab value="all" count={documents ? documents.length : null} className={filterTabClass}>
                     {t("projects.all")}
                 </FilterTab>
-                {STATUSES.map((item) => (
+                {DOCUMENT_STATUSES.map((item) => (
                     <FilterTab
                         key={item}
                         value={item}
@@ -73,8 +70,7 @@ export function RecentDocuments({
 
 function DocumentRow({ document }: { document: RecentDocument }) {
     const { t, i18n } = useTranslation();
-    const { kind, status, project, editor, updatedAt } = document;
-    const title = document.title ?? t(`documentKinds.${kind}`);
+    const { title, kind, status, project, editor, updatedAt } = document;
     return (
         <Link
             to="/projects/$id"
@@ -92,7 +88,7 @@ function DocumentRow({ document }: { document: RecentDocument }) {
             </span>
             <time
                 dateTime={updatedAt.toISOString()}
-                className="shrink-0 text-[13px] font-medium text-muted max-sm:hidden"
+                className="shrink-0 text-[13px] font-medium text-muted tabular-nums max-sm:hidden"
             >
                 {timeAgo(updatedAt, i18n.resolvedLanguage)}
             </time>

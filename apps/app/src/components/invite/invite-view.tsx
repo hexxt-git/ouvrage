@@ -162,10 +162,13 @@ export function InviteView(props: Props) {
 
     if (signedInAs && !isInvitee) {
         return (
-            <Shell title={title} lede={t("invite.wrongAccount")}>
+            <Shell
+                title={title}
+                lede={t(invitation.hasAccount ? "invite.wrongAccount" : "invite.wrongAccountNew")}
+            >
                 <InviteCard invitation={invitation} badge={badge} otherAccount={signedInAs} />
                 <Button data-enter size="lg" onClick={props.onSwitchAccount}>
-                    {t("invite.switchAccount")}
+                    {t(invitation.hasAccount ? "invite.switchAccount" : "invite.switchToNew")}
                 </Button>
             </Shell>
         );

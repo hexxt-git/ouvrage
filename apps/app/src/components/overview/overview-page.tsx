@@ -9,18 +9,11 @@ import papers from "@/assets/papers.avif";
 import { PageHeader } from "@/components/shell/page-header";
 import { useTRPC } from "@/trpc";
 import { Card } from "@/components/common/card";
-import type { OverviewView } from "./overview-view";
 import { RecentActivity } from "./recent-activity";
 import { WorkCard } from "./work-card";
 
 /** Where to start, then the workspace at a glance: its figures, its open issues, and who did what. */
-export function OverviewPage({
-    view,
-    onViewChange,
-}: {
-    view: OverviewView;
-    onViewChange: (view: OverviewView) => void;
-}) {
+export function OverviewPage() {
     const { t, i18n } = useTranslation();
     const startId = useId();
     const locale = i18n.resolvedLanguage;
@@ -75,7 +68,7 @@ export function OverviewPage({
                         </Link>
                         {isPending && <Skeleton className="w-64" />}
                         {health && (
-                            <p className="text-subtitle font-semibold">
+                            <p className="text-subtitle font-semibold tabular-nums">
                                 {t(health.change < 0 ? "overview.healthDown" : "overview.healthUp", {
                                     score: percent.format(health.score / 100),
                                     count: Math.abs(health.change),
@@ -116,12 +109,7 @@ export function OverviewPage({
                 </div>
                 {/* On wide windows the lists take what is left of the page, and at least 20rem (18 on short ones). */}
                 <div className="grid gap-4 xl:min-h-0 xl:shrink-0 xl:grow xl:basis-80 xl:short:basis-72 xl:grid-cols-[1.48fr_1fr] xl:grid-rows-[minmax(0,1fr)]">
-                    <WorkCard
-                        issues={data?.issues}
-                        failed={isError}
-                        view={view}
-                        onViewChange={onViewChange}
-                    />
+                    <WorkCard issues={data?.issues} failed={isError} />
                     <RecentActivity />
                 </div>
             </div>
@@ -131,7 +119,7 @@ export function OverviewPage({
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note: ReactNode }) {
     return (
-        <div className="flex flex-1 flex-col font-display">
+        <div className="flex flex-1 flex-col font-display tabular-nums">
             <p className="text-subtitle font-medium text-muted">{label}</p>
             <div className="mt-1.5 text-[2.5rem] leading-12 font-extrabold tracking-[-0.03em] text-ink">
                 {value}
@@ -180,7 +168,7 @@ function HealthArt() {
                     alt=""
                     width={1024}
                     height={1024}
-                    className="absolute top-4.5 -right-12.5 size-115 max-w-none"
+                    className="absolute top-4.5 -right-12.5 size-115 max-w-none brightness-105 dark:brightness-100"
                 />
             </div>
         </div>

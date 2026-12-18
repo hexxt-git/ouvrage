@@ -58,7 +58,8 @@ packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system sto
 - Never mock data in the frontend: what a screen shows comes from a tRPC route. Until a feature exists its route
   serves samples, outside production only. `apps/app/src/test` fakes the API for tests and stories, nothing else.
 - The agent returns what it drafted; the caller decides what is saved. It never gets database access.
-- React Query owns all server state; there is no other store (theme is next-themes, language is i18next);
+- React Query owns all server state. Zustand only remembers how someone left a screen (the overview's tab, in
+  localStorage: `overview-view.ts`), never server data. Theme is next-themes, language is i18next;
   TanStack Router owns navigation and auth guards.
 - No hand-written `useMemo`/`useCallback`/`memo`: the React Compiler does it. Gotcha: it memoizes a
   call with no arguments in render (`currentLocale()` once froze the language select). Pass the
@@ -84,6 +85,8 @@ packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system sto
   goes through i18next with en and fr keys in `apps/app/src/i18n/locales/` (types come from `en.json`).
 - Gotcha: a new `--text-*` size must also go in `cn`'s tailwind-merge config
   (`packages/ui/src/libs/cn.ts`), or `cn("text-control", "text-ink")` drops the size as a colour.
+- Numbers that line up or change in place (figures, counts, dates, tables, `Badge`) take `tabular-nums`. Wix Madefor
+  has no tabular digits: ours come from `packages/ui/scripts/tabular-digits.py`; rerun it if the font is updated.
 - Icons are SVG files used as CSS masks over `currentColor` (`@utility icon-*` in
   `packages/ui/src/styles/icons.css`, `<Icon name>` in `@ouvrage/ui/icon`); the wordmark likewise
   (`mask-wordmark` in `apps/app/src/index.css`). Popups are flat: border, no drop shadow.
@@ -181,7 +184,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   `AppShell`). No settings page: the account menu at the bottom of the sidebar switches workspace,
   theme and language; workspace settings are on Team.
 - Which screen, step, filter or page is showing belongs in the URL (a route or validated search
-  params), never in `useState`. What the server knows is read from it, not mirrored. A form's pending
+  params), never in `useState`; except the overview's tabs and their filters, which are not route state (Zustand). What the server knows is read from it, not mirrored. A form's pending
   and error come from its `useMutation` (`unwrap` + `FormError`). `useState` is for what is being typed
   and for open popups.
 - Guards use `queryClient.fetchQuery`, not `ensureQueryData`: the latter returns invalidated data when
@@ -222,13 +225,14 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - `/` opens `/overview`: sign-in, sign-up and onboarding all end there, unless a `redirect` was asked for.
 - A project holds many documents (PRDs, cahiers des charges…). Kinds and draft/review/approved belong to a document,
   never to a project: a project's progress is "2 of 4 approved" (never a percentage) and its status follows from its
-  documents (`projectStatus`). Projects are stored; documents aren't yet, so a stored project lists the `kinds`
-  picked in the wizard as `planned` documents. `projects.list`,
+  documents (`projectStatus`). Projects are stored; documents aren't yet, so a stored project has
+  none. Nobody knows the documents up front: the wizard never asks for them (`project.kinds` is an unused column). `projects.list`,
   `overview.get` and `documents.recent` add samples (`packages/api/src/samples.ts`) outside production:
   remove them as documents and AI findings are built. `/projects/$id` is a stub, and
   a sidebar entry without an address (Templates, Knowledge base) only shows an error toast.
 - A form with several parts is a page of steps (`NewProjectPage`, `/projects/new?step=`), not a dialog: `Stepper`, the
-  fields and Back / "Next: …" in a column, a live preview filling the rest. Nothing is saved before the last step.
+  fields and Back / "Next: …" in a column, a white sheet filling the rest that
+  writes itself from the answers (the user likes this one: don't redesign it). Nothing is saved before the last step.
   `project_member` holds who works on a project; it grants no access, every member of the workspace sees them all.
 - Whatever loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) the size of what is coming, inside `Loading` (or a
   table with `aria-busy`); never a blank, a "Loading" line, a zero or the empty message. A failed query has its own

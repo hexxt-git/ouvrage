@@ -137,7 +137,7 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
 
     return (
         <aside className="flex w-48 shrink-0 flex-col gap-13">
-            <Wordmark className="mt-1 w-48 text-ink dark:opacity-80" />
+            <Wordmark className="mt-1 w-48 text-ink opacity-85 dark:opacity-80" />
             <NavigationMenu
                 aria-label={t("nav.main")}
                 orientation="vertical"

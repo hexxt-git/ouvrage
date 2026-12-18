@@ -26,7 +26,7 @@ export function OTPInput({
                         index={index}
                         className={cn(
                             "relative flex h-14 min-w-0 flex-1 items-center justify-center rounded-control border border-line bg-surface",
-                            "font-display text-[22px] font-semibold text-ink transition-colors",
+                            "font-display text-[22px] font-semibold text-ink tabular-nums transition-colors",
                             "data-active:border-ring/40 data-active:ring-2 data-active:ring-ring/15",
                             "data-fake-caret:after:h-6 data-fake-caret:after:w-px data-fake-caret:after:animate-pulse data-fake-caret:after:bg-ink",
                         )}

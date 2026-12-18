@@ -82,6 +82,8 @@ function InviteRoute() {
                 }
                 onSwitchAccount={async () => {
                     await authClient.signOut();
+                    // Nobody to log in as yet: this page, signed out, is where they set their password.
+                    if (!invitation.data?.hasAccount) return queryClient.resetQueries();
                     queryClient.clear();
                     await navigate({
                         to: "/sign-in",
