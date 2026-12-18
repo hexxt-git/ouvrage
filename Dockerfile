@@ -25,7 +25,11 @@ WORKDIR /repo
 COPY --from=runtime /repo .
 COPY --from=build /repo/packages/shared/dist packages/shared/dist
 COPY --from=build /repo/packages/agent/dist packages/agent/dist
+COPY --from=build /repo/packages/export/dist packages/export/dist
+COPY --from=build /repo/packages/knowledge/dist packages/knowledge/dist
+COPY --from=build /repo/packages/knowledge/entries packages/knowledge/entries
 COPY --from=build /repo/packages/api/dist packages/api/dist
+COPY --from=build /repo/packages/api/seed packages/api/seed
 COPY --from=build /repo/apps/server/dist apps/server/dist
 WORKDIR /repo/apps/server
 USER node

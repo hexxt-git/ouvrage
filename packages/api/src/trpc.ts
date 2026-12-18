@@ -4,12 +4,15 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { DataSource } from "typeorm";
 import { z } from "zod";
-import { draftDocument } from "@ouvrage/agent";
+import { agent, type Agent } from "@ouvrage/agent";
 import type { LogAction } from "@ouvrage/shared";
 import { auth } from "./auth.js";
 import { AppDataSource } from "./data-source.js";
 import { env } from "./env.js";
+import { email, type Email } from "./providers/email.js";
 import { storage, type Storage } from "./providers/storage.js";
+import { website, type Website } from "./providers/website.js";
+import { samplesFor } from "./samples.js";
 import { membership } from "./store/organizations.js";
 
 export type SessionUser = { id: string; email: string; name: string; image?: string | null };
@@ -19,10 +22,12 @@ export type Context = {
     db: DataSource;
     session: { user: SessionUser; activeOrganizationId?: string | null } | null;
     storage: Storage;
-    draft: typeof draftDocument;
+    email: Email;
+    website: Website;
+    agent: Agent;
 };
 
-export function toHeaders(raw: IncomingHttpHeaders): Headers {
+function toHeaders(raw: IncomingHttpHeaders): Headers {
     const headers = new Headers();
     for (const [key, value] of Object.entries(raw)) {
         if (Array.isArray(value)) for (const item of value) headers.append(key, item);
@@ -40,12 +45,14 @@ export async function createContext({ req }: { req: IncomingMessage }): Promise<
             activeOrganizationId: session.session.activeOrganizationId ?? null,
         },
         storage,
-        draft: draftDocument,
+        email,
+        website,
+        agent,
     };
 }
 
 /** Every mutation says which log entry it records with `audit()`, or `false` for none; a test checks. */
-export type Meta = { audit: LogAction | false };
+type Meta = { audit: LogAction | LogAction[] | false };
 
 const t = initTRPC
     .context<Context>()
@@ -96,7 +103,7 @@ export const organizationProcedure = protectedProcedure.use(async ({ ctx, next }
     if (!organizationId) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "no active workspace" });
     const member = await membership(ctx.db, ctx.userId, organizationId);
     if (!member) throw new TRPCError({ code: "FORBIDDEN" });
-    return next({ ctx: { ...ctx, organizationId, member } });
+    return next({ ctx: { ...ctx, organizationId, member, samples: samplesFor(member.demo) } });
 });
 
 export const adminProcedure = organizationProcedure.use(({ ctx, next }) => {

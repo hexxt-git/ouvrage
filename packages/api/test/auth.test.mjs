@@ -89,14 +89,13 @@ async function workspace(call) {
         db,
         session: { user: data.user, activeOrganizationId: null },
         storage: {},
-        draft: async () => [],
+        agent: { configured: () => true },
     });
     const { id } = await caller.organizations.create({
         name: `Acme ${run}`,
         jobTitle: "CTO",
         profile: {
             industries: ["software"],
-            teamSize: "1-10",
             goal: "speed",
             source: null,
             standards: "custom",
@@ -219,7 +218,7 @@ test(
             db,
             session: null,
             storage: {},
-            draft: async () => [],
+            agent: { configured: () => true },
         });
         await anyone.invitations.join({ id: data.id, name: "Newcomer", password });
         assert.equal((await browser()("/sign-in/email", { email: to, password })).status, 200);
@@ -286,7 +285,12 @@ test("a full invite list goes out in a row, each person with their own role", { 
     const self = await admin("/organization/invite-member", { email: address("lister"), role: "member" });
     assert.equal(self.data.code, "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION");
 
-    const anyone = createCallerFactory(appRouter)({ db, session: null, storage: {}, draft: async () => [] });
+    const anyone = createCallerFactory(appRouter)({
+        db,
+        session: null,
+        storage: {},
+        agent: { configured: () => true },
+    });
     for (const { email, role } of people.slice(0, 2)) {
         const id = ids.get(email);
         const details = await anyone.invitations.get({ id });
@@ -306,7 +310,12 @@ test("an invitation declined by its recipient can no longer be used", { skip }, 
     const { data } = await admin("/organization/invite-member", { email: address("shy"), role: "member" });
     const shy = await signedUp("shy");
     assert.equal((await shy("/organization/reject-invitation", { invitationId: data.id })).status, 200);
-    const anyone = createCallerFactory(appRouter)({ db, session: null, storage: {}, draft: async () => [] });
+    const anyone = createCallerFactory(appRouter)({
+        db,
+        session: null,
+        storage: {},
+        agent: { configured: () => true },
+    });
     assert.equal((await anyone.invitations.get({ id: data.id })).status, "rejected");
     const late = await shy("/organization/accept-invitation", { invitationId: data.id });
     assert.notEqual(late.status, 200);

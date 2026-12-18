@@ -1,0 +1,354 @@
+import {
+    VERSION_AT_MOST_MS,
+    VERSION_REST_MS,
+    type AssistantMessage,
+    type DocumentDetails,
+    type DocumentKind,
+    type DocumentStatus,
+    type DocumentVersion,
+    type EditState,
+    type Person,
+    type RecentDocument,
+    type SavedDocument,
+} from "@ouvrage/shared";
+import { readText, stands } from "../issues.js";
+import type { Db } from "./db.js";
+import { documentIssues } from "./issues.js";
+import { PROJECT_PEOPLE, UUID } from "./projects.js";
+import { beingRead } from "./reviews.js";
+
+type Row = {
+    id: string;
+    title: string;
+    status: DocumentStatus;
+    markdown: string;
+    revision: number;
+    messages: AssistantMessage[];
+    pendingSince: Date | null;
+    pendingEditorIds: string[];
+    updatedAt: Date;
+};
+
+/** Locks a document of the workspace until the transaction ends. */
+async function lock(tx: Db, organizationId: string, id: string): Promise<Row | null> {
+    if (!UUID.test(id)) return null;
+    const [row]: Row[] = await tx.query(
+        `SELECT d."id", d."title", d."status", d."markdown", d."revision", d."messages", d."pendingSince",
+                d."pendingEditorIds", d."updatedAt"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE d."id" = $1 AND p."organizationId" = $2 FOR UPDATE OF d`,
+        [id, organizationId],
+    );
+    return row ?? null;
+}
+
+async function keepVersion(
+    tx: Db,
+    {
+        id,
+        markdown,
+        pendingEditorIds,
+        updatedAt,
+    }: Pick<Row, "id" | "markdown" | "pendingEditorIds" | "updatedAt">,
+) {
+    await tx.query(
+        `INSERT INTO "document_version" ("documentId", "markdown", "editorIds", "savedAt") VALUES ($1, $2, $3, $4)`,
+        [id, markdown, pendingEditorIds, updatedAt],
+    );
+}
+
+/**
+ * Nothing runs on a timer: the edit that comes after a rest, or after a day of edits, first keeps the text as it
+ * was. Until then that text is the document's own, so none is ever missing from the history.
+ */
+const versionDue = ({ pendingSince, updatedAt }: Row, now: number) =>
+    pendingSince !== null &&
+    (now - updatedAt.getTime() >= VERSION_REST_MS || now - pendingSince.getTime() >= VERSION_AT_MOST_MS);
+
+/** Puts another text in the document's place; `keep` keeps the one it replaces as a version. */
+async function write(tx: Db, row: Row, userId: string, markdown: string, keep: boolean) {
+    if (keep) await keepVersion(tx, row);
+    const pending = keep ? [] : row.pendingEditorIds;
+    const now = new Date();
+    await tx.query(
+        `UPDATE "document" SET "markdown" = $2, "revision" = "revision" + 1, "updatedAt" = $3, "updatedById" = $4,
+             "pendingSince" = $5, "pendingEditorIds" = $6
+         WHERE "id" = $1`,
+        [
+            row.id,
+            markdown,
+            now,
+            userId,
+            keep ? now : (row.pendingSince ?? now),
+            pending.includes(userId) ? pending : [...pending, userId],
+        ],
+    );
+    return { revision: row.revision + 1, updatedAt: now };
+}
+
+/** The first version is the text it starts with. */
+export async function insertDocument(
+    tx: Db,
+    userId: string,
+    {
+        projectId,
+        title,
+        kind,
+        markdown,
+    }: { projectId: string; title: string; kind: DocumentKind; markdown: string },
+) {
+    // Every date of a document comes from this clock: the database's may be a little off, and versions are in order.
+    const updatedAt = new Date();
+    const [created]: { id: string }[] = await tx.query(
+        `INSERT INTO "document" ("projectId", "title", "kind", "markdown", "updatedById", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
+        [projectId, title, kind, markdown, userId, updatedAt],
+    );
+    const { id } = created!;
+    await keepVersion(tx, { id, markdown, pendingEditorIds: [userId], updatedAt });
+    return { id, title };
+}
+
+type Refused = "notFound" | "locked";
+
+/**
+ * Saves the text someone wrote from `revision`. When the document has moved on since, nothing is saved and the
+ * text as it stands comes back to be merged. `began` is true on a person's first edit since the last version, and
+ * `before` is the text it found.
+ */
+export async function saveText(
+    tx: Db,
+    organizationId: string,
+    userId: string,
+    { id, markdown, revision }: { id: string; markdown: string; revision: number },
+): Promise<
+    Refused | { result: SavedDocument; changed: boolean; began: boolean; title: string; before: string }
+> {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return "notFound";
+    if (row.status === "approved") return "locked";
+    const same = row.markdown === markdown;
+    if (same || row.revision !== revision)
+        return {
+            result: {
+                saved: same,
+                markdown: row.markdown,
+                revision: row.revision,
+                updatedAt: row.updatedAt,
+            },
+            changed: false,
+            began: false,
+            title: row.title,
+            before: row.markdown,
+        };
+    const keep = versionDue(row, Date.now());
+    const written = await write(tx, row, userId, markdown, keep);
+    return {
+        result: { saved: true, markdown, ...written },
+        changed: true,
+        began: keep || !row.pendingEditorIds.includes(userId),
+        title: row.title,
+        before: row.markdown,
+    };
+}
+
+export async function restoreText(
+    tx: Db,
+    organizationId: string,
+    userId: string,
+    { id, versionId }: { id: string; versionId: string },
+): Promise<Refused | { title: string }> {
+    const row = await lock(tx, organizationId, id);
+    if (!row || !UUID.test(versionId)) return "notFound";
+    if (row.status === "approved") return "locked";
+    const [version]: { markdown: string }[] = await tx.query(
+        `SELECT "markdown" FROM "document_version" WHERE "id" = $1 AND "documentId" = $2`,
+        [versionId, id],
+    );
+    if (!version) return "notFound";
+    if (version.markdown !== row.markdown)
+        await write(tx, row, userId, version.markdown, row.pendingSince !== null);
+    return { title: row.title };
+}
+
+/** The title of the document it changed; null when there is none, or it already has that status. */
+export async function setDocumentStatus(tx: Db, organizationId: string, id: string, status: DocumentStatus) {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return "notFound" as const;
+    if (row.status === status) return null;
+    await tx.query(`UPDATE "document" SET "status" = $2 WHERE "id" = $1`, [id, status]);
+    return { title: row.title };
+}
+
+/** `suggestions` take the place of those there were, unless there are none. */
+export async function addMessages(
+    db: Db,
+    id: string,
+    messages: AssistantMessage[],
+    suggestions: string[] = [],
+) {
+    await db.query(
+        `UPDATE "document" SET "messages" = "messages" || $2::jsonb, "suggestions" = COALESCE($3::jsonb, "suggestions")
+         WHERE "id" = $1`,
+        [id, JSON.stringify(messages), suggestions.length ? JSON.stringify(suggestions) : null],
+    );
+}
+
+export async function settleProposals(
+    tx: Db,
+    organizationId: string,
+    id: string,
+    edits: string[],
+    state: EditState,
+) {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return false;
+    const messages = row.messages.map((message) => ({
+        ...message,
+        edits: message.edits.map((edit) => (edits.includes(edit.id) ? { ...edit, state } : edit)),
+    }));
+    await tx.query(`UPDATE "document" SET "messages" = $2::jsonb WHERE "id" = $1`, [
+        id,
+        JSON.stringify(messages),
+    ]);
+    return true;
+}
+
+const VERSIONS_SHOWN = 100;
+
+export async function findDocument(
+    db: Db,
+    organizationId: string,
+    id: string,
+): Promise<DocumentDetails | null> {
+    if (!UUID.test(id)) return null;
+    const [row]: (Omit<DocumentDetails, "here" | "issues" | "versions"> & { read: boolean })[] =
+        await db.query(
+            `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
+                d."suggestions", json_build_object('id', p."id", 'name', p."name") AS "project",
+                ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
+                CASE WHEN o."demo" OR d."status" = 'approved' THEN NULL
+                     WHEN ${beingRead("$3")} THEN 'reading'
+                     WHEN d."reviewedRevision" = d."revision" THEN 'done'
+                     WHEN d."reviewDueAt" IS NOT NULL THEN 'waiting' END AS "review"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         LEFT JOIN "organization_profile" o ON o."organizationId" = p."organizationId"
+         WHERE d."id" = $1 AND p."organizationId" = $2`,
+            [id, organizationId, new Date()],
+        );
+    if (!row) return null;
+    const versions: DocumentVersion[] = await db.query(
+        `SELECT v."id", v."savedAt", v."markdown", COALESCE((
+             SELECT json_agg(json_build_object('name', u."name", 'email', u."email")
+                             ORDER BY array_position(v."editorIds", u."id"))
+             FROM "user" u WHERE u."id" = ANY(v."editorIds")), '[]') AS "people"
+         FROM "document_version" v WHERE v."documentId" = $1
+         ORDER BY v."savedAt" DESC, v."id" LIMIT ${VERSIONS_SHOWN}`,
+        [id],
+    );
+    const { read, ...document } = row;
+    const issues = await documentIssues(db, id);
+    // An open editor follows a passage through edits, and one that was cut may come back with an undo: which issues
+    // have lost theirs is only settled once the text has been read again.
+    const text = read && issues.length ? readText(document.markdown) : null;
+    return {
+        ...document,
+        here: [],
+        issues: text ? issues.filter((issue) => stands(text, issue)) : issues,
+        versions,
+    };
+}
+
+/** An older version, and how many there are up to it; without an id, how many there are in all. */
+export async function findVersion(
+    db: Db,
+    documentId: string,
+    versionId?: string,
+): Promise<{ markdown: string; savedAt: Date; number: number } | null> {
+    if (versionId && !UUID.test(versionId)) return null;
+    const [row]: { markdown: string; savedAt: Date; number: number }[] = await db.query(
+        `SELECT v."markdown", v."savedAt", v."number" FROM (
+             SELECT "id", "markdown", "savedAt", (row_number() OVER (ORDER BY "savedAt", "id"))::int AS "number"
+             FROM "document_version" WHERE "documentId" = $1) v
+         WHERE $2::uuid IS NULL OR v."id" = $2 ORDER BY v."number" DESC LIMIT 1`,
+        [documentId, versionId ?? null],
+    );
+    return row ?? null;
+}
+
+/** The text of every document, and whether the review ever read it. */
+export async function readTexts(
+    db: Db,
+    organizationId: string,
+): Promise<{ id: string; markdown: string; reviewed: boolean }[]> {
+    return db.query(
+        `SELECT d."id", d."markdown", d."reviewedRevision" IS NOT NULL AS "reviewed"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE p."organizationId" = $1`,
+        [organizationId],
+    );
+}
+
+export async function recentDocuments(
+    db: Db,
+    organizationId: string,
+    limit: number,
+): Promise<RecentDocument[]> {
+    return db.query(
+        `SELECT d."id", d."title", d."kind", d."status", d."updatedAt",
+                json_build_object('id', p."id", 'name', p."name") AS "project",
+                json_build_object('name', COALESCE(u."name", ''), 'email', COALESCE(u."email", '')) AS "editor"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         LEFT JOIN "user" u ON u."id" = d."updatedById"
+         WHERE p."organizationId" = $1 ORDER BY d."updatedAt" DESC, d."id" LIMIT $2`,
+        [organizationId, limit],
+    );
+}
+
+/** Documents whose title holds `query`: those of one project first, then the last edited. */
+export async function searchDocuments(
+    db: Db,
+    organizationId: string,
+    { query, projectId, limit }: { query: string; projectId?: string; limit: number },
+): Promise<{ id: string; title: string; kind: DocumentKind; project: { id: string; name: string } }[]> {
+    return db.query(
+        `SELECT d."id", d."title", d."kind", json_build_object('id', p."id", 'name', p."name") AS "project"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE p."organizationId" = $1 AND strpos(lower(d."title"), lower($2)) > 0
+         ORDER BY (p."id"::text = $3) DESC NULLS LAST, d."updatedAt" DESC, d."id" LIMIT $4`,
+        [organizationId, query, projectId ?? null, limit],
+    );
+}
+
+/** Every document of the workspace with its text, the last edited first; `except` is left out. */
+export async function documentTexts(
+    db: Db,
+    organizationId: string,
+    except?: string,
+): Promise<
+    {
+        id: string;
+        title: string;
+        kind: DocumentKind;
+        markdown: string;
+        project: { id: string; name: string };
+    }[]
+> {
+    return db.query(
+        `SELECT d."id", d."title", d."kind", d."markdown", json_build_object('id', p."id", 'name', p."name") AS "project"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE p."organizationId" = $1 AND ($2::text IS NULL OR d."id"::text <> $2)
+         ORDER BY d."updatedAt" DESC, d."id"`,
+        [organizationId, except ?? null],
+    );
+}
+
+export async function documentCounts(db: Db, organizationId: string) {
+    const [counts]: [{ documents: number; approved: number; awaiting: number }] = await db.query(
+        `SELECT count(*)::int AS "documents",
+                count(*) FILTER (WHERE d."status" = 'approved')::int AS "approved",
+                count(*) FILTER (WHERE d."status" = 'review')::int AS "awaiting"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE p."organizationId" = $1`,
+        [organizationId],
+    );
+    return counts;
+}

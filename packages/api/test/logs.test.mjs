@@ -17,7 +17,6 @@ const userAgent =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 const profile = {
     industries: ["software"],
-    teamSize: "1-10",
     goal: "speed",
     source: null,
     standards: "custom",
@@ -81,7 +80,7 @@ const callerOf = (user, activeOrganizationId = null) =>
         db,
         session: user && { user, activeOrganizationId },
         storage: {},
-        draft: async () => [],
+        agent: { configured: () => true },
     });
 
 async function workspace(admin, name) {

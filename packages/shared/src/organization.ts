@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { noteSchema } from "./knowledge.js";
 
 /** Admins manage the workspace and its people; members write documents. */
 export const MEMBER_ROLES = ["admin", "member"] as const;
@@ -21,9 +22,6 @@ export const INDUSTRIES = [
     "other",
 ] as const;
 export type Industry = (typeof INDUSTRIES)[number];
-
-export const TEAM_SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"] as const;
-export type TeamSize = (typeof TEAM_SIZES)[number];
 
 export const GOALS = ["speed", "standards", "tenders", "quality", "collaboration"] as const;
 export type Goal = (typeof GOALS)[number];
@@ -87,7 +85,6 @@ export const jobTitleSchema = z.string().trim().min(1).max(JOB_TITLE_MAX);
 export const organizationProfileSchema = z
     .object({
         industries: z.array(z.enum(INDUSTRIES)).min(1).max(INDUSTRIES.length),
-        teamSize: z.enum(TEAM_SIZES),
         goal: z.enum(GOALS),
         source: z.enum(SOURCES).nullable(),
         standards: z.enum(STANDARDS_SOURCES),
@@ -103,5 +100,7 @@ export const onboardingSchema = z.object({
     name: organizationNameSchema,
     jobTitle: jobTitleSchema,
     profile: organizationProfileSchema,
+    /** What is known of the company, the first note of its knowledge base. */
+    about: noteSchema.optional(),
 });
 export type OnboardingInput = z.infer<typeof onboardingSchema>;

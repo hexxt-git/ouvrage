@@ -3,6 +3,18 @@
 @utility icon-add {
     mask: url("../assets/icons/add.svg") center / contain no-repeat;
 }
+@utility icon-minus {
+    mask: url("../assets/icons/minus.svg") center / contain no-repeat;
+}
+@utility icon-upload {
+    mask: url("../assets/icons/upload.svg") center / contain no-repeat;
+}
+@utility icon-grip {
+    mask: url("../assets/icons/grip.svg") center / contain no-repeat;
+}
+@utility icon-pencil {
+    mask: url("../assets/icons/pencil.svg") center / contain no-repeat;
+}
 @utility icon-info {
     mask: url("../assets/icons/info.svg") center / contain no-repeat;
 }
@@ -135,6 +147,9 @@
 @utility icon-handshake {
     mask: url("../assets/icons/handshake.svg") center / contain no-repeat;
 }
+@utility icon-globe {
+    mask: url("../assets/icons/globe.svg") center / contain no-repeat;
+}
 @utility icon-office {
     mask: url("../assets/icons/office.svg") center / contain no-repeat;
 }
@@ -156,12 +171,114 @@
 @utility icon-envelope-cross {
     mask: url("../assets/icons/envelope-cross.svg") center / contain no-repeat;
 }
-@utility icon-team-small {
-    mask: url("../assets/icons/team-small.svg") center / contain no-repeat;
+@utility icon-text {
+    mask: url("../assets/icons/text.svg") center / contain no-repeat;
 }
-@utility icon-team-medium {
-    mask: url("../assets/icons/team-medium.svg") center / contain no-repeat;
+@utility icon-heading-1 {
+    mask: url("../assets/icons/heading-1.svg") center / contain no-repeat;
 }
-@utility icon-team-large {
-    mask: url("../assets/icons/team-large.svg") center / contain no-repeat;
+@utility icon-heading-2 {
+    mask: url("../assets/icons/heading-2.svg") center / contain no-repeat;
+}
+@utility icon-heading-3 {
+    mask: url("../assets/icons/heading-3.svg") center / contain no-repeat;
+}
+@utility icon-list-bullet {
+    mask: url("../assets/icons/list-bullet.svg") center / contain no-repeat;
+}
+@utility icon-list-number {
+    mask: url("../assets/icons/list-number.svg") center / contain no-repeat;
+}
+@utility icon-list-check {
+    mask: url("../assets/icons/list-check.svg") center / contain no-repeat;
+}
+@utility icon-table {
+    mask: url("../assets/icons/table.svg") center / contain no-repeat;
+}
+@utility icon-quote {
+    mask: url("../assets/icons/quote.svg") center / contain no-repeat;
+}
+@utility icon-divider {
+    mask: url("../assets/icons/divider.svg") center / contain no-repeat;
+}
+@utility icon-bold {
+    mask: url("../assets/icons/bold.svg") center / contain no-repeat;
+}
+@utility icon-italic {
+    mask: url("../assets/icons/italic.svg") center / contain no-repeat;
+}
+@utility icon-strike {
+    mask: url("../assets/icons/strike.svg") center / contain no-repeat;
+}
+@utility icon-code {
+    mask: url("../assets/icons/code.svg") center / contain no-repeat;
+}
+@utility icon-link {
+    mask: url("../assets/icons/link.svg") center / contain no-repeat;
+}
+@utility icon-chat {
+    mask: url("../assets/icons/chat.svg") center / contain no-repeat;
+}
+@utility icon-history {
+    mask: url("../assets/icons/history.svg") center / contain no-repeat;
+}
+@utility icon-arrow-up {
+    mask: url("../assets/icons/arrow-up.svg") center / contain no-repeat;
+}
+@utility icon-trash {
+    mask: url("../assets/icons/trash.svg") center / contain no-repeat;
+}
+@utility icon-duplicate {
+    mask: url("../assets/icons/duplicate.svg") center / contain no-repeat;
+}
+@utility icon-stop {
+    mask: url("../assets/icons/stop.svg") center / contain no-repeat;
+}
+@utility icon-image {
+    mask: url("../assets/icons/image.svg") center / contain no-repeat;
+}
+@utility icon-alert {
+    mask: url("../assets/icons/alert.svg") center / contain no-repeat;
+}
+@utility icon-callout {
+    mask: url("../assets/icons/callout.svg") center / contain no-repeat;
+}
+@utility icon-heading-4 {
+    mask: url("../assets/icons/heading-4.svg") center / contain no-repeat;
+}
+@utility icon-code-block {
+    mask: url("../assets/icons/code-block.svg") center / contain no-repeat;
+}
+@utility icon-align-left {
+    mask: url("../assets/icons/align-left.svg") center / contain no-repeat;
+}
+@utility icon-align-center {
+    mask: url("../assets/icons/align-center.svg") center / contain no-repeat;
+}
+@utility icon-align-right {
+    mask: url("../assets/icons/align-right.svg") center / contain no-repeat;
+}
+@utility icon-row-above {
+    mask: url("../assets/icons/row-above.svg") center / contain no-repeat;
+}
+@utility icon-row-below {
+    mask: url("../assets/icons/row-below.svg") center / contain no-repeat;
+}
+@utility icon-column-before {
+    mask: url("../assets/icons/column-before.svg") center / contain no-repeat;
+}
+@utility icon-column-after {
+    mask: url("../assets/icons/column-after.svg") center / contain no-repeat;
+}
+@utility icon-header-row {
+    mask: url("../assets/icons/header-row.svg") center / contain no-repeat;
+}
+@utility icon-even-columns {
+    mask: url("../assets/icons/even-columns.svg") center / contain no-repeat;
+}
+@utility icon-clear {
+    mask: url("../assets/icons/clear.svg") center / contain no-repeat;
+}
+@utility icon-open-link {
+    mask: url("../assets/icons/open-link.svg") center / contain no-repeat;
 }

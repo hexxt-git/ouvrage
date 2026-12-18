@@ -83,6 +83,51 @@ export function invitationEmail(input: {
     };
 }
 
+/** A question of an interview, sent to a colleague. */
+export function questionEmail(input: {
+    locale: Locale;
+    to: string;
+    askerName: string;
+    projectName: string;
+    prompt: string;
+    url: string;
+}): OutgoingEmail {
+    const [asker, project] = [escape(input.askerName), escape(input.projectName)];
+    const [askerLine, projectLine] = [input.askerName, input.projectName].map((text) =>
+        text.replace(/\s+/g, " ").trim(),
+    );
+    const prompt = paragraph(`<strong>${escape(input.prompt)}</strong>`);
+    if (input.locale === "fr")
+        return {
+            to: input.to,
+            subject: `${askerLine} a une question pour vous : ${projectLine}`,
+            html: layout(
+                "fr",
+                paragraph(
+                    `<strong>${asker}</strong> prépare un document pour le projet <strong>${project}</strong> et vous demande :`,
+                ) +
+                    prompt +
+                    button(input.url, "Répondre") +
+                    paragraph(
+                        "Si la question a été envoyée à plusieurs personnes, la première réponse suffit.",
+                    ),
+            ),
+        };
+    return {
+        to: input.to,
+        subject: `${askerLine} has a question for you: ${projectLine}`,
+        html: layout(
+            "en",
+            paragraph(
+                `<strong>${asker}</strong> is preparing a document for the project <strong>${project}</strong> and asks you:`,
+            ) +
+                prompt +
+                button(input.url, "Answer") +
+                paragraph("If it was sent to several people, the first answer settles it."),
+        ),
+    };
+}
+
 export function codeEmail(input: {
     locale: Locale;
     to: string;

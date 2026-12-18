@@ -8,7 +8,7 @@ import type { LiveEvent } from "@ouvrage/shared";
 import { useTRPC, type Trpc } from "@/trpc";
 
 /** Which queries each event makes stale. Events carry ids, never rows: the data is refetched. */
-export function staleKeysFor(trpc: Trpc, event: LiveEvent): QueryKey[] {
+function staleKeysFor(trpc: Trpc, event: LiveEvent): QueryKey[] {
     switch (event.type) {
         case "organization.changed":
             return [
@@ -20,6 +20,16 @@ export function staleKeysFor(trpc: Trpc, event: LiveEvent): QueryKey[] {
             return [trpc.logs.pathKey()];
         case "projects.changed":
             return [trpc.projects.pathKey(), trpc.overview.pathKey()];
+        case "document.changed":
+            return [trpc.documents.get.queryKey({ id: event.documentId }), trpc.documents.recent.queryKey()];
+        case "sources.changed":
+            return [trpc.knowledge.pathKey()];
+        case "interview.changed":
+            return [trpc.interviews.pathKey(), trpc.projects.get.queryKey({ id: event.projectId })];
+        case "research.changed":
+            return [trpc.research.result.queryKey()];
+        case "demo.changed":
+            return [];
         case "memberships.changed":
             return [trpc.organizations.pathKey()];
     }
@@ -74,7 +84,8 @@ export function useLiveUpdates() {
         trpc.live.events.subscriptionOptions(undefined, {
             enabled: shown,
             onData: (event) => {
-                if (event.type === "memberships.changed") return void settleWorkspace();
+                if (event.type === "memberships.changed" || event.type === "demo.changed")
+                    return void settleWorkspace();
                 for (const queryKey of staleKeysFor(trpc, event)) {
                     void queryClient.invalidateQueries({ queryKey });
                 }

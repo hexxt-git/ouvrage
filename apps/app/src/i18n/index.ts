@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@ouvrage/shared";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 
-export const resources = { en: { translation: en }, fr: { translation: fr } } as const;
+const resources = { en: { translation: en }, fr: { translation: fr } } as const;
 
 declare module "i18next" {
     interface CustomTypeOptions {

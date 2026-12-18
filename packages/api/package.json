@@ -20,7 +20,8 @@
         }
     },
     "files": [
-        "dist"
+        "dist",
+        "seed"
     ],
     "scripts": {
         "dev": "tsc --watch --preserveWatchOutput",
@@ -34,9 +35,12 @@
         "@aws-sdk/s3-request-presigner": "^3.1190.0",
         "@hedystia/better-auth-typeorm": "^1.2.0",
         "@ouvrage/agent": "workspace:*",
+        "@ouvrage/export": "workspace:*",
+        "@ouvrage/knowledge": "workspace:*",
         "@ouvrage/shared": "workspace:*",
         "@trpc/server": "^11.36.15",
         "better-auth": "^1.7.30",
+        "node-html-parser": "^9.0.22",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
         "superjson": "^2.2.7",

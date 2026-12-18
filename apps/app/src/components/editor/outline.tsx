@@ -1,0 +1,188 @@
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import type { EditorState } from "@tiptap/pm/state";
+import { useEditorState, type Editor } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
+import { Button as BaseButton } from "@ui-sdk/react/button";
+import { cn } from "@ouvrage/ui/cn";
+import { Icon } from "@ouvrage/ui/icon";
+import { IconButton } from "@ouvrage/ui/icon-button";
+import { BLOCKS, INSERTS } from "@/components/common/rich-text/blocks";
+import { bringTo } from "./bring-to";
+import { CategoryMark } from "./category-mark";
+import { foldAll, foldsOf, sectionBy, toggleSection, unfoldAt } from "./folds";
+import { blocksIn, placeOfBlock } from "./outline-blocks";
+import { reviewOf } from "./review";
+
+const INDENTS = ["ps-1", "ps-1", "ps-5", "ps-9"];
+const KINDS = { ...BLOCKS, ...INSERTS };
+/** How far under the top of the window a section is brought, in pixels. */
+const ABOVE = 28;
+
+/** What the outline shows, without where it stands: typing then leaves it alone. */
+function rowsOf(state: EditorState) {
+    const { sections, folded } = foldsOf(state);
+    const { open } = reviewOf(state);
+    const headings = sections.filter(({ position, level }) => level > 1 || position > 0);
+    let hiddenTo = 0;
+    return headings.flatMap(({ id, position, from, end, level, text }, at) => {
+        if (position < hiddenTo) return [];
+        const shut = folded.has(id);
+        if (shut) hiddenTo = end;
+        // Its own issues, and those of the sections it hides.
+        const next = Math.min(headings[at + 1]?.position ?? end, end);
+        const until = shut ? end : next;
+        const left = open
+            .filter((issue) => issue.from >= position && issue.from < until)
+            .map((issue) => ({ id: issue.id, category: issue.category }));
+        const blocks = shut ? [] : blocksIn(state.doc, from, next);
+        return [{ id, level, text, shut, foldable: from < end, left, blocks }];
+    });
+}
+
+/** Every section with the blocks in it, its issues, and the one being read. A folded one keeps what is under it to itself. */
+export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObject<HTMLElement | null> }) {
+    const { t } = useTranslation();
+    const rows = useEditorState({ editor, selector: ({ editor }) => rowsOf(editor.state) });
+    const [reading, setReading] = useState<string>();
+    const list = useRef<HTMLUListElement>(null);
+
+    const anyShut = rows.some(({ shut }) => shut);
+
+    const look = useEffectEvent(() => {
+        const view = scroller.current!;
+        const line = view.getBoundingClientRect().top + view.clientHeight * 0.35;
+        const places = new Map(foldsOf(editor.state).sections.map(({ id, position }) => [id, position]));
+        const topOf = (id: string) => {
+            const heading = editor.view.nodeDOM(places.get(id) ?? -1);
+            return heading instanceof HTMLElement ? heading.getBoundingClientRect().top : Infinity;
+        };
+        // They stand in order, so halving finds the last one above the line.
+        let [low, high] = [0, rows.length - 1];
+        while (low < high) {
+            const middle = Math.ceil((low + high) / 2);
+            if (topOf(rows[middle]!.id) <= line) low = middle;
+            else high = middle - 1;
+        }
+        setReading(rows[low]?.id);
+    });
+    useEffect(() => {
+        const view = scroller.current!;
+        const onScroll = () => look();
+        view.addEventListener("scroll", onScroll, { passive: true });
+        return () => view.removeEventListener("scroll", onScroll);
+    }, [scroller]);
+    useEffect(() => look(), [rows]);
+
+    useEffect(() => {
+        list.current?.querySelector("[aria-current]")?.closest("li")?.scrollIntoView({ block: "nearest" });
+    }, [reading]);
+
+    /** To a section, or to one of its blocks. */
+    function go(id: string, block?: number) {
+        const section = sectionBy(editor, id);
+        const position =
+            section &&
+            (block === undefined ? section.position : placeOfBlock(editor.state.doc, section.from, block));
+        if (position === undefined) return;
+        unfoldAt(editor, position);
+        const heading = editor.view.nodeDOM(position);
+        const view = scroller.current;
+        if (heading instanceof HTMLElement && view) bringTo(view, heading, ABOVE / view.clientHeight);
+    }
+
+    const foldable = rows.some((row) => row.foldable);
+    return (
+        <nav
+            aria-label={t("editor.outline")}
+            className="relative w-62 shrink-0 overflow-y-auto rounded-bl-panel border-e border-table-line bg-raised px-2 pt-2.5 pb-4 max-xl:hidden"
+        >
+            {foldable && (
+                <div className="flex items-center justify-between ps-3 pb-1 font-display text-[13px] font-semibold text-muted">
+                    {t("editor.outline")}
+                    <IconButton
+                        icon="chevron-down"
+                        iconClassName={cn(anyShut && "-rotate-90")}
+                        label={t(anyShut ? "editor.folds.openAll" : "editor.folds.closeAll")}
+                        className="size-8"
+                        onClick={() => foldAll(editor, !anyShut)}
+                    />
+                </div>
+            )}
+            <ul ref={list} className="flex flex-col font-display">
+                {rows.map(({ id, level, text, shut, foldable, left, blocks }) => {
+                    const name = text || t("editor.untitled");
+                    return (
+                        <li key={id} className={INDENTS[level - 1]}>
+                            <div
+                                className={cn(
+                                    "flex items-center rounded-button transition-colors hover:bg-hover",
+                                    id === reading && "bg-brand/45 hover:bg-brand/45",
+                                )}
+                            >
+                                {foldable ? (
+                                    <BaseButton
+                                        aria-expanded={!shut}
+                                        aria-label={t(shut ? "editor.folds.open" : "editor.folds.close", {
+                                            name,
+                                        })}
+                                        onClick={() => toggleSection(editor, id)}
+                                        className="flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        <Icon
+                                            name="chevron-down"
+                                            className={cn(
+                                                "size-3.5 transition-transform",
+                                                shut && "-rotate-90",
+                                            )}
+                                        />
+                                    </BaseButton>
+                                ) : (
+                                    <span className="w-5 shrink-0" />
+                                )}
+                                <BaseButton
+                                    aria-current={id === reading || undefined}
+                                    onClick={() => go(id)}
+                                    title={text}
+                                    className={cn(
+                                        "flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-button pe-2 ps-1 text-start text-sm leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-ink",
+                                        level > 2 ? "font-medium text-ink-soft" : "font-semibold text-ink",
+                                    )}
+                                >
+                                    <span className="min-w-0 flex-1 truncate">{name}</span>
+                                    {left.length > 0 && (
+                                        <span className="flex gap-1">
+                                            <span className="sr-only">
+                                                {t("editor.issues", { count: left.length })}
+                                            </span>
+                                            {left.map((issue) => (
+                                                <CategoryMark key={issue.id} category={issue.category} />
+                                            ))}
+                                        </span>
+                                    )}
+                                </BaseButton>
+                            </div>
+                            {blocks.length > 0 && (
+                                <ul className="ps-5 pb-1.5">
+                                    {blocks.map(({ at, kind, text }) => (
+                                        <li key={at}>
+                                            <BaseButton
+                                                onClick={() => go(id, at)}
+                                                title={text}
+                                                className="flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-start text-[13px] font-medium text-muted outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                                            >
+                                                <Icon name={KINDS[kind].icon} className="size-3.5 shrink-0" />
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {text || t(`editor.blocks.${kind}`)}
+                                                </span>
+                                            </BaseButton>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    );
+}

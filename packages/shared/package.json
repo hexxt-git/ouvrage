@@ -13,6 +13,18 @@
         "./samples": {
             "types": "./dist/samples.d.ts",
             "default": "./dist/samples.js"
+        },
+        "./sample-sources": {
+            "types": "./dist/sample-sources.d.ts",
+            "default": "./dist/sample-sources.js"
+        },
+        "./sample-interview": {
+            "types": "./dist/sample-interview.d.ts",
+            "default": "./dist/sample-interview.js"
+        },
+        "./sample-document": {
+            "types": "./dist/sample-document.d.ts",
+            "default": "./dist/sample-document.js"
         }
     },
     "files": [

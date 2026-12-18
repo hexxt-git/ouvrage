@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AuthPage } from "@/components/auth/auth-page";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { validateAuthSearch } from "@/libs/redirect";
+import { requireSignedOut } from "@/libs/signed-out";
 
 export const Route = createFileRoute("/sign-in")({
     validateSearch: validateAuthSearch,
+    beforeLoad: requireSignedOut,
     component: SignInRoute,
 });
 

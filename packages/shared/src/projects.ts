@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ProjectDocument, RecentDocument } from "./documents.js";
+import type { OpenInterview } from "./interview.js";
 
 export const PROJECT_STATUSES = ["notStarted", "inProgress", "attention", "complete"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -47,6 +48,8 @@ export type ProjectTask = {
     document: Pick<ProjectDocument, "id" | "title" | "kind">;
     /** Questions, for `answer`. */
     count: number;
+    /** For `answer`, the question sent by `from`. Its document isn't written yet: it has no id. */
+    ask?: { id: string; questionId: string; prompt: string; from: Person };
     /** What the AI found, for `fix`. */
     summary: string;
     /** Who it waits on, or who did it. */
@@ -62,6 +65,8 @@ export type ProjectDetails = Omit<Project, "documents"> &
         /** The last edited first. */
         documents: EditedDocument[];
         tasks: ProjectTask[];
+        /** The new document the reader has started and not finished. */
+        interview?: OpenInterview | null;
     };
 
 /** Follows from the project's documents; nobody sets it. */

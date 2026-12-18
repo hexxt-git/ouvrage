@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AuthPage } from "@/components/auth/auth-page";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { validateAuthSearch } from "@/libs/redirect";
+import { requireSignedOut } from "@/libs/signed-out";
 
 export const Route = createFileRoute("/forgot-password")({
     validateSearch: validateAuthSearch,
+    beforeLoad: requireSignedOut,
     component: ForgotPasswordRoute,
 });
 

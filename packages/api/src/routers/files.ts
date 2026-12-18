@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { isOwnKey, userPrefix } from "../reading.js";
 import { protectedProcedure, router } from "../trpc.js";
 
-export const FILE_MAX_BYTES = 25 * 1024 * 1024;
+const FILE_MAX_BYTES = 25 * 1024 * 1024;
 const LINK_SECONDS = 5 * 60;
-
-const keyPrefix = (userId: string) => `users/${userId}/`;
 
 export const filesRouter = router({
     /** The browser uploads straight to storage with the returned link; the server never holds the bytes. */
@@ -21,7 +20,7 @@ export const filesRouter = router({
         )
         .mutation(async ({ ctx, input }) => {
             const safeName = input.name.replace(/[^\w.-]+/g, "_");
-            const key = `${keyPrefix(ctx.userId)}${randomUUID()}/${safeName}`;
+            const key = `${userPrefix(ctx.userId)}${randomUUID()}/${safeName}`;
             const url = await ctx.storage.uploadUrl(key, input.contentType, LINK_SECONDS);
             return { key, url };
         }),
@@ -29,9 +28,7 @@ export const filesRouter = router({
     downloadUrl: protectedProcedure
         .input(z.object({ key: z.string().min(1).max(500) }))
         .query(async ({ ctx, input }) => {
-            if (!input.key.startsWith(keyPrefix(ctx.userId)) || input.key.includes("..")) {
-                throw new TRPCError({ code: "NOT_FOUND" });
-            }
+            if (!isOwnKey(ctx.userId, input.key)) throw new TRPCError({ code: "NOT_FOUND" });
             if (!(await ctx.storage.exists(input.key))) throw new TRPCError({ code: "NOT_FOUND" });
             return { url: await ctx.storage.downloadUrl(input.key, LINK_SECONDS) };
         }),

@@ -18,7 +18,9 @@
         "theme": "Theme",
         "language": "Language",
         "recentProjects": "Recent projects",
-        "breadcrumb": "Breadcrumb"
+        "breadcrumb": "Breadcrumb",
+        "fold": "Fold the menu",
+        "unfold": "Unfold the menu"
     },
     "account": {
         "menu": "Account menu for {{email}}",
@@ -116,16 +118,20 @@
         "PASSWORD_TOO_WEAK": "Choose a stronger password."
     },
     "onboarding": {
+        "website": {
+            "title": "What's your company's website?",
+            "lede": "We read it while you answer a few questions, so you don't have to describe your company.",
+            "label": "Website",
+            "placeholder": "company.com",
+            "invalid": "Enter an address such as company.com.",
+            "unreachable": "We couldn't open this site. Check the address, or go on: you can describe the company yourself."
+        },
         "workspace": {
             "title": "Set up your workspace",
             "lede": "Your workspace is where your team writes and reviews its documents.",
             "name": "Company name",
             "namePlaceholder": "Your company",
-            "size": "Team size"
-        },
-        "industry": {
-            "title": "Pick your industries",
-            "label": "Industries"
+            "unread": "We couldn't find your company's name on its website."
         },
         "goal": {
             "title": "What should Ouvrage help with most?",
@@ -140,18 +146,43 @@
             "title": "How did you hear about Ouvrage?",
             "label": "Where you heard of us"
         },
+        "industry": {
+            "title": "Pick your industries",
+            "label": "Industries",
+            "unread": "We couldn't find this on your website."
+        },
         "role": {
             "title": "What's your main role in the company?",
             "label": "Role",
-            "placeholder": "Your Role",
-            "submit": "Submit"
+            "placeholder": "Your Role"
+        },
+        "review": {
+            "title": "Check what we know about your company",
+            "lede": "It becomes the first note of your company's knowledge base.",
+            "about": "About the company",
+            "aboutPlaceholder": "What your company does, for whom, where, and the standards it follows",
+            "preset": "Preset",
+            "change": "Change",
+            "changeOne": "Change {{name}}",
+            "reading": "Reading {{site}}…",
+            "byHand": "Fill it in myself",
+            "noteTitle": "About {{name}}",
+            "submit": "Create the workspace",
+            "facts": "In short"
         },
         "invite": {
             "title": "Invite your teammates",
             "lede": "They'll get an email to join {{name}}. You can invite more people from Team at any time.",
             "done": "Go to my workspace"
         },
-        "signOut": "Not you? Log out"
+        "signOut": "Not you? Log out",
+        "facts": {
+            "offers": "Offers",
+            "customers": "Works for",
+            "based": "Based in",
+            "founded": "Founded",
+            "certifications": "Certified"
+        }
     },
     "industries": {
         "public": "Public administration",
@@ -168,13 +199,6 @@
         "retail": "Retail & distribution",
         "agriculture": "Agriculture & agri-food",
         "other": "Other"
-    },
-    "teamSizes": {
-        "1-10": "1–10",
-        "11-50": "11–50",
-        "51-200": "51–200",
-        "201-1000": "201–1,000",
-        "1000+": "More than 1,000"
     },
     "goals": {
         "speed": "Write documents faster",
@@ -400,7 +424,8 @@
         "categories": {
             "ambiguity": "Ambiguity",
             "missing": "Missing info",
-            "repetition": "Repetition"
+            "repetition": "Repetition",
+            "contradiction": "Contradiction"
         },
         "activity": "Recent activity",
         "noActivity": "Nothing yet. What your team does will show up here.",
@@ -425,7 +450,8 @@
         "failed": "The overview could not be loaded. Try again in a moment.",
         "approved": "Documents approved",
         "approvedNote_one": "of {{count}} in your projects",
-        "approvedNote_other": "of {{count}} in your projects"
+        "approvedNote_other": "of {{count}} in your projects",
+        "health": "Document health is {{score}}"
     },
     "projects": {
         "title": "Projects",
@@ -483,8 +509,9 @@
         "background": "Background",
         "edited": "Edited {{time}}",
         "newDocument": "New document",
-        "comingSoon": "Coming soon",
-        "knowledgeBaseHint": "The files and facts that every document of this project will draw on.",
+        "continueDocument": "Continue the questions",
+        "openInterview_one": "{{count}} answer so far, {{time}}",
+        "openInterview_other": "{{count}} answers so far, the last {{time}}",
         "tasks": {
             "label": "Tasks",
             "lists": {
@@ -508,7 +535,260 @@
                 "review": "Review",
                 "fix": "Open",
                 "remind": "Remind"
+            },
+            "fix_one": "{{count}} point to settle",
+            "fix_other": "{{count}} points to settle",
+            "askedBy": "{{name}} asks"
+        },
+        "noneRunning": "No project is running."
+    },
+    "musing": {
+        "think": [
+            "Consulting the commas",
+            "Weighing every “shall”",
+            "Sharpening the requirements",
+            "Untangling a clause",
+            "Arguing with section 4",
+            "Counting the bolts",
+            "Unrolling the blueprints",
+            "Looking for the fine print",
+            "Measuring twice",
+            "Chasing an “etc.” out of the text",
+            "Asking the foreman",
+            "Brewing a footnote"
+        ],
+        "draw": [
+            "Mixing the ink",
+            "Finding the vanishing point",
+            "Straightening the horizon",
+            "Sharpening the pencils",
+            "Moving the sun a little",
+            "Looking for the right grey"
+        ],
+        "look": [
+            "Turning the pages",
+            "Reading between the lines",
+            "Dusting off the archives",
+            "Squinting at the small print",
+            "Following the footnotes",
+            "Putting on the good glasses"
+        ]
+    },
+    "interview": {
+        "record": "Your answers",
+        "edit": "Change this answer",
+        "next": "Next",
+        "skip": "Skip",
+        "useFile": "Find it in a file",
+        "later": "Continue later",
+        "thinking": "Choosing the next question",
+        "reading": "Reading {{name}}",
+        "then": "Then: {{prompt}}",
+        "none": "Nothing",
+        "add": "Add",
+        "remove": "Remove {{name}}",
+        "suggestions": "Suggestions",
+        "skipped": "Skipped",
+        "waiting": "Waiting",
+        "waitingFor": "Waiting for {{name}}",
+        "from": "From {{name}}",
+        "incomplete": "Answer first, or skip the question.",
+        "failed": "That didn't go through. Your answer is still here, try again.",
+        "returnedNow": "You are back where you stopped. Your answers are saved.",
+        "returned": "You stopped here {{time}}. Your answers are saved.",
+        "restart": {
+            "open": "Start over",
+            "title": "Start over?",
+            "body": "Every answer given so far is deleted.",
+            "confirm": "Delete the answers"
+        },
+        "note": {
+            "assigned": "{{name}} was asked. You can still answer.",
+            "source": "Read in {{name}}. Check it.",
+            "answeredBy": "Answered by {{name}}.",
+            "declined": "{{name}} can't answer. It is yours again."
+        },
+        "send": {
+            "open": "Send to a colleague",
+            "who": "The first to answer settles it",
+            "pick": "Pick who to ask",
+            "to_one": "Send to {{count}} person",
+            "to_other": "Send to {{count}} people"
+        },
+        "told": {
+            "dropped_one": "{{count}} answer no longer applies and is set aside",
+            "dropped_other": "{{count}} answers no longer apply and are set aside",
+            "replied": "{{name}} answered",
+            "declined": "{{name}} can't answer"
+        },
+        "stalled": {
+            "title": "The next question didn't come",
+            "body": "Your answers are saved. Ask for it again, or come back later.",
+            "retry": "Ask again"
+        },
+        "end": {
+            "title": "Enough to write the draft",
+            "body": "Every question is answered. You can still change any of them.",
+            "bodyMissing_one": "One question is still open. Answer it now, or write without it.",
+            "bodyMissing_other": "{{count}} questions are still open. Answer them now, or write without them.",
+            "answer": "Answer",
+            "answerNamed": "Answer: {{prompt}}",
+            "write": "Write the draft",
+            "written": "{{title}} is in the project",
+            "writing": "Writing the document",
+            "writingBody": "It takes a minute or two. Your answers are saved.",
+            "failed": "The document couldn't be written. Your answers are saved, try again."
+        },
+        "side": {
+            "label": "What to show",
+            "questions": "Questions",
+            "document": "Document"
+        },
+        "panel": {
+            "label": "The document",
+            "needs": "Required",
+            "draft": "Draft",
+            "covered": "{{covered}} of {{count}}",
+            "partial": "In part",
+            "statuses": {
+                "missing": "Missing",
+                "partial": "Partly covered",
+                "covered": "Covered"
             }
+        },
+        "choice": {
+            "other": "Something else",
+            "otherLabel": "Your own answer",
+            "otherPlaceholder": "Say what"
+        },
+        "chips": {
+            "more": "Add another"
+        },
+        "amount": {
+            "value": "Amount, {{unit}}",
+            "from": "From, {{unit}}",
+            "upTo": "Up to, {{unit}}",
+            "to": "to",
+            "range": "{{from}} to {{to}}",
+            "slide": "Slide the amount",
+            "slideFrom": "Slide the low end",
+            "slideTo": "Slide the high end",
+            "per": "That is {{amount}} {{unit}} {{each}}.",
+            "perEmpty": "Worked out {{each}} as you go.",
+            "perShort": "({{amount}} {{each}})"
+        },
+        "timeline": {
+            "later_zero": "Same month",
+            "later_one": "{{count}} month later",
+            "later_other": "{{count}} months later",
+            "drag": "Slide {{name}}",
+            "month": "Month of {{name}}",
+            "placeholder": "Mar 2027"
+        },
+        "ranking": {
+            "grip": "Reorder {{name}}",
+            "up": "Move {{name}} up",
+            "down": "Move {{name}} down",
+            "said": {
+                "grab": "{{name}} picked up, {{position}} of {{total}}",
+                "move": "{{name}}, {{position}} of {{total}}",
+                "drop": "{{name}} dropped, {{position}} of {{total}}",
+                "cancel": "{{name}} put back, {{position}} of {{total}}"
+            }
+        },
+        "tradeoff": {
+            "axis": "{{from}} or {{to}}",
+            "both": "{{from}} and {{to}}",
+            "even": "equally",
+            "same": "Both equally",
+            "slightly": "slightly"
+        },
+        "quantities": {
+            "count": "How many {{name}}",
+            "less": "Fewer {{name}}",
+            "more": "More {{name}}",
+            "other": "Another type",
+            "sum": "{{total}} {{unit}}",
+            "of": "{{counted}} of {{total}} {{unit}}",
+            "left": "{{number}} left to place",
+            "over": "{{number}} too many"
+        },
+        "matrix": {
+            "cell": "{{row}}: {{column}}",
+            "open_one": "{{count}} undecided",
+            "open_other": "{{count}} undecided"
+        },
+        "shares": {
+            "share": "Share of {{name}}",
+            "cut": "Cut between {{before}} and {{after}}"
+        },
+        "proposals": {
+            "keep": "Keep",
+            "change": "Change",
+            "drop": "Drop",
+            "reword": "Reword: {{text}}",
+            "count": {
+                "keep_one": "{{count}} kept",
+                "keep_other": "{{count}} kept",
+                "change_one": "{{count}} changed",
+                "change_other": "{{count}} changed",
+                "drop_one": "{{count}} dropped",
+                "drop_other": "{{count}} dropped"
+            }
+        },
+        "files": {
+            "drop": "Drop files here",
+            "choose": "Choose files",
+            "list": "Files",
+            "rejected": "Only these files can be read: {{types}}",
+            "release": "Drop to read it",
+            "releaseHint": "What it says answers questions for you.",
+            "found_zero": "Nothing in {{name}} answers what is left",
+            "found_one": "{{count}} answer found in {{name}}",
+            "found_other": "{{count}} answers found in {{name}}",
+            "start": "Or drop the files you already have",
+            "startHint": "What they say answers questions for you. {{types}}",
+            "releaseOne": "It is read for the question on screen.",
+            "one": {
+                "looking": "Looking for the answer…",
+                "filled": "Filled in from this file. Check it, then go on.",
+                "nothing": "Nothing in it answers this question.",
+                "uploading": "Sending, {{part}}",
+                "failed": "It didn't go through.",
+                "unread": "It couldn't be read. Try another format, or answer yourself."
+            },
+            "images": "images",
+            "read": "{{name}} is read, and is used for the next questions",
+            "again": "Try again",
+            "tooBig": "{{name}} is over 25 MB.",
+            "empty": "{{name}} is empty."
+        },
+        "unavailable": "The questions are asked by the agent, and it isn't set up here.",
+        "done": "Done",
+        "unreached": "The server can't be reached. What you write is kept on this device and sent when it's back.",
+        "off": "The agent isn't available right now. Your answers are saved: try again later.",
+        "declined": "{{name}} can't answer",
+        "sent": {
+            "title": "A question for you",
+            "asks": "{{name}} asks you",
+            "for": "For {{title}}, {{time}}",
+            "forNew": "For a new document, {{time}}",
+            "send": "Send the answer",
+            "incomplete": "Answer first, or say you can't.",
+            "decline": "I can't answer",
+            "back": "Back to the project",
+            "gone": "This question isn't open any more",
+            "goneBody": "The document is written, or the question was withdrawn.",
+            "replied": "Your answer is sent",
+            "repliedBody": "{{name}} has it, and the document goes on from there.",
+            "answered": "{{name}} has answered already",
+            "answeredBody": "There is nothing left to do.",
+            "declined": "You said you can't answer",
+            "declinedBody": "{{name}} knows.",
+            "withdrawn": "No answer is needed any more",
+            "withdrawnBody": "{{name}} answered or no longer needs it.",
+            "failed": "The question couldn't be opened",
+            "failedBody": "Reload the page to try again."
         }
     },
     "team": {
@@ -565,7 +845,9 @@
         "showing_zero": "No one matches",
         "showing_one": "{{count}} person",
         "showing_other": "{{count}} people",
-        "failed": "The team could not be loaded. Try again in a moment."
+        "failed": "The team could not be loaded. Try again in a moment.",
+        "demo": "Demo workspace",
+        "demoBody": "Shows sample projects and scripted answers. The AI isn't used."
     },
     "logs": {
         "title": "Logs",
@@ -585,7 +867,8 @@
             "project": "Projects",
             "template": "Templates",
             "team": "Team",
-            "workspace": "Workspace"
+            "workspace": "Workspace",
+            "knowledge": "Knowledge base"
         },
         "actions": {
             "account": {
@@ -599,7 +882,9 @@
                 "submitted": "Submitted a document for review",
                 "approved": "Approved a document",
                 "rejected": "Rejected a document",
-                "exported": "Exported a document"
+                "exported": "Exported a document",
+                "reopened": "Reopened a document",
+                "restored": "Restored a version of a document"
             },
             "project": {
                 "created": "Created a project",
@@ -623,7 +908,14 @@
             "workspace": {
                 "created": "Created the workspace",
                 "renamed": "Renamed the workspace",
-                "profileUpdated": "Updated the workspace profile"
+                "profileUpdated": "Updated the workspace profile",
+                "demoOn": "Turned the demo on",
+                "demoOff": "Turned the demo off"
+            },
+            "knowledge": {
+                "added": "Added to the knowledge base",
+                "edited": "Edited the knowledge base",
+                "removed": "Removed from the knowledge base"
             }
         },
         "showing": "Showing {{shown}} of {{total}} entries",
@@ -686,5 +978,371 @@
         "draft": "Draft",
         "review": "In review",
         "approved": "Approved"
+    },
+    "editor": {
+        "text": "Text of {{title}}",
+        "notFound": "This document doesn't exist.",
+        "untitled": "Untitled section",
+        "emptyLine": "Empty item",
+        "saved": "Saved {{time}}",
+        "failed": "Not saved",
+        "here": "Here now:",
+        "export": "Export",
+        "exports": {
+            "word": "Word",
+            "pdf": "PDF",
+            "markdown": "Markdown"
+        },
+        "steps": {
+            "submit": "Send for review",
+            "approve": "Approve",
+            "reopen": "Reopen for editing"
+        },
+        "statusSet": {
+            "draft": "Open for editing again",
+            "review": "Sent for review",
+            "approved": "Approved. It can no longer be edited."
+        },
+        "unsettledTitle_one": "{{count}} issue is still open",
+        "unsettledTitle_other": "{{count}} issues are still open",
+        "unsettledBody": {
+            "submit": "Reviewers will see them too. You can fix or dismiss them first.",
+            "approve": "Once approved, the document can't be edited until someone reopens it."
+        },
+        "reviewIssues": "See the issues",
+        "anyway": {
+            "submit": "Send anyway",
+            "approve": "Approve anyway"
+        },
+        "placeholders": {
+            "title": "Title",
+            "heading": "Heading",
+            "line": "Write, or type / for tables, lists and headings"
+        },
+        "insert": "Insert",
+        "noBlock": "Nothing by that name",
+        "blocks": {
+            "text": "Text",
+            "title": "Title",
+            "heading": "Heading",
+            "subheading": "Subheading",
+            "bullets": "Bulleted list",
+            "numbers": "Numbered list",
+            "checklist": "Checklist",
+            "quote": "Quote",
+            "table": "Table",
+            "divider": "Divider",
+            "ask": "Ask the assistant",
+            "minor": "Minor heading",
+            "callout": "Callout",
+            "code": "Code block",
+            "image": "Image",
+            "draw": "Draw an image with AI"
+        },
+        "blockKeywords": {
+            "text": "paragraph plain",
+            "title": "h1 heading",
+            "heading": "h2 section",
+            "subheading": "h3 section",
+            "bullets": "ul points",
+            "numbers": "ol ordered",
+            "checklist": "todo task",
+            "quote": "blockquote",
+            "table": "grid rows columns",
+            "divider": "line rule",
+            "ask": "ai write change",
+            "minor": "h4 section",
+            "callout": "note important warning",
+            "code": "pre monospace",
+            "image": "picture photo screenshot file",
+            "draw": "ai picture illustration diagram sketch generate"
+        },
+        "formatting": "Formatting",
+        "marks": {
+            "bold": "Bold",
+            "italic": "Italic",
+            "strike": "Strikethrough",
+            "code": "Code",
+            "link": "Link"
+        },
+        "linkAddress": "Link address",
+        "setLink": "Apply",
+        "removeLink": "Remove",
+        "askChange": "Ask for a change",
+        "turnInto": "Turn into another kind of line, now {{name}}",
+        "turnIntoMenu": "Turn into",
+        "addBelow": "Add below",
+        "blockMenu": "Actions for this line",
+        "blockHint": "Drag to move, press for actions",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "duplicate": "Duplicate",
+        "delete": "Delete",
+        "table": {
+            "addRow": "Add a row",
+            "addColumn": "Add a column",
+            "menu": "Table actions",
+            "row": "Row {{number}}",
+            "column": "Column {{number}}",
+            "rowMenu": "Row",
+            "columnMenu": "Column",
+            "rowAbove": "Insert above",
+            "rowBelow": "Insert below",
+            "columnBefore": "Insert on the left",
+            "columnAfter": "Insert on the right",
+            "moveLeft": "Move left",
+            "moveRight": "Move right",
+            "align": "Alignment",
+            "aligns": {
+                "left": "Align left",
+                "center": "Centre",
+                "right": "Align right"
+            },
+            "wider": "Wider",
+            "narrower": "Narrower",
+            "even": "Share the width evenly",
+            "clear": "Clear the contents",
+            "header": "Header row",
+            "deleteRow_one": "Delete the row",
+            "deleteRow_other": "Delete {{count}} rows",
+            "deleteColumn_one": "Delete the column",
+            "deleteColumn_other": "Delete {{count}} columns",
+            "delete": "Delete the table",
+            "resize": "Drag to resize, double-click to share the width evenly",
+            "size": "Size of the table",
+            "sizeNow": "{{rows}} × {{columns}}",
+            "insertSize": "Insert a table, {{rows}} rows by {{columns}} columns"
+        },
+        "categories": {
+            "ambiguity": "Ambiguity",
+            "missing": "Missing",
+            "repetition": "Repetition",
+            "contradiction": "Contradiction"
+        },
+        "issuesTab": "Issues",
+        "issues_zero": "No open issues",
+        "issues_one": "{{count}} issue",
+        "issues_other": "{{count}} issues",
+        "nothingLeft": "No open issues in this document.",
+        "accept": "Accept",
+        "dismiss": "Dismiss",
+        "dismissed_one": "{{count}} dismissed",
+        "dismissed_other": "{{count}} dismissed",
+        "bringBack": "Bring back",
+        "unfoldIssues": "Show the issues",
+        "unfoldAssistant": "Show the assistant",
+        "outline": "Sections",
+        "sides": "Issues and assistant",
+        "assistant": "Assistant",
+        "conversation": "Conversation with the assistant",
+        "suggested": "Suggested requests",
+        "request": "Ask for a change or a question",
+        "requestAbout": "What should change here?",
+        "withoutPassage": "Leave the passage out",
+        "send": "Send",
+        "stop": "Stop",
+        "reading": "Reading the document…",
+        "askFailed": "The assistant didn't answer.",
+        "askAgain": "Ask again",
+        "seeChanges_one": "See {{count}} change",
+        "seeChanges_other": "See {{count}} changes",
+        "allAccepted_one": "{{count}} edit accepted",
+        "allAccepted_other": "{{count}} edits accepted",
+        "someAccepted": "{{accepted}} of {{count}} edits accepted",
+        "noneAccepted_one": "Edit rejected",
+        "noneAccepted_other": "{{count}} edits rejected",
+        "newWording": "New wording:",
+        "changes_one": "{{count}} proposed change",
+        "changes_other": "{{count}} proposed changes",
+        "changeOf": "Change {{current}} of {{count}}",
+        "previousChange": "Previous change",
+        "nextChange": "Next change",
+        "reject": "Reject",
+        "acceptIn": "Accept the change in {{section}}",
+        "rejectIn": "Reject the change in {{section}}",
+        "acceptAll": "Accept all",
+        "rejectAll": "Reject all",
+        "history": {
+            "label": "Version history",
+            "now": "Current text",
+            "close": "Back to the document",
+            "restore": "Restore this version",
+            "restored": "Version restored. The text it replaced is kept in the history.",
+            "first": "First version",
+            "same": "No change",
+            "changes_one": "{{count}} change",
+            "changes_other": "{{count}} changes",
+            "removed": "Removed:",
+            "added": "Added:"
+        },
+        "question": "Ask a question",
+        "unreached": "Kept on this device until the server is back",
+        "exporting": "Preparing…",
+        "exportFailed": "The file could not be made. Try again in a moment.",
+        "askOff": "The assistant isn't available at the moment.",
+        "review": {
+            "waiting": "The latest edits haven't been checked yet.",
+            "reading": "Checking the text…",
+            "done": "The text was checked after the last edit."
+        },
+        "openLink": "Open the link",
+        "editLink": "Edit the link",
+        "blocksSelected_one": "{{count}} block",
+        "blocksSelected_other": "{{count}} blocks",
+        "callouts": {
+            "kind": "Kind of callout",
+            "note": "Note",
+            "important": "Important",
+            "warning": "Warning"
+        },
+        "folds": {
+            "open": "Open {{name}}",
+            "close": "Fold {{name}}",
+            "openHint": "Open the section",
+            "closeHint": "Fold the section",
+            "openAll": "Open every section",
+            "closeAll": "Fold every section",
+            "delete": "Delete with its section",
+            "hidden_one": "{{count}} block hidden",
+            "hidden_other": "{{count}} blocks hidden"
+        },
+        "image": {
+            "menu": "Image",
+            "unnamed": "Image",
+            "missing": "This image can't be shown.",
+            "outside": "Image from another site, not loaded",
+            "sending": "Sending the image…",
+            "failed": "The image wasn't sent.",
+            "unreadable": "This image can't be read.",
+            "onlyImages": "Only images can be added here.",
+            "retry": "Try again",
+            "remove": "Remove",
+            "replace": "Replace",
+            "caption": "Caption",
+            "captionHint": "What the image shows",
+            "addCaption": "Add a caption",
+            "editCaption": "Edit the caption",
+            "width": "{{share}}% of the text's width",
+            "ask": "Change it with the assistant"
+        },
+        "find": {
+            "label": "Find in the document",
+            "words": "Find",
+            "other": "Replace with",
+            "count": "{{current}} of {{count}}",
+            "none": "None",
+            "previous": "Previous",
+            "next": "Next",
+            "replace": "Replace",
+            "all": "All",
+            "replaced_one": "{{count}} replaced",
+            "replaced_other": "{{count}} replaced"
+        },
+        "drawing": "Drawing the image…",
+        "drawRequest": "Draw an image: {{text}}",
+        "drawWhat": "What should the image show?",
+        "newImage": "New image",
+        "newImageIn": "New image in “{{section}}”",
+        "withoutImage": "Not for an image"
+    },
+    "tags": {
+        "label": "Tag",
+        "searching": "Searching…",
+        "none": "Nothing by that name.",
+        "origins": {
+            "ouvrage": "Ouvrage knowledge base",
+            "company": "Company knowledge base"
+        }
+    },
+    "knowledge": {
+        "subtitle": "Your company's files and notes, and the entries that come with Ouvrage.",
+        "parts": "Parts of the knowledge base",
+        "company": "Company",
+        "ouvrage": "Ouvrage",
+        "search": "Search the knowledge base",
+        "addFiles": "Add files",
+        "writeNote": "Write a note",
+        "dropHint": "Drop to add to the company's knowledge base",
+        "dropProjectHint": "Drop to add, tagged {{project}}",
+        "rejected": "Only these can be added: {{types}}, up to {{size}} each.",
+        "notAdded": "{{name}} wasn't added",
+        "uploading": "Uploading",
+        "note": "Note",
+        "statuses": {
+            "reading": "Being read",
+            "ready": "Ready",
+            "failed": "Couldn't be read",
+            "unread": "Not read"
+        },
+        "columns": {
+            "name": "Name",
+            "kind": "Type",
+            "status": "Status",
+            "added": "Added",
+            "actions": "Actions",
+            "entry": "Entry",
+            "area": "Area"
+        },
+        "areas": {
+            "procurement": "Public procurement",
+            "building": "Building and works",
+            "digital": "Digital and data",
+            "business": "Companies and taxes",
+            "craft": "Writing requirements"
+        },
+        "allAreas": "All",
+        "filterArea": "Filter by area",
+        "empty": "Nothing here yet. Add the procedures, standards and past documents that new ones should follow.",
+        "emptyProject": "Nothing is tagged with this project yet. Drop a brief, a plan or a report here.",
+        "noEntries": "No entries in this language yet.",
+        "noMatch": "Nothing matches this search.",
+        "failed": "The knowledge base couldn't be loaded. Try again in a moment.",
+        "actions": "Actions for {{title}}",
+        "rename": "Rename",
+        "renameTitle": "Rename this file",
+        "name": "Name",
+        "edit": "Edit",
+        "remove": "Remove",
+        "removeTitle": "Remove “{{title}}”?",
+        "removeFileBody": "The file is deleted and new documents stop drawing on it. Documents already written don't change.",
+        "removeNoteBody": "The note is deleted and new documents stop drawing on it. Documents already written don't change.",
+        "removeConfirm": "Delete it",
+        "removed": "“{{title}}” removed",
+        "readAgain": "Read the file",
+        "reading": "This file is being read. Its text shows here once that is done.",
+        "unreadable": "This file couldn't be read, so no document draws on it.",
+        "unread": "This file hasn't been read yet, so no document draws on it.",
+        "unreadDemo": "This file is stored but not read: a demo workspace doesn't use the AI. An admin can turn the demo off in the workspace's settings.",
+        "whatWasRead": "What was read in the file",
+        "nothingRead": "There is no text in this file.",
+        "openOriginal": "Open the file",
+        "notFound": "This file or note doesn't exist any more.",
+        "newNote": "New note",
+        "noteTitle": "Title",
+        "noteTitlePlaceholder": "Words we use",
+        "noteText": "Note",
+        "noteTextPlaceholder": "A rule to follow, a figure to keep, how something is done here…",
+        "addNote": "Add the note",
+        "noteAdded": "Note added",
+        "noteSaved": "Note saved",
+        "discard": "Discard",
+        "entryNotFound": "This entry doesn't exist.",
+        "checked": "Checked on",
+        "usefulFor": "Useful for",
+        "sources": "Sources",
+        "notAdvice": "These entries are information, not legal advice.",
+        "confidence": {
+            "secondary": "Written from secondary sources only. Have it checked before relying on it.",
+            "check": "Part of this is still uncertain. Have it checked before relying on it."
+        },
+        "andLibrary_one": "And {{count}} other item in the knowledge base",
+        "andLibrary_other": "And {{count}} other items in the knowledge base",
+        "tag": "Tag projects",
+        "tagTitle": "Tag projects",
+        "tagBody": "Say which projects this is about. Every document can still draw on it.",
+        "noProject": "No project by that name.",
+        "showProject": "Show what is tagged {{project}}",
+        "showAll": "Show everything",
+        "dropHere": "Drop to add, tagged with this project"
     }
 }

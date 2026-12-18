@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { sampleProject } from "@ouvrage/shared/samples";
 import { AppShell } from "@/components/shell/app-shell";
 import { LOADING, ME, withApp } from "@/test/stories";
 import { projectHandlers } from "@/test/projects";
@@ -56,6 +57,52 @@ export const OneEmpty: StoryObj = {
     name: "One project, no documents",
     decorators: [withApp("/projects/sahara")],
     render: () => <Single id="sahara" />,
+};
+const SARA = { name: "Sara Amrani", email: "sara@example.com" };
+export const OneAsked: StoryObj = {
+    name: "One project, a question from a colleague",
+    decorators: [
+        withApp("/projects/sahara", {
+            "projects.get": () => ({
+                ...sampleProject("sahara", ME)!,
+                tasks: [
+                    {
+                        id: "ask",
+                        list: "mine",
+                        type: "answer",
+                        document: { id: "", title: "Supply of 500 trucks", kind: "cdc" },
+                        count: 1,
+                        ask: {
+                            id: "ask",
+                            questionId: "fleet",
+                            prompt: "Which trucks, and how many of each?",
+                            from: SARA,
+                        },
+                        summary: "",
+                        person: ME,
+                        at: new Date(Date.now() - 2 * 3_600_000),
+                    },
+                ],
+            }),
+        }),
+    ],
+    render: OneEmpty.render,
+};
+export const OneStarted: StoryObj = {
+    name: "One project, a document started",
+    decorators: [
+        withApp("/projects/sahara", {
+            "projects.get": () => ({
+                ...sampleProject("sahara", ME)!,
+                interview: {
+                    title: "Supply of 500 trucks",
+                    answers: 6,
+                    updatedAt: new Date(Date.now() - 19 * 3_600_000),
+                },
+            }),
+        }),
+    ],
+    render: OneEmpty.render,
 };
 export const OneLoading: StoryObj = {
     name: "One project, loading",

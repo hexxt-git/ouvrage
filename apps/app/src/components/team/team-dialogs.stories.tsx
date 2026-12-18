@@ -11,6 +11,8 @@ export const TeamDialogs: StoryObj = {
         <div className="flex flex-wrap gap-3">
             <WorkspaceSettingsDialog
                 name="Atlas Énergie"
+                demo={false}
+                onDemoChange={() => {}}
                 onRename={async () => null}
                 onDelete={async () => null}
             />

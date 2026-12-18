@@ -40,6 +40,8 @@ function TeamPage({
                         <>
                             <WorkspaceSettingsDialog
                                 name={WORKSPACE}
+                                demo={false}
+                                onDemoChange={() => {}}
                                 onRename={async () => null}
                                 onDelete={async () => null}
                             />

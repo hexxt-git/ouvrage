@@ -11,10 +11,18 @@ const exactly = (text: string) =>
     [...text].map((char) => `\\u{${char.codePointAt(0)!.toString(16)}}`).join("");
 
 /**
- * A new password typed twice, with the rules it breaks as its error. The form reads it from the
- * `password` field; the second only has to match.
+ * A new password, with the rules it breaks as its error, typed twice unless `confirm` is false. The form
+ * reads it from the `password` field; the second only has to match.
  */
-export function NewPasswordFields({ label, onEdit }: { label: string; onEdit: () => void }) {
+export function NewPasswordFields({
+    label,
+    confirm = true,
+    onEdit,
+}: {
+    label: string;
+    confirm?: boolean;
+    onEdit: () => void;
+}) {
     const { t } = useTranslation();
     const [password, setPassword] = useState("");
     const problems = passwordProblems(password).slice(0, MAX_PROBLEMS);
@@ -46,20 +54,22 @@ export function NewPasswordFields({ label, onEdit }: { label: string; onEdit: ()
                     ))}
                 </FieldError>
             </Field>
-            <Field data-enter name="confirmPassword" dependsOn={password}>
-                <FieldLabel>{t("auth.confirmPassword")}</FieldLabel>
-                <PasswordInput
-                    {...shared}
-                    showLabel={t("auth.showConfirmPassword")}
-                    pattern={password ? exactly(password) : undefined}
-                    placeholder={t("auth.confirmPasswordPlaceholder")}
-                    onValueChange={() => {
-                        onEdit();
-                    }}
-                />
-                <FieldError match="valueMissing" />
-                <FieldError match="patternMismatch">{t("auth.passwordMismatch")}</FieldError>
-            </Field>
+            {confirm && (
+                <Field data-enter name="confirmPassword" dependsOn={password}>
+                    <FieldLabel>{t("auth.confirmPassword")}</FieldLabel>
+                    <PasswordInput
+                        {...shared}
+                        showLabel={t("auth.showConfirmPassword")}
+                        pattern={password ? exactly(password) : undefined}
+                        placeholder={t("auth.confirmPasswordPlaceholder")}
+                        onValueChange={() => {
+                            onEdit();
+                        }}
+                    />
+                    <FieldError match="valueMissing" />
+                    <FieldError match="patternMismatch">{t("auth.passwordMismatch")}</FieldError>
+                </Field>
+            )}
         </>
     );
 }

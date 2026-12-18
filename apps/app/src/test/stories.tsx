@@ -8,8 +8,12 @@ import {
     RouterProvider,
 } from "@tanstack/react-router";
 import type { TeamInvitation, TeamMember } from "@/components/team/team-table";
+import { documentHandlers } from "./documents";
+import { knowledgeHandlers } from "./knowledge";
 import { sampleLogPage } from "./logs";
 import { projectHandlers } from "./projects";
+import { researchHandlers } from "./research";
+import { tagHandlers } from "./tags";
 import { testTrpc } from "./trpc";
 
 const Content = createContext<ReactNode>(null);
@@ -44,6 +48,10 @@ function AppProviders({
             "organizations.team": () => ({ members: MEMBERS, invitations: INVITATIONS }),
             "logs.list": sampleLogPage,
             ...projectHandlers(),
+            ...documentHandlers(),
+            ...tagHandlers(MEMBERS),
+            ...knowledgeHandlers(),
+            ...researchHandlers(),
             ...handlers,
         }),
     );
@@ -77,8 +85,14 @@ export const LOADING: Handlers = Object.fromEntries(
         "projects.recent",
         "projects.get",
         "documents.recent",
+        "documents.get",
         "overview.get",
         "logs.list",
+        "knowledge.sources",
+        "knowledge.entries",
+        "knowledge.entry",
+        "knowledge.source",
+        "knowledge.ofProject",
     ].map((path) => [path, never]),
 );
 

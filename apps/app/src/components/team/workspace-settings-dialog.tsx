@@ -21,14 +21,19 @@ import {
 } from "@ouvrage/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
 import { Input } from "@ouvrage/ui/input";
+import { Switch } from "@ouvrage/ui/switch";
 
-/** An admin renames or deletes the workspace; each action resolves to a message, or null on success. */
+/** An admin renames or deletes the workspace, or makes it a demo; each action resolves to a message, or null on success. */
 export function WorkspaceSettingsDialog({
     name,
+    demo,
+    onDemoChange,
     onRename,
     onDelete,
 }: {
     name: string;
+    demo: boolean;
+    onDemoChange: (demo: boolean) => void;
     onRename: (name: string) => Promise<string | null>;
     onDelete: () => Promise<string | null>;
 }) {
@@ -89,6 +94,15 @@ export function WorkspaceSettingsDialog({
                         </Button>
                     </div>
                 </form>
+                <div className="flex items-center justify-between gap-6 border-t border-line-strong pt-5">
+                    <div className="flex flex-col gap-0.5 font-display">
+                        <span id="workspace-demo" className="text-label font-semibold text-ink">
+                            {t("team.demo")}
+                        </span>
+                        <span className="text-sm font-medium text-muted">{t("team.demoBody")}</span>
+                    </div>
+                    <Switch aria-labelledby="workspace-demo" checked={demo} onCheckedChange={onDemoChange} />
+                </div>
                 <div className="flex items-center justify-between gap-4 border-t border-line-strong pt-5 max-sm:flex-col max-sm:items-stretch">
                     <p className="font-display text-sm font-medium text-muted">{t("team.deleteBody")}</p>
                     <AlertDialog

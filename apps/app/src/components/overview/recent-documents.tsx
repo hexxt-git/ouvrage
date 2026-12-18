@@ -11,7 +11,7 @@ import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
 import { CardEmpty, CardList, CardListSkeleton, filterTabClass } from "@/components/common/card";
 
-/** The documents edited last, newest first; each one leads to its project. */
+/** The documents edited last, newest first. */
 export function RecentDocuments({
     status,
     onStatusChange,
@@ -70,11 +70,11 @@ export function RecentDocuments({
 
 function DocumentRow({ document }: { document: RecentDocument }) {
     const { t, i18n } = useTranslation();
-    const { title, kind, status, project, editor, updatedAt } = document;
+    const { id, title, kind, status, project, editor, updatedAt } = document;
     return (
         <Link
-            to="/projects/$id"
-            params={{ id: project.id }}
+            to="/projects/$id/documents/$documentId"
+            params={{ id: project.id, documentId: id }}
             className="flex items-center gap-3.5 px-5.5 py-3 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
             <DocumentIcon kind={kind} />

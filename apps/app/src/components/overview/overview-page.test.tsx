@@ -61,7 +61,8 @@ test("an agent can switch to the running projects and filter them by status", as
         steps: [{ ref: "Show", action: "setValue", args: ["projects"] }],
     });
     expect(switched.ok, switched.error?.message).toBe(true);
-    await waitFor(() => expect(linksIn("Running projects")).toHaveLength(5));
+    await waitFor(() => expect(linksIn("Running projects")).toHaveLength(4));
+    expect(screen.queryByRole("radio", { name: /Complete/ })).toBeNull();
 
     const filtered = await agent.act({
         steps: [{ ref: "Filter by status", action: "setValue", args: ["inProgress"] }],
@@ -74,11 +75,11 @@ test("an agent can switch to the running projects and filter them by status", as
     );
 });
 
-test("the recent documents have a tab, filtered by status, and lead to their project", async () => {
+test("the recent documents have a tab, filtered by status, and open", async () => {
     show();
     await userEvent.click(await screen.findByRole("tab", { name: "Recent documents" }));
     await waitFor(() => expect(linksIn("Recent documents")).toHaveLength(10));
-    expect(linksIn("Recent documents")[0]!.getAttribute("href")).toBe("/projects/kora");
+    expect(linksIn("Recent documents")[0]!.getAttribute("href")).toBe("/projects/kora/documents/kora-oran");
     await userEvent.click(screen.getByRole("radio", { name: /Approved/ }));
     expect(linksIn("Recent documents")).toHaveLength(3);
 });
@@ -119,6 +120,30 @@ test("a falling score and a workspace with nothing in it read correctly", async 
     expect(await screen.findByText("Document health is 70%, down 1 point")).toBeTruthy();
     expect(screen.getByText("of 1 in your projects")).toBeTruthy();
     expect(screen.getByText("No open issues.")).toBeTruthy();
+});
+
+test("contradictions have a filter of their own once there are some, and a score without a past says only itself", async () => {
+    show({
+        health: { score: 92, change: null },
+        caught: 1,
+        approved: 0,
+        documents: 1,
+        requirements: 3,
+        awaiting: 0,
+        issues: [
+            {
+                id: "c1",
+                category: "contradiction",
+                summary: "Two opening dates",
+                document: { id: "d1", title: "Depot", kind: "cdc" },
+                section: "5. Schedule",
+                project: { id: "p1", name: "Fleet" },
+                owner: { name: "Amina", email: "amina@example.com" },
+            },
+        ],
+    });
+    expect(await screen.findByText("Document health is 92%")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Contradiction/ })).toBeTruthy();
 });
 
 test("while it loads it says so, without figures or empty messages; a failure says that", async () => {

@@ -4,17 +4,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button as BaseButton } from "@ui-sdk/react/button";
 import {
+    COMPANY_FACTS,
+    COMPANY_FACT_MAX,
     GOALS,
     INDUSTRIES,
+    ORGANIZATION_NAME_MAX,
     PRESET_IDS,
     SOURCES,
-    TEAM_SIZES,
+    websiteOf,
+    type CompanyFacts,
     type Goal,
     type Industry,
     type OnboardingInput,
     type PresetId,
     type Source,
-    type TeamSize,
 } from "@ouvrage/shared";
 import { ChoiceCheckbox, ChoiceCheckboxGroup, ChoiceRadio, ChoiceRadioGroup } from "@ouvrage/ui/choice";
 import { cn } from "@ouvrage/ui/cn";
@@ -23,19 +26,48 @@ import { Input } from "@ouvrage/ui/input";
 import { FormError } from "@/components/common/form-error";
 import { authClient, unwrap } from "@/libs/auth-client";
 import { useTRPC } from "@/trpc";
-import { GOAL_ICONS, INDUSTRY_ICONS, SOURCE_ICONS, TEAM_SIZE_ICONS } from "./choice-icons";
+import { GOAL_ICONS, INDUSTRY_ICONS, SOURCE_ICONS } from "./choice-icons";
 import { leavePage, StaggeredPage } from "@/components/common/page-motion";
 import { PresetPreview } from "./preset-preview";
+import { ReviewStep, type Fact } from "./review-step";
 import { StepActions, StepSubmit } from "./step-actions";
 import { StepHeader } from "./step-header";
+import { useResearch } from "./use-research";
+import { WebsiteStep } from "./website-step";
 
-export const STEPS = ["workspace", "industry", "goal", "standards", "source", "role"] as const;
+export const STEPS = [
+    "website",
+    "workspace",
+    "industry",
+    "goal",
+    "standards",
+    "source",
+    "role",
+    "review",
+] as const;
 export type Step = (typeof STEPS)[number];
+/** With a website, the name and the industries are only asked for if it didn't say. */
+const WITH_WEBSITE: Step[] = [
+    "website",
+    "goal",
+    "standards",
+    "source",
+    "role",
+    "workspace",
+    "industry",
+    "review",
+];
 
 type Answers = {
-    name: string;
-    teamSize: TeamSize | null;
-    industries: Industry[];
+    website: string;
+    /** Null until it is typed: what the website says stands. So do the others that can be null. */
+    name: string | null;
+    industries: Industry[] | null;
+    about: string | null;
+    /** Those corrected; an empty one is left out. */
+    facts: CompanyFacts;
+    /** Tired of waiting for the website. */
+    byHand: boolean;
     goal: Goal | null;
     preset: PresetId | null;
     source: Source | null;
@@ -43,44 +75,43 @@ type Answers = {
 };
 
 const EMPTY: Answers = {
-    name: "",
-    teamSize: null,
-    industries: [],
+    website: "",
+    name: null,
+    industries: null,
+    about: null,
+    facts: {},
+    byHand: false,
     goal: null,
     preset: null,
     source: null,
     jobTitle: "",
 };
 
-function toInput(answers: Answers): OnboardingInput {
+/** The answers, completed by what the website says. */
+type Known = Answers & { name: string; industries: Industry[]; about: string };
+
+function toInput(known: Known, about: OnboardingInput["about"]): OnboardingInput {
     return {
-        name: answers.name.trim(),
-        jobTitle: answers.jobTitle.trim(),
+        name: known.name.trim(),
+        jobTitle: known.jobTitle.trim(),
         profile: {
-            industries: answers.industries,
-            teamSize: answers.teamSize!,
-            goal: answers.goal!,
-            source: answers.source,
-            standards: answers.preset ? "builtin" : "custom",
-            preset: answers.preset,
+            industries: known.industries,
+            goal: known.goal!,
+            source: known.source,
+            standards: known.preset ? "builtin" : "custom",
+            preset: known.preset,
         },
+        about,
     };
 }
 
-/** The first step still missing a required answer: no later one can be shown. */
-function furthestStep(answers: Answers) {
-    if (!answers.name.trim() || !answers.teamSize) return STEPS.indexOf("workspace");
-    if (!answers.industries.length) return STEPS.indexOf("industry");
-    if (!answers.goal) return STEPS.indexOf("goal");
-    return STEPS.length - 1;
-}
-
 /**
- * Company onboarding: one question per screen, the workspace created on the role step's Submit.
- * Nothing is saved before that, so a reload starts over whatever `step` the URL asks for.
+ * Company onboarding: one question per screen. The agent reads the company's website meanwhile, so that only what it
+ * can't say is asked; the last step shows everything and creates the workspace. Nothing is saved before that, so a
+ * reload starts over whatever `step` the URL asks for.
  */
 export function OnboardingFlow({
-    step: requested = "workspace",
+    step: requested = "website",
     onStep,
     onCreated,
 }: {
@@ -94,15 +125,50 @@ export function OnboardingFlow({
     const queryClient = useQueryClient();
     const [answers, setAnswers] = useState<Answers>(EMPTY);
     const page = useRef<HTMLDivElement>(null);
-    const target = STEPS[Math.min(STEPS.indexOf(requested), furthestStep(answers))]!;
+    const website = websiteOf(answers.website);
+    const research = useResearch(website);
+    const reading = research.status === "reading" && !answers.byHand;
+    const found = answers.byHand ? null : research.company;
+    const known: Known = {
+        ...answers,
+        name: answers.name ?? found?.name ?? research.site?.name ?? "",
+        industries: answers.industries ?? found?.industries ?? [],
+        about: answers.about ?? found?.markdown ?? "",
+        facts: { ...found?.facts, ...answers.facts },
+    };
+    const missing: Partial<Record<Step, boolean>> = {
+        workspace: !known.name.trim() && !reading,
+        industry: !known.industries.length && !reading,
+        goal: !answers.goal,
+        role: !answers.jobTitle.trim(),
+    };
+    const order: readonly Step[] = website ? WITH_WEBSITE : STEPS;
+    /** Whether the way from one step to the next passes by this one. */
+    const asked = (step: Step) =>
+        !website || (step !== "workspace" && step !== "industry") || missing[step] === true;
+    const requestedIndex = order.indexOf(requested);
+    const blocked = order.findIndex((step) => missing[step]);
+    const target = blocked >= 0 && blocked < requestedIndex ? order[blocked]! : requested;
+    /** Set while one answer is changed from the review: the way on leads back there. */
+    const [correcting, setCorrecting] = useState(false);
     /** Trails `target` while the page of the step before fades out. */
     const [step, setStep] = useState(target);
-    const index = STEPS.indexOf(step);
+    const index = order.indexOf(step);
     const set = (patch: Partial<Answers>) => {
         if (create.isError) create.reset();
         setAnswers({ ...answers, ...patch });
     };
-    const next = () => onStep(STEPS[index + 1]!);
+    const go = (to: Step | undefined) => {
+        if (correcting) setCorrecting(false);
+        if (to) onStep(correcting ? "review" : to);
+    };
+    const next = () => go(order.slice(index + 1).find(asked));
+    const before = order.slice(0, index).findLast(asked);
+    const back = before && (() => go(before));
+    const correct = (step: Step) => {
+        setCorrecting(true);
+        onStep(step);
+    };
 
     const showTarget = useEffectEvent(() => {
         flushSync(() => setStep(target));
@@ -111,9 +177,9 @@ export function OnboardingFlow({
         page.current?.querySelector("h1")?.focus({ preventScroll: true });
     });
     // Otherwise the flow would jump ahead as soon as the missing answers are typed.
-    const correct = useEffectEvent(() => onStep(target, { replace: true }));
+    const redirect = useEffectEvent(() => onStep(target, { replace: true }));
     useEffect(() => {
-        if (requested !== target) correct();
+        if (requested !== target) redirect();
     }, [requested, target]);
 
     const leaving = step !== target;
@@ -140,12 +206,56 @@ export function OnboardingFlow({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (step === "role") return create.mutate(toInput(answers));
+        if (step === "review") return create.mutate(toInput(known, aboutNote()));
+        if (step === "website" && website) research.start(website);
         next();
     }
 
     const titleId = `onboarding-${step}`;
-    const back = index > 0 ? () => onStep(STEPS[index - 1]!) : undefined;
+    const industries = known.industries.map((industry) => t(`industries.${industry}`)).join(", ");
+    const preset = t(answers.preset ? `presets.${answers.preset}.name` : "onboarding.standards.fromScratch");
+    const facts: Fact[] = [
+        {
+            name: t("onboarding.workspace.name"),
+            value: reading ? "" : known.name,
+            max: ORGANIZATION_NAME_MAX,
+            onEdit: (name) => name && set({ name }),
+        },
+        { name: t("onboarding.industry.label"), value: industries, onChange: () => correct("industry") },
+        ...COMPANY_FACTS.flatMap((fact) =>
+            known.facts[fact]
+                ? {
+                      name: t(`onboarding.facts.${fact}`),
+                      value: known.facts[fact],
+                      max: COMPANY_FACT_MAX,
+                      onEdit: (value: string) => set({ facts: { ...answers.facts, [fact]: value } }),
+                  }
+                : [],
+        ),
+        ...(website
+            ? [
+                  {
+                      name: t("onboarding.website.label"),
+                      value: website.replace(/^https?:\/\/|\/$/g, ""),
+                      onChange: () => correct("website"),
+                  },
+              ]
+            : []),
+        {
+            name: t("onboarding.goal.label"),
+            value: answers.goal ? t(`goals.${answers.goal}`) : "",
+            onChange: () => correct("goal"),
+        },
+        { name: t("onboarding.review.preset"), value: preset, onChange: () => correct("standards") },
+    ];
+    /** The first note of the company's knowledge base: its answers, then what its website says. */
+    const aboutNote = () => {
+        const list = facts.map(({ name, value }) => `- **${name}**: ${value}`).join("\n");
+        return {
+            title: t("onboarding.review.noteTitle", { name: known.name.trim() }),
+            markdown: [list, known.about.trim()].filter(Boolean).join("\n\n"),
+        };
+    };
 
     if (step === "standards") {
         return (
@@ -167,10 +277,48 @@ export function OnboardingFlow({
         <StaggeredPage key={step} ref={page}>
             <form
                 onSubmit={submit}
-                className="flex w-full max-w-150 flex-col gap-8 short:gap-6"
+                className={cn(
+                    "flex w-full flex-col gap-8 short:gap-6",
+                    step === "review" ? "max-w-240" : "max-w-150",
+                )}
                 aria-labelledby={titleId}
             >
-                <StepBody step={step} titleId={titleId} answers={answers} set={set} />
+                {step === "website" ? (
+                    <WebsiteStep
+                        titleId={titleId}
+                        value={answers.website}
+                        // Another company's website: what was corrected from the one before goes with it.
+                        onValueChange={(website) =>
+                            set({
+                                website,
+                                name: null,
+                                industries: null,
+                                about: null,
+                                facts: {},
+                                byHand: false,
+                            })
+                        }
+                    />
+                ) : step === "review" ? (
+                    <ReviewStep
+                        titleId={titleId}
+                        facts={facts}
+                        about={known.about}
+                        onAboutChange={(about) => set({ about })}
+                        reading={
+                            reading ? { website: website!, site: research.site, pages: research.pages } : null
+                        }
+                        onStopWaiting={() => set({ byHand: true })}
+                    />
+                ) : (
+                    <StepBody
+                        step={step}
+                        titleId={titleId}
+                        known={known}
+                        unread={website !== null && missing[step] === true}
+                        set={set}
+                    />
+                )}
                 <FormError error={create.error} />
                 <StepActions
                     onBack={back}
@@ -180,11 +328,16 @@ export function OnboardingFlow({
                                   set({ source: null });
                                   next();
                               }
-                            : undefined
+                            : step === "website"
+                              ? () => {
+                                    set({ website: "" });
+                                    onStep("workspace");
+                                }
+                              : undefined
                     }
                 >
-                    <StepSubmit disabled={create.isPending}>
-                        {step === "role" ? t("onboarding.role.submit") : t("common.continue")}
+                    <StepSubmit disabled={create.isPending || (step === "review" && reading)}>
+                        {step === "review" ? t("onboarding.review.submit") : t("common.continue")}
                     </StepSubmit>
                 </StepActions>
             </form>
@@ -195,12 +348,15 @@ export function OnboardingFlow({
 function StepBody({
     step,
     titleId,
-    answers,
+    known: answers,
+    unread,
     set,
 }: {
-    step: Exclude<Step, "standards">;
+    step: Exclude<Step, "standards" | "website" | "review">;
     titleId: string;
-    answers: Answers;
+    known: Known;
+    /** The website was to say it, and didn't. */
+    unread: boolean;
     set: (patch: Partial<Answers>) => void;
 }): ReactNode {
     const { t } = useTranslation();
@@ -212,7 +368,7 @@ function StepBody({
                         id={titleId}
                         icon="office"
                         title={t("onboarding.workspace.title")}
-                        lede={t("onboarding.workspace.lede")}
+                        lede={t(unread ? "onboarding.workspace.unread" : "onboarding.workspace.lede")}
                     />
                     <Field
                         data-enter
@@ -222,7 +378,7 @@ function StepBody({
                         <FieldLabel>{t("onboarding.workspace.name")}</FieldLabel>
                         <Input
                             required
-                            maxLength={120}
+                            maxLength={ORGANIZATION_NAME_MAX}
                             autoComplete="organization"
                             placeholder={t("onboarding.workspace.namePlaceholder")}
                             value={answers.name}
@@ -230,29 +386,17 @@ function StepBody({
                         />
                         <FieldError />
                     </Field>
-                    <Field name="teamSize">
-                        <FieldLabel data-enter>{t("onboarding.workspace.size")}</FieldLabel>
-                        <ChoiceRadioGroup
-                            data-enter-each
-                            required
-                            className="grid grid-cols-1 sm:grid-cols-3"
-                            value={answers.teamSize}
-                            onValueChange={(teamSize) => set({ teamSize: teamSize as TeamSize })}
-                        >
-                            {TEAM_SIZES.map((size) => (
-                                <ChoiceRadio key={size} value={size} icon={TEAM_SIZE_ICONS[size]}>
-                                    {t(`teamSizes.${size}`)}
-                                </ChoiceRadio>
-                            ))}
-                        </ChoiceRadioGroup>
-                        <FieldError />
-                    </Field>
                 </>
             );
         case "industry":
             return (
                 <>
-                    <StepHeader id={titleId} icon="factory" title={t("onboarding.industry.title")} />
+                    <StepHeader
+                        id={titleId}
+                        icon="factory"
+                        title={t("onboarding.industry.title")}
+                        lede={unread ? t("onboarding.industry.unread") : undefined}
+                    />
                     <Field name="industries">
                         <FieldLabel className="sr-only">{t("onboarding.industry.label")}</FieldLabel>
                         <ChoiceCheckboxGroup

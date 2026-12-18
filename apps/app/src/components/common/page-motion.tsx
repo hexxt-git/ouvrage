@@ -2,9 +2,9 @@ import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 
 const LEAVE_MS = 240;
 const ENTER_MS = 560;
-const STAGGER_MS = 50;
+const STAGGER_MS = 85;
 /** The last part starts by then, however many there are. */
-const STAGGER_TOTAL_MS = 450;
+const STAGGER_TOTAL_MS = 700;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 

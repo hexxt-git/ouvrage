@@ -9,6 +9,7 @@ export const DOCUMENT_STATUSES = ["draft", "review", "approved"] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
 export const DOCUMENT_TITLE_MAX = 200;
+export const RECENT_DOCUMENTS = 10;
 
 export const documentTitleSchema = z.string().trim().min(1).max(DOCUMENT_TITLE_MAX);
 

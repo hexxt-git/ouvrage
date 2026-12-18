@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "@ouvrage/ui/toast";
 import { PageHeader } from "@/components/shell/page-header";
@@ -27,6 +27,12 @@ function TeamRoute() {
     const settleWorkspace = useSettleWorkspace();
     const team = useQuery(trpc.organizations.team.queryOptions());
     const current = useQuery(trpc.organizations.current.queryOptions());
+    const setDemo = useMutation(
+        trpc.organizations.setDemo.mutationOptions({
+            onSuccess: () => settleWorkspace(),
+            onError: (error) => toast.error(t("common.failed", { message: error.message })),
+        }),
+    );
     const isAdmin = current.data?.role === "admin";
     const workspace = current.data?.name ?? "";
 
@@ -53,6 +59,8 @@ function TeamRoute() {
                         <>
                             <WorkspaceSettingsDialog
                                 name={workspace}
+                                demo={setDemo.isPending ? setDemo.variables.demo : !!current.data?.demo}
+                                onDemoChange={(demo) => setDemo.mutate({ demo })}
                                 onRename={async (name) => {
                                     const { error } = await authClient.organization.update({
                                         data: { name },

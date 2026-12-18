@@ -17,9 +17,12 @@ import {
     membershipsOf,
     organizationDetails,
     saveProfile,
+    setDemo,
     setJobTitle,
     team,
 } from "../store/organizations.js";
+import { deleteResearch } from "../store/research.js";
+import { insertSource } from "../store/sources.js";
 import {
     adminProcedure,
     organizationProcedure,
@@ -45,7 +48,7 @@ export const organizationsRouter = router({
 
     /** Onboarding's last step: the workspace and its profile, with the caller as its admin. */
     create: protectedProcedure
-        .meta({ audit: "workspace.created" })
+        .meta({ audit: ["workspace.created", "knowledge.added"] })
         .input(onboardingSchema)
         .mutation(async ({ ctx, input }) =>
             ctx.db.transaction(async (tx) => {
@@ -56,6 +59,23 @@ export const organizationsRouter = router({
                     action: "workspace.created",
                     subject: input.name,
                 });
+                if (input.about) {
+                    await insertSource(tx, {
+                        organizationId: created.id,
+                        createdById: ctx.userId,
+                        projectIds: [],
+                        ...input.about,
+                        file: null,
+                        status: "ready",
+                    });
+                    await audit(tx, {
+                        organizationId: created.id,
+                        actor: ctx.session.user,
+                        action: "knowledge.added",
+                        subject: input.about.title,
+                    });
+                }
+                await deleteResearch(tx, ctx.userId);
                 await publish(tx, { userIds: [ctx.userId], event: { type: "memberships.changed" } });
                 return created;
             }),
@@ -75,6 +95,26 @@ export const organizationsRouter = router({
                 await publish(tx, {
                     userIds: await memberUserIds(tx, ctx.organizationId),
                     event: changed(ctx.organizationId),
+                });
+            }),
+        ),
+
+    /** A demo workspace shows sample projects and scripted answers, and never calls the model. */
+    setDemo: adminProcedure
+        .meta({ audit: ["workspace.demoOn", "workspace.demoOff"] })
+        .input(z.object({ demo: z.boolean() }))
+        .mutation(async ({ ctx, input: { demo } }) =>
+            ctx.db.transaction(async (tx) => {
+                if (ctx.member.demo === demo) return;
+                await setDemo(tx, ctx.organizationId, demo);
+                await audit(tx, {
+                    organizationId: ctx.organizationId,
+                    actor: ctx.session.user,
+                    action: demo ? "workspace.demoOn" : "workspace.demoOff",
+                });
+                await publish(tx, {
+                    userIds: await memberUserIds(tx, ctx.organizationId),
+                    event: { type: "demo.changed", organizationId: ctx.organizationId },
                 });
             }),
         ),

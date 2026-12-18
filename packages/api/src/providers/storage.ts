@@ -1,5 +1,6 @@
 import {
     CreateBucketCommand,
+    DeleteObjectCommand,
     GetObjectCommand,
     HeadBucketCommand,
     HeadObjectCommand,
@@ -34,8 +35,13 @@ function s3() {
 export type Storage = {
     ensureBucket(): Promise<void>;
     uploadUrl(key: string, contentType: string, expiresIn: number): Promise<string>;
-    downloadUrl(key: string, expiresIn: number): Promise<string>;
+    /** `as` decides the name and type it is served under, whatever it was stored as. */
+    downloadUrl(key: string, expiresIn: number, as?: { name: string; mime: string }): Promise<string>;
     exists(key: string): Promise<boolean>;
+    /** In bytes; null when there is no such file. */
+    size(key: string): Promise<number | null>;
+    get(key: string): Promise<Uint8Array>;
+    remove(key: string): Promise<void>;
     put(key: string, body: Uint8Array, contentType: string): Promise<void>;
 };
 
@@ -58,19 +64,40 @@ export const storage: Storage = {
             { expiresIn },
         );
     },
-    downloadUrl(key, expiresIn) {
-        return getSignedUrl(s3().signer, new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }), {
-            expiresIn,
-        });
+    downloadUrl(key, expiresIn, as) {
+        return getSignedUrl(
+            s3().signer,
+            new GetObjectCommand({
+                Bucket: env.S3_BUCKET,
+                Key: key,
+                ...(as && {
+                    ResponseContentType: as.mime,
+                    ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(as.name)}`,
+                }),
+            }),
+            { expiresIn },
+        );
     },
     async exists(key) {
+        return (await storage.size(key)) !== null;
+    },
+    async size(key) {
         try {
-            await s3().client.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
-            return true;
+            const { ContentLength } = await s3().client.send(
+                new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+            );
+            return ContentLength ?? 0;
         } catch (error) {
-            if (statusOf(error) === 404) return false;
+            if (statusOf(error) === 404) return null;
             throw error;
         }
+    },
+    async get(key) {
+        const { Body } = await s3().client.send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+        return Body!.transformToByteArray();
+    },
+    async remove(key) {
+        await s3().client.send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
     },
     async put(key, body, contentType) {
         await s3().client.send(

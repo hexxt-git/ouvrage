@@ -14,8 +14,11 @@ Element.prototype.getAnimations = () => [];
 Element.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {} }) as unknown as Animation;
 globalThis.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 Element.prototype.scrollIntoView = function () {};
+Element.prototype.scrollTo = function () {};
 Element.prototype.checkVisibility = () => true;
 Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
 document.elementFromPoint = () => null;
 document.elementsFromPoint = () => [];
 globalThis.ResizeObserver ??= class {

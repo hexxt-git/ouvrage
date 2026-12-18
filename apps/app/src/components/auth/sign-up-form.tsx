@@ -83,7 +83,7 @@ export function SignUpForm({
                     />
                     <FieldError />
                 </Field>
-                <NewPasswordFields label={t("auth.password")} onEdit={clearError} />
+                <NewPasswordFields label={t("auth.password")} confirm={false} onEdit={clearError} />
             </div>
             <div data-enter className="flex flex-col gap-3">
                 <FormError error={signUp.error} />

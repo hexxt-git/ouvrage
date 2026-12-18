@@ -6,14 +6,16 @@ import { PROJECT_BRIEF_MAX, PROJECT_NAME_MAX } from "@ouvrage/shared";
 import { Button, buttonClass } from "@ouvrage/ui/button";
 import { ChoiceCheckbox, ChoiceCheckboxGroup } from "@ouvrage/ui/choice";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
-import { Input, Textarea } from "@ouvrage/ui/input";
+import { Input } from "@ouvrage/ui/input";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Stepper } from "@ouvrage/ui/stepper";
 import { Avatar } from "@ouvrage/ui/table";
 import { toast } from "@ouvrage/ui/toast";
 import { Loading } from "@/components/common/loading";
+import { RichText } from "@/components/common/rich-text/rich-text";
 import { FormError } from "@/components/common/form-error";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
+import { unsent } from "@/libs/unsent";
 import { useTRPC } from "@/trpc";
 import { ProjectPreview } from "./project-preview";
 import { useCreateProject } from "./use-projects";
@@ -25,8 +27,8 @@ type Answers = { name: string; client: string; brief: string; memberIds: string[
 const EMPTY: Answers = { name: "", client: "", brief: "", memberIds: [] };
 
 /**
- * A new project, one step at a time, beside a page that fills in with the answers. Nothing is saved before
- * the last step, so a reload starts over whatever `step` the URL asks for.
+ * A new project, one step at a time, beside a page that fills in with the answers. Nothing reaches the
+ * server before the last step: until then the answers stay on this device, and are there after a reload.
  */
 export function NewProjectPage({
     me,
@@ -43,7 +45,8 @@ export function NewProjectPage({
     const trpc = useTRPC();
     const { data: team, isError: teamFailed } = useQuery(trpc.organizations.team.queryOptions());
     const create = useCreateProject();
-    const [answers, setAnswers] = useState(EMPTY);
+    const kept = `new-project/${me.id}`;
+    const [answers, setAnswers] = useState<Answers>(() => ({ ...EMPTY, ...unsent.read<Answers>(kept) }));
     const form = useRef<HTMLFormElement>(null);
     const body = useRef<HTMLDivElement>(null);
 
@@ -54,7 +57,9 @@ export function NewProjectPage({
     const others = team?.members.filter(({ userId }) => userId !== me.id) ?? [];
     const set = (patch: Partial<Answers>) => {
         if (create.isError) create.reset();
-        setAnswers({ ...answers, ...patch });
+        const next = { ...answers, ...patch };
+        setAnswers(next);
+        unsent.write(kept, next);
     };
 
     // Otherwise the page would jump ahead as soon as a name is typed.
@@ -80,6 +85,7 @@ export function NewProjectPage({
         if (next) return onStep(next);
         create.mutate(answers, {
             onSuccess: ({ id, name }) => {
+                unsent.clear(kept);
                 toast.success(t("projects.created", { name }));
                 onCreated(id);
             },
@@ -156,16 +162,22 @@ export function NewProjectPage({
                                         onValueChange={(client) => set({ client })}
                                     />
                                 </Field>
-                                <Field name="brief" className="max-h-90 min-h-40 flex-1">
-                                    <FieldLabel>{t("projects.brief")}</FieldLabel>
-                                    <Textarea
+                                <div className="flex max-h-90 min-h-40 flex-1 flex-col gap-2">
+                                    <span
+                                        id="project-brief"
+                                        className="font-display text-label font-semibold text-ink"
+                                    >
+                                        {t("projects.brief")}
+                                    </span>
+                                    <RichText
+                                        labelledBy="project-brief"
                                         maxLength={PROJECT_BRIEF_MAX}
                                         placeholder={t("projects.briefPlaceholder")}
                                         value={answers.brief}
                                         onValueChange={(brief) => set({ brief })}
-                                        className="min-h-0 flex-1 resize-none text-base tracking-normal"
+                                        className="min-h-0 flex-1"
                                     />
-                                </Field>
+                                </div>
                             </>
                         )}
                         {step === "team" && (

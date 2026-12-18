@@ -43,7 +43,7 @@ const caller = (id, activeOrganizationId = null) =>
         db,
         session: id && { user: { id, email: `${id}@example.com`, name: "T" }, activeOrganizationId },
         storage: {},
-        draft: async () => [],
+        agent: { configured: () => true },
     });
 
 const onboarding = {
@@ -51,7 +51,6 @@ const onboarding = {
     jobTitle: "Head of procurement",
     profile: {
         industries: ["energy", "public"],
-        teamSize: "201-1000",
         goal: "tenders",
         source: null,
         standards: "builtin",
@@ -138,6 +137,22 @@ test("an expired invitation cannot be used", { skip }, async () => {
     await assert.rejects(caller(null).invitations.join({ id, name: "Late", password: "Correct horse 1!" }), {
         code: "PRECONDITION_FAILED",
     });
+});
+
+test("an admin turns the demo on and off", { skip }, async () => {
+    const [organizationId] = organizations;
+    const admin = caller(founder, organizationId);
+    assert.equal((await admin.organizations.current()).demo, false);
+    await admin.organizations.setDemo({ demo: true });
+    assert.equal((await admin.organizations.current()).demo, true);
+    assert.ok((await admin.projects.list({})).entries.length);
+    await admin.organizations.setDemo({ demo: false });
+    assert.deepEqual(
+        (await admin.projects.recent()).filter(({ id }) => id === "atlas"),
+        [],
+    );
+    const actions = (await admin.logs.list({ area: "workspace" })).entries.map(({ action }) => action);
+    assert.deepEqual(actions.slice(0, 2), ["workspace.demoOff", "workspace.demoOn"]);
 });
 
 test("only admins change the workspace profile", { skip }, async () => {

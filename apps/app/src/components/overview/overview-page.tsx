@@ -67,10 +67,12 @@ export function OverviewPage() {
                         {isPending && <Skeleton className="w-64" />}
                         {health && (
                             <p className="text-subtitle font-semibold tabular-nums">
-                                {t(health.change < 0 ? "overview.healthDown" : "overview.healthUp", {
-                                    score: percent.format(health.score / 100),
-                                    count: Math.abs(health.change),
-                                })}
+                                {health.change === null
+                                    ? t("overview.health", { score: percent.format(health.score / 100) })
+                                    : t(health.change < 0 ? "overview.healthDown" : "overview.healthUp", {
+                                          score: percent.format(health.score / 100),
+                                          count: Math.abs(health.change),
+                                      })}
                             </p>
                         )}
                     </div>

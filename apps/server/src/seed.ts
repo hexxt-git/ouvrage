@@ -1,5 +1,5 @@
 import "./env-check.js";
-import { createDataSource, env, logger, seedWorkspace } from "@ouvrage/api";
+import { createDataSource, env, logger, seedContent, seedWorkspace, storage } from "@ouvrage/api";
 
 async function main() {
     if (!env.SEED_PASSWORD) {
@@ -11,6 +11,9 @@ async function main() {
     try {
         const created = await seedWorkspace(db, env.SEED_PASSWORD);
         logger.info(created ? "seed: workspace created" : "seed: workspace is already there");
+        await storage.ensureBucket();
+        const added = await seedContent(db, storage);
+        logger.info(added ? `seed: ${added} projects and sources added` : "seed: nothing new to add");
     } finally {
         await db.destroy();
     }

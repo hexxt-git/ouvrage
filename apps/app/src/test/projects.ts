@@ -12,7 +12,8 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
     let projects = initial;
     return {
         "projects.list": (input: unknown) => {
-            const { status, search, cursor } = input as {
+            const { status, running, search, cursor } = input as {
+                running?: boolean;
                 status?: ProjectStatus;
                 search?: string;
                 cursor?: string | null;
@@ -20,7 +21,10 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
             const found = projects.filter(({ name, client }) =>
                 `${name}\n${client}`.toLowerCase().includes(search?.toLowerCase() ?? ""),
             );
-            const listed = found.filter((project) => !status || project.status === status);
+            const listed = found.filter(
+                (project) =>
+                    (!status || project.status === status) && !(running && project.status === "complete"),
+            );
             const from = cursor ? listed.findIndex(({ id }) => id === cursor) + 1 : 0;
             const entries = listed.slice(from, from + pageSize);
             return {

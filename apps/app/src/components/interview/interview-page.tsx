@@ -1,0 +1,140 @@
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import type { Interview } from "@ouvrage/shared";
+import { buttonClass } from "@ouvrage/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@ouvrage/ui/segmented-control";
+import { Skeleton } from "@ouvrage/ui/skeleton";
+import { Loading } from "@/components/common/loading";
+import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
+import { InterviewRecord } from "./interview-record";
+import type { InterviewView } from "./interview-view";
+import { useAnswering } from "./use-answering";
+import { useInterview, type InterviewMoves } from "./use-interview";
+
+/** A new document of a project, found out one question at a time. Everything is saved as it is typed. */
+export function InterviewPage({
+    projectId,
+    view,
+    onViewChange,
+    onFinished,
+}: {
+    projectId: string;
+    view: InterviewView;
+    onViewChange: (view: InterviewView) => void;
+    onFinished: (documentId: string) => void;
+}) {
+    const { t } = useTranslation();
+    const moves = useInterview(projectId);
+    const { interview, notFound, unavailable } = moves;
+
+    const page = (name: ReactNode, body: ReactNode, actions?: ReactNode) => (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <BreadcrumbBar
+                to="/projects"
+                parent={t("projects.title")}
+                trail={name ? [{ to: "/projects/$id", params: { id: projectId }, name }] : []}
+                actions={actions}
+            >
+                <h1 className="truncate">
+                    {t(notFound && !unavailable ? "projects.notFound" : "projects.newDocument")}
+                </h1>
+            </BreadcrumbBar>
+            {body}
+        </div>
+    );
+
+    if (unavailable)
+        return page(
+            null,
+            <p className="m-auto max-w-100 text-center font-display text-[15px] font-medium text-balance text-muted">
+                {t("interview.unavailable")}
+            </p>,
+        );
+    if (notFound) return page(null, null);
+    if (!interview) return page(<Skeleton className="w-36" />, <InterviewSkeleton />);
+    return page(
+        interview.project.name,
+        <Answers
+            interview={interview}
+            moves={moves}
+            view={view}
+            onViewChange={onViewChange}
+            onFinished={onFinished}
+        />,
+        <Link
+            to="/projects/$id"
+            params={{ id: projectId }}
+            className={buttonClass("outline", "md", "shrink-0")}
+        >
+            {t("interview.later")}
+        </Link>,
+    );
+}
+
+function Answers({
+    interview,
+    moves,
+    view,
+    onViewChange,
+    onFinished,
+}: {
+    interview: Interview;
+    moves: InterviewMoves;
+    view: InterviewView;
+    onViewChange: (view: InterviewView) => void;
+    onFinished: (documentId: string) => void;
+}) {
+    const { t } = useTranslation();
+    const answering = useAnswering({
+        interview,
+        moves,
+        edit: view.edit,
+        onEdit: (edit) => onViewChange({ ...view, edit }),
+        onFinished,
+    });
+    return (
+        <div className="-mx-7 -mb-7 flex min-h-0 flex-1 flex-col lg:flex-row">
+            {interview.kind && (
+                <div className="flex shrink-0 border-b border-table-line px-7 py-2.5 lg:hidden">
+                    <SegmentedControl
+                        aria-label={t("interview.side.label")}
+                        value={view.panel ? "document" : "questions"}
+                        onValueChange={(side) =>
+                            onViewChange({
+                                ...view,
+                                panel:
+                                    side === "document" ? (interview.draft ? "draft" : "needs") : undefined,
+                            })
+                        }
+                    >
+                        {(["questions", "document"] as const).map((side) => (
+                            <SegmentedControlItem
+                                key={side}
+                                value={side}
+                                className="w-auto px-3.5 text-sm tracking-normal"
+                            >
+                                {t(`interview.side.${side}`)}
+                            </SegmentedControlItem>
+                        ))}
+                    </SegmentedControl>
+                </div>
+            )}
+            <InterviewRecord answering={answering} view={view} onViewChange={onViewChange} />
+        </div>
+    );
+}
+
+function InterviewSkeleton() {
+    return (
+        <Loading className="-mx-7 -mb-7 flex min-h-0 flex-1">
+            <div className="flex flex-1 flex-col gap-5 px-7 pt-7">
+                <div className="flex flex-col gap-2.5">
+                    <Skeleton className="my-0.5 h-6 w-2/5" />
+                    <Skeleton className="my-0.5 w-3/5" />
+                </div>
+                <Skeleton className="h-40 max-w-160 rounded-control" />
+            </div>
+        </Loading>
+    );
+}

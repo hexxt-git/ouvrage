@@ -45,6 +45,8 @@ apps/server       Express: Better Auth at /api/auth/*, tRPC at /api/trpc, /api/h
 packages/shared   isomorphic constants, zod schemas, wire types (no DOM or Node types)
 packages/api      tRPC routers, auth, TypeORM entities/migrations, store, providers, live bus
 packages/agent    the pi agent (OpenRouter); no database, no storage
+packages/knowledge  the entries built into Ouvrage (Markdown, fr and en, with sources) and the search
+packages/export   a document to Word, PDF or Markdown; its fonts ship in dist
 packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system stories
 deploy            production: compose file, Caddyfile, the server's deploy script
 ```
@@ -61,7 +63,8 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
   serves samples, outside production only. `apps/app/src/test` fakes the API for tests and stories, nothing else.
 - The agent returns what it drafted; the caller decides what is saved. It never gets database access.
 - React Query owns all server state. Zustand only remembers how someone left a screen (the overview's tab, in
-  localStorage: `overview-view.ts`), never server data. Theme is next-themes, language is i18next;
+  localStorage: `overview-view.ts`), never server data. What was typed and the server hasn't confirmed is kept by
+  `libs/unsent.ts` (localStorage, gone once confirmed). Theme is next-themes, language is i18next;
   TanStack Router owns navigation and auth guards.
 - No hand-written `useMemo`/`useCallback`/`memo`: the React Compiler does it. Gotcha: it memoizes a
   call with no arguments in render (`currentLocale()` once froze the language select). Pass the
@@ -79,7 +82,7 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
   made.
 - Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
   `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `raised`, `band`, `brand`, `brand-hover`,
-  `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`); check both themes. Light values are Figma's
+  `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`, `issue-*`, `removed*`, `added*`); check both themes. Light values are Figma's
   Graphite palette; dark is derived and keeps borders one step off the surface (the user disliked
   visible dark borders), except in tables, whose lines must show: `table-line`. Light grays are tinted towards the steel ground, never pure
   neutral (the user's call over Figma's `#f1f1f1`/`#e8e8e8`): `band` fills a resting strip (table header, tab
@@ -147,6 +150,10 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Email: `providers/email.ts` (Plunk), templates in `emails.ts`, written in the language of the
   `x-ouvrage-locale` header. No `PLUNK_API_KEY`: emails go to the server log. Never send test sign-ups
   to made-up addresses with the key set; bounces hurt the domain. Reserved domains (`example.com`, `.test`) are never sent to.
+- Onboarding: the website comes first (`research.look` shows its icon and title at once, `research.start` has the agent read
+  it, about 5 seconds); only what it can't say is asked, and the last step shows everything to correct. That becomes the first
+  note of the knowledge base (`about`). `providers/website.ts` fetches addresses people choose: it only ever reaches
+  public ones (checked as the connection resolves the name). Anything else that fetches such an address goes through it.
 - Env is validated by `packages/api/src/env.ts` (`validateEnv` on server start, lenient `env` proxy
   elsewhere). The server imports `@ouvrage/api/env` first so a bad env stops it before auth is built.
 - Live updates: no job queue (by request). A write calls `publish(db, { userIds, event })` inside its
@@ -169,13 +176,33 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Files: RustFS (S3 API) via `providers/storage.ts`. The browser uploads with a presigned PUT and
   downloads with a presigned GET, both signed for `PUBLIC_URL` and proxied at `/files/` (bucket
   `files`, path-style). Keys are `users/<userId>/<uuid>/<name>`; `downloadUrl` checks the prefix.
-- Agent: `@earendil-works/pi-coding-agent` session with no built-in tools, an in-memory credential
-  store and session, and custom tools (`save_section`). Model: OpenRouter
-  `deepseek/deepseek-v4.1-flash-1214` (`AGENT_MODEL` overrides). pi-ai's catalog predates 1214, so
-  `model.ts` copies the nearest entry (`…-1017`) and overrides id and prices; collapse it to
-  `getBuiltinModel` once the catalog has it. `agent.draft` is a tRPC subscription that streams text
-  and saved sections; the run lives as long as the stream. Without `OPENROUTER_API_KEY` the agent
-  is off and `agent.status` says so.
+- Documents (`store/documents.ts`): Markdown with a `revision`. `documents.save` says which revision the text was written
+  from; if it has moved on, nothing is saved and the newer text comes back for the app to merge. Versions: the text is
+  kept once it has rested 3 hours, or after a day of edits (`VERSION_REST_MS`, `VERSION_AT_MOST_MS`). No timer does it:
+  the next edit first keeps the text it replaces. The document's dates come from the server's clock, never `now()`.
+  One "edited" log entry per person between two versions. Sample documents never reach the database
+  (`sampleStore` in the router).
+- Agent: `@earendil-works/pi-coding-agent` session (`runSession`) with no built-in tools, an in-memory credential
+  store and session, and custom tools only. Model: OpenRouter `deepseek/deepseek-v4.1-flash-1214` for everything, pictures
+  included (`AGENT_MODEL` overrides). pi-ai's catalog predates 1214, so `model.ts` copies the nearest entry (`…-1017`) and
+  overrides id and prices; collapse it to `getBuiltinModel` once the catalog has it. It also caps the provider's price: the
+  fastest one cost ten times more. Each method takes a `Run`; tests pass a fake one, never the network. What the model
+  writes is checked in code (`questions.ts`, `tags.ts`, `figures.ts`, `review.ts`), and a refusal's message is what it corrects
+  itself from. Files are opened in a worker thread (`extract/`); HEIC can't be read. Without `OPENROUTER_API_KEY` the agent is
+  off and `agent.status` says so.
+- AI: `ctx.agent` is the one interface (`packages/agent/src/contract.ts`), always called through `runAgent`
+  (`agent-runs.ts`), which records what each call cost. There is no spending cap (the user's call). What a run knows and
+  can look up comes from `background.ts` and `library.ts`.
+- Images: `draw-image.ts` (`meta/muse-image-2` on OpenRouter, a cent each: the cheapest that gets a labelled diagram right).
+  Only `Illustrations` draws, stores (`imageShelf`) and adds "AI-generated, not binding" to the caption. A draft asks for images
+  in its text (a fenced `image` block), shows `PENDING_IMAGE` placeholders, and they are drawn once it is written; one that fails
+  is left out. The assistant has `propose_image`: a proposed edit, with `image` when it takes the place of one in the text.
+- Demo: a workspace switched to demo (Team, workspace settings) shows samples and scripted answers (`ctx.samples`) and
+  never calls the model, in production too; any other has no samples. DB tests that need them call `setDemo`.
+- Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
+  moment; a minute's rest brings it forward. A claim is an advisory lock on one connection: store only through its `runner`.
+  Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
+- tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
 
 ## Deployment
 
@@ -190,8 +217,19 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Secrets are in `~/ouvrage/.env` on the server; the SSH key is in GitHub's `production` environment. A new variable
   goes in `env.ts`, `.env.example`, `deploy/compose.yml` and that file.
 - The seed (`packages/api/src/seed.ts`) makes one workspace with five people (`sara@example.com` is an admin), once,
-  found again by its slug. Production shows no samples.
+  found again by its slug. `seedContent` then adds the projects (`seed-school.ts`, `seed-inspections.ts`: three projects that tell one story, several documents each, new documents of known projects included) and sources
+  (`seed-knowledge.ts`) its log has never seen, so every deploy brings what is new and nothing deleted comes back. **A new
+  feature with data of its own gets an example there.** An issue's quote and an edit's passage must be word for word in the
+  text; images are `seed:<file>`, from `packages/api/seed`. Production shows no samples.
 - Streams ping every 20 seconds, or Cloudflare cuts them after 100.
+
+## Landing notes
+
+- One screen that never scrolls (`apps/web/src/components/Landing.astro`, copy in `i18n.ts`): centred text, then the app on
+  a laptop, cut by the window's bottom edge. Calm by the user's choice: no pointer effects, no motion, hover only tints buttons.
+- `apps/web/src/assets/laptop-<theme>-<locale>.webp` are renders of the Overview story (its samples translated for French)
+  on the 3D laptop of the user's `3chrin-ads` repo (`kit/macbook3d.js`: `logo: false`, `keyboard: "us"`, `menuBar.app`
+  "Ouvrage"). Redo all four, with the same crop, when the overview changes a lot.
 
 ## Frontend notes
 
@@ -208,6 +246,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   params), never in `useState`; except the overview's tabs and their filters, which are not route state (Zustand). What the server knows is read from it, not mirrored. A form's pending
   and error come from its `useMutation` (`unwrap` + `FormError`). `useState` is for what is being typed
   and for open popups.
+- The signed-out pages (except `/invite/$id`) have `requireSignedOut` (`libs/signed-out.ts`) in `beforeLoad`: anyone signed in goes to
+  `redirect` or the app. After signing out, clear the query cache before navigating there.
 - Guards use `queryClient.fetchQuery`, not `ensureQueryData`: the latter returns invalidated data when
   no component observes the query.
 - After a change of workspace or membership call `useSettleWorkspace()` and don't navigate as well: the
@@ -222,7 +262,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   over. A form clears its server error in `onValueChange`. `errorMessage(t, error)` translates Better Auth codes
   from the `errors` strings.
 - Copy says "email" ("e-mail" in French), never "mail", even where Figma does.
-- Every form that sets a password uses `NewPasswordFields`: typed twice, broken rules listed in red as the
+- Every form that sets a password uses `NewPasswordFields`: typed twice (once at sign-up: `confirm={false}`), broken rules listed in red as the
   field's error (3 at most), no hint before. The rules are in `packages/shared/src/password.ts`; the server
   checks them too, for new passwords only. Signed-out pages must fit a
   laptop window about 625px high: the `short:` variant (max-height 800px) tightens them. `Frame` sizes
@@ -246,25 +286,70 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - `/` opens `/overview`: sign-in, sign-up and onboarding all end there, unless a `redirect` was asked for.
 - A project holds many documents (PRDs, cahiers des charges…). Kinds and draft/review/approved belong to a document,
   never to a project: a project's progress is "2 of 4 approved" (never a percentage) and its status follows from its
-  documents (`projectStatus`). Projects are stored; documents aren't yet, so a stored project has
-  none. Nobody knows the documents up front: the wizard never asks for them (`project.kinds` is an unused column). `projects.list`,
-  `overview.get` and `documents.recent` add samples (`packages/api/src/samples.ts`) outside production:
-  remove them as documents and AI findings are built. So does `projects.get`, whose `tasks` are all samples. A
-  sidebar entry without an address (Templates, Knowledge base) only shows an error toast.
-- `/projects/$id`: the project's tasks by who has to act (`?tasks=`), the knowledge base (coming soon) under them, and its
-  documents in a list, the last edited first. The document wizard and editor are big tasks of their own, not built: buttons that
-  lead to them show the error toast, and no other page does their job.
+  documents (`projectStatus`). Both are stored. Nobody knows the documents up front: the wizard never asks for them (`project.kinds` is an unused column). Samples
+  (`packages/api/src/samples.ts`) show in demo workspaces only. A sidebar entry without an address (Templates) only shows
+  an error toast.
+- `/projects/$id/documents/$documentId` (`components/editor`): the document editor, Tiptap 3 with Markdown in and out.
+  An outline of the sections and the blocks in each (`outline-blocks.ts`), the text, then Issues and Assistant in tabs. `review.ts` is the ProseMirror plugin that keeps
+  issues on their passages and draws an open issue's fix, and what the assistant proposes, as red and green blocks in the
+  text. `?version=` opens the history. The tab left open is remembered (Zustand).
+  Gotchas: `@tiptap/core` can't be imported (take it from `@tiptap/react`); never read `editor` in render, the
+  compiler memoizes it: `useEditorState`, `useReview`, `useEditable`. `useSync` saves, takes in what others wrote and
+  merges the two (`merge.ts`, by line then by word); unsaved text is also on the device until a save goes through. Not built:
+  who else is here. The assistant is scripted in demo workspaces.
+- The text of a document, its tables' settings, callouts and images: `packages/shared/src/markdown.ts`. The editor reads and
+  writes it with `DocumentMarkdown`, not Tiptap's; change the editor, `packages/export` and `issues.ts` together. Images go up
+  with `documents.addImage` and are served at `/api/images/…` to members only; those of other sites are never fetched.
+  What others wrote goes in through `showText`, never `setContent`. Call `unfoldAt` before scrolling to a place. Don't subscribe
+  to positions at every key: select only what is drawn. A ui-sdk menu opened from code needs
+  `createMenuController().open({ anchor, focus })`: a controlled `open` doesn't move the focus.
+- Red and green blocks (`removed*`, `added*` tokens, `diff.ts`) are for what the AI proposes and for comparing versions;
+  colleagues' edits go straight in. Each issue category has its own line as well as its colour (`issue-*`), in the text and in
+  lists (`CategoryMark`).
+- The sidebar folds to its icons (`sidebar-state.ts`, in localStorage): its logo toggles it, and pages that need the width
+  (`WIDE_PAGE`, the editor) fold it on the way in and open it again on the way out, unless the person toggled it since.
+  Icons stay where they are while it folds; labels only fade.
+- `/projects/$id`: the project's tasks by who has to act (`?tasks=`), what is tagged with it in the knowledge base under
+  them, and its documents in a list, the last edited first.
+- `/knowledge` (`components/knowledge`): the company's files and notes, and Ouvrage's entries. Everything is in one
+  place: a project is only a tag on a file or note (`source.projectIds`, several allowed), never where it lives. The agent
+  finds it from any project, what is tagged with the one at hand a little before the rest (the user's call). An uploaded file goes through
+  `checkUpload` and `readSource` (`packages/api/src/reading.ts`); a reading beats every 30 s and `startReading` takes over the
+  silent ones after a restart. Status `unread`: only stored, as in a demo. A whole text is shown with `<RichTextView page>`.
+- A dialog opened from a table cell inherits its `text-align`: align with flex.
+- The document wizard (`/projects/$id/new?edit=&panel=`, `components/interview`) asks one question at a time; each answer
+  folds into a line above the next question and reopens when pressed. The app only
+  knows the `Interview` shape (`packages/shared/src/interview.ts`) and has an input for each `QuestionInput` type: a new type
+  needs an entry in `answers.ts`, `answer-text.tsx` and `inputs/question-input.tsx`. The questions are alone on
+  the page until `kind` is known (the user's call); then a panel lists what is required, and the draft once `draft` is there. On the server `interview/desk.ts` is
+  the interface: `script.ts` answers in demos (from the server's memory), `agent.ts` elsewhere (state in Postgres). Never call
+  the model in a transaction: change the state, then `think()`. `moves` goes up when the person moves on and voids a
+  thought under way. A colleague asked a question answers it on `/projects/$id/answer/$askId`.
+  Files dropped on the first question answer several (`interviews.attach`); later, a file only fills in the question on
+  screen (`interviews.look`) and the person sends it. Readable types: `READABLE_FILES`.
+  An interview is one row per person and project (`interview.state`). Nothing typed is ever lost and nothing has a Save
+  button (the user's rule): `useKeeping` sends every change to `interviews.keep`, retries until the server has it, and a
+  reopened answer counts as it is changed. A question can go to several people, never to oneself; the first answer settles it.
+  Finishing stores the draft as a document and opens it in the editor.
+- Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
+  `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
+  `Input`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
+  `RichTextLine` inside something that is pressed. The document editor uses the same menus. Its tests fill it with the agent's
+  `setValue` or a paste: jsdom can't type into ProseMirror.
+- A sheet of paper is white in both themes: `paper` on it resets the colour tokens to their light values.
 - A document is always drawn as a file with its kind's glyph on it (`DocumentIcon`, over `@ouvrage/ui/file-icon`), never
   the bare glyph.
 - A page under another (`/projects/new`, `/projects/$id`) starts with `BreadcrumbBar`, which holds its
-  title, status and people: no second title row under it.
+  title, status and people: no second title row under it. Pages in between go in its `trail`.
 - Resting the mouse on any `Avatar` shows who it is (`PersonCard`, mounted once in the root and in Storybook): don't
   add a `title` or tooltip to people.
 - A form with several parts is a page of steps (`NewProjectPage`, `/projects/new?step=`), not a dialog: `Stepper`, the
   fields and Back / "Next: …" in a column, a white sheet filling the rest that
   writes itself from the answers (the user likes this one: don't redesign it). Nothing is saved before the last step.
   `project_member` holds who works on a project; it grants no access, every member of the workspace sees them all.
-- Whatever loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) the size of what is coming, inside `Loading` (or a
+- While the AI works (thinks, reads, draws) it shows `Musing` (`common/musing.tsx`): a mark and playful lines that change, never
+  a skeleton. Its `label` says plainly what is going on.
+- Whatever else loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) the size of what is coming, inside `Loading` (or a
   table with `aria-busy`); never a blank, a "Loading" line, a zero or the empty message. A failed query has its own
   message. Each page has a Loading story (`withApp(path, LOADING)`). `AppShellSkeleton` shows while the guards run.
 - Components used by several features live in `components/common`; the rest sit in their feature's folder, where

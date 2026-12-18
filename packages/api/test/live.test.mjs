@@ -46,7 +46,7 @@ const caller = (id) =>
         db,
         session: { user: { id, email: `${id}@example.com`, name: "T" } },
         storage: {},
-        draft: async () => [],
+        agent: { configured: () => true },
     });
 
 const event = { type: "test.ping", id: randomUUID() };

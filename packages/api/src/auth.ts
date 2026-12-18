@@ -33,7 +33,7 @@ const OTP_MINUTES = 10;
 
 const ac = createAccessControl(defaultStatements);
 
-export const roles = {
+const roles = {
     admin: ac.newRole({
         organization: ["update", "delete"],
         member: ["create", "update", "delete"],

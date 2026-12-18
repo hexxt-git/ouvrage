@@ -75,7 +75,7 @@ test("an agent can search, and the area filter narrows the log", async () => {
     await userEvent.click(await screen.findByRole("option", { name: "Workspace" }));
     await waitFor(() => {
         expect(rows().length).toBeGreaterThan(0);
-        for (const row of rows()) expect(row.textContent).toMatch(/the workspace/);
+        for (const row of rows()) expect(row.textContent).toMatch(/the (workspace|demo)/);
     });
 
     await userEvent.type(screen.getByRole("searchbox"), " nobody");

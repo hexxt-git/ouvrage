@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { AppToaster } from "@/components/shell/app-toaster";
 import { projectHandlers } from "@/test/projects";
 import { ME, MEMBERS, withApp } from "@/test/stories";
 import { NewProjectPage, type ProjectStep } from "./new-project-page";
 
 const agent = createAgent();
+beforeEach(() => localStorage.clear());
 
 function show({ initial, create }: { initial?: ProjectStep; create?: (input: unknown) => unknown } = {}) {
     const onCreated = vi.fn();
@@ -49,7 +50,10 @@ test("the steps gather a project, and the last one creates it", async () => {
     const create = vi.fn(() => ({ id: "p1", name: "Port of Oran" }));
     const { onCreated } = show({ create });
     await userEvent.type(await screen.findByLabelText("Project name"), "Port of Oran");
-    await userEvent.type(screen.getByLabelText("What is it about? (optional)"), "A new quay.");
+    const filled = await agent.act({
+        steps: [{ ref: "What is it about? (optional)", action: "setValue", args: ["A new quay."] }],
+    });
+    expect(filled.ok, filled.error?.message).toBe(true);
     for (const entry of agent.snapshot())
         expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Next: Team" }));
@@ -64,6 +68,18 @@ test("the steps gather a project, and the last one creates it", async () => {
         brief: "A new quay.",
         memberIds: ["u2"],
     });
+});
+
+test("the answers are back after a reload, until the project is created", async () => {
+    show();
+    await userEvent.type(await screen.findByLabelText("Project name"), "Port of Oran");
+    cleanup();
+    show({ create: () => ({ id: "p1", name: "Port of Oran" }) });
+    const name = (await screen.findByLabelText("Project name")) as HTMLInputElement;
+    expect(name.value).toBe("Port of Oran");
+    await userEvent.click(screen.getByRole("button", { name: "Next: Team" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(localStorage.getItem(`unsent:new-project/${ME.id}`)).toBeNull());
 });
 
 test("going back keeps the answers", async () => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -18,9 +18,10 @@ import { toast } from "@ouvrage/ui/toast";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Loading } from "@/components/common/loading";
 import { useTRPC } from "@/trpc";
-import { UserMenu, UserMenuSkeleton } from "./user-menu";
+import { useSidebar } from "./sidebar-state";
+import { foldingLabel, UserMenu, UserMenuSkeleton } from "./user-menu";
 
-type Destination = "/overview" | "/projects" | "/team" | "/logs";
+type Destination = "/overview" | "/projects" | "/knowledge" | "/team" | "/logs";
 type Entry = "overview" | "projects" | "templates" | "knowledgeBase" | "team" | "logs";
 
 /** An entry without an address isn't built yet: pressing it says so. */
@@ -34,7 +35,7 @@ const GROUPS: readonly (readonly [
             ["overview", "element-4", "/overview"],
             ["projects", "document-search", "/projects"],
             ["templates", "document-text"],
-            ["knowledgeBase", "book"],
+            ["knowledgeBase", "book", "/knowledge"],
         ],
     ],
     [
@@ -61,22 +62,25 @@ function SidebarLink({
     children?: ReactNode;
 }) {
     const { t } = useTranslation();
+    const { open } = useSidebar();
     const content = (
         <>
             <NavigationMenuLinkIcon>
                 <Icon name={icon} />
             </NavigationMenuLinkIcon>
-            {label}
+            <span className={foldingLabel}>{label}</span>
         </>
     );
+    const title = open ? undefined : label;
     return (
         <NavigationMenuItem className="flex-col">
             {to ? (
-                <NavigationMenuLink current={current} render={<Link to={to} />}>
+                <NavigationMenuLink current={current} title={title} render={<Link to={to} />}>
                     {content}
                 </NavigationMenuLink>
             ) : (
                 <BaseButton
+                    title={title}
                     onClick={() => toast.error(t("nav.unavailable", { name: label }))}
                     className={cn(navigationLinkClass, "cursor-pointer text-start")}
                 >
@@ -128,16 +132,43 @@ function RecentProjectsSkeleton() {
     );
 }
 
-/** The navigation on the steel ground, in labelled groups; the account menu sits at the bottom. */
+/** Pages that need the width: the sidebar folds on the way in, and opens again on the way out. */
+const WIDE_PAGE = /^\/projects\/[^/]+\/documents\//;
+
+/** The navigation on the steel ground, in labelled groups; the account menu sits at the bottom. The logo folds it. */
 export function Sidebar({ me }: { me: { name: string; email: string } | null }) {
     const { t } = useTranslation();
     const { pathname } = useLocation();
+    const { open, toggle, autoFold, restore } = useSidebar();
     const project = pathname.match(/^\/projects\/([^/]+)/)?.[1];
+    const wide = WIDE_PAGE.test(pathname);
     const isCurrent = (to: Destination) => pathname === to || pathname.startsWith(`${to}/`);
+    useEffect(() => {
+        if (wide) autoFold();
+        else restore();
+    }, [wide, autoFold, restore]);
+    const toggleLabel = t(open ? "nav.fold" : "nav.unfold");
 
     return (
-        <aside className="flex w-48 shrink-0 flex-col gap-13">
-            <Wordmark className="mt-1 w-48 text-ink opacity-85 dark:opacity-80" />
+        <aside
+            data-open={open}
+            className={cn(
+                "group/sidebar flex shrink-0 flex-col gap-13 overflow-clip transition-[width] duration-300 ease-in-out [overflow-clip-margin:3px] motion-reduce:transition-none",
+                open ? "w-48" : "w-9",
+            )}
+        >
+            <BaseButton
+                aria-label={toggleLabel}
+                aria-expanded={open}
+                title={toggleLabel}
+                onClick={toggle}
+                className={cn(
+                    "mt-1 cursor-pointer overflow-hidden rounded-sm text-ink opacity-85 outline-none transition-[width,translate,opacity] duration-300 ease-in-out hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:opacity-80",
+                    open ? "w-48" : "w-6.5 translate-x-1.25",
+                )}
+            >
+                <Wordmark className="w-48 text-ink" />
+            </BaseButton>
             <NavigationMenu
                 aria-label={t("nav.main")}
                 orientation="vertical"
@@ -147,7 +178,10 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
                     <div key={group} className="flex flex-col gap-1.5">
                         <p
                             id={`nav-${group}`}
-                            className="px-2 font-display text-[11px] leading-3.5 font-normal tracking-[0.04em] text-muted"
+                            className={cn(
+                                "h-3.5 px-2 font-display text-[11px] leading-3.5 font-normal tracking-[0.04em] text-muted",
+                                foldingLabel,
+                            )}
                         >
                             {t(`nav.groups.${group}`)}
                         </p>
@@ -160,12 +194,23 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
                                     icon={icon}
                                     current={to !== undefined && isCurrent(to)}
                                 >
-                                    {key === "projects" &&
-                                        (me ? (
-                                            <RecentProjects current={project} />
-                                        ) : (
-                                            <RecentProjectsSkeleton />
-                                        ))}
+                                    {key === "projects" && (
+                                        <div
+                                            inert={!open}
+                                            className={cn(
+                                                "grid w-full transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none",
+                                                open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+                                            )}
+                                        >
+                                            <div className="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:3px]">
+                                                {me ? (
+                                                    <RecentProjects current={project} />
+                                                ) : (
+                                                    <RecentProjectsSkeleton />
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </SidebarLink>
                             ))}
                         </NavigationMenuList>

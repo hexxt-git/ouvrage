@@ -4,7 +4,7 @@ import type { Db } from "./db.js";
 import { returning } from "./db.js";
 
 /** Better Auth's ids: 32 url-safe characters, unguessable, so an invitation id works as its token. */
-export const newId = () => randomBytes(24).toString("base64url");
+const newId = () => randomBytes(24).toString("base64url");
 
 function slugFor(name: string) {
     const base = name
@@ -35,8 +35,10 @@ export async function membershipsOf(db: Db, userId: string): Promise<MembershipR
 }
 
 export async function membership(db: Db, userId: string, organizationId: string) {
-    const [row]: { id: string; role: MemberRole; jobTitle: string | null }[] = await db.query(
-        `SELECT "id", "role", "jobTitle" FROM "member" WHERE "userId" = $1 AND "organizationId" = $2`,
+    const [row]: { id: string; role: MemberRole; jobTitle: string | null; demo: boolean }[] = await db.query(
+        `SELECT m."id", m."role", m."jobTitle", COALESCE(p."demo", false) AS "demo"
+         FROM "member" m LEFT JOIN "organization_profile" p ON p."organizationId" = m."organizationId"
+         WHERE m."userId" = $1 AND m."organizationId" = $2`,
         [userId, organizationId],
     );
     return row ?? null;
@@ -48,6 +50,22 @@ export async function memberUserIds(db: Db, organizationId: string): Promise<str
         [organizationId],
     );
     return rows.map((row) => row.userId);
+}
+
+/** Members whose name or address holds `query`. */
+export async function searchMembers(
+    db: Db,
+    organizationId: string,
+    query: string,
+    limit: number,
+): Promise<{ name: string; email: string }[]> {
+    return db.query(
+        `SELECT u."name", u."email" FROM "member" m JOIN "user" u ON u."id" = m."userId"
+         WHERE m."organizationId" = $1
+           AND (strpos(lower(u."name"), lower($2)) > 0 OR strpos(lower(u."email"), lower($2)) > 0)
+         ORDER BY u."name", u."email" LIMIT $3`,
+        [organizationId, query, limit],
+    );
 }
 
 /** A person whose address is already known to be theirs, signing in with a password. */
@@ -112,21 +130,20 @@ export async function slugTaken(db: Db, slug: string) {
 export async function saveProfile(db: Db, organizationId: string, profile: OrganizationProfileInput) {
     await db.query(
         `INSERT INTO "organization_profile"
-            ("organizationId", "industries", "teamSize", "goal", "source", "standards", "preset")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ("organizationId", "industries", "goal", "source", "standards", "preset")
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT ("organizationId") DO UPDATE SET
-            "industries" = EXCLUDED."industries", "teamSize" = EXCLUDED."teamSize", "goal" = EXCLUDED."goal",
+            "industries" = EXCLUDED."industries", "goal" = EXCLUDED."goal",
             "source" = EXCLUDED."source", "standards" = EXCLUDED."standards", "preset" = EXCLUDED."preset",
             "updatedAt" = now()`,
-        [
-            organizationId,
-            profile.industries,
-            profile.teamSize,
-            profile.goal,
-            profile.source,
-            profile.standards,
-            profile.preset,
-        ],
+        [organizationId, profile.industries, profile.goal, profile.source, profile.standards, profile.preset],
+    );
+}
+
+export async function setDemo(db: Db, organizationId: string, demo: boolean) {
+    await db.query(
+        `UPDATE "organization_profile" SET "demo" = $2, "updatedAt" = now() WHERE "organizationId" = $1`,
+        [organizationId, demo],
     );
 }
 
@@ -137,14 +154,15 @@ export async function organizationDetails(db: Db, organizationId: string) {
         slug: string;
         createdAt: Date;
         industries: string[] | null;
-        teamSize: string | null;
         goal: string | null;
         source: string | null;
         standards: string | null;
         preset: string | null;
+        demo: boolean;
     }[] = await db.query(
         `SELECT o."id", o."name", o."slug", o."createdAt",
-                p."industries", p."teamSize", p."goal", p."source", p."standards", p."preset"
+                p."industries", p."goal", p."source", p."standards", p."preset",
+                COALESCE(p."demo", false) AS "demo"
          FROM "organization" o LEFT JOIN "organization_profile" p ON p."organizationId" = o."id"
          WHERE o."id" = $1`,
         [organizationId],
@@ -160,7 +178,7 @@ export async function setJobTitle(db: Db, userId: string, organizationId: string
     ]);
 }
 
-export type TeamMemberRow = {
+type TeamMemberRow = {
     id: string;
     userId: string;
     name: string;
@@ -171,7 +189,7 @@ export type TeamMemberRow = {
     createdAt: Date;
 };
 
-export type InvitationRow = {
+type InvitationRow = {
     id: string;
     email: string;
     role: MemberRole;

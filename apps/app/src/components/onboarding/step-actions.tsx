@@ -5,7 +5,7 @@ import { Button } from "@ouvrage/ui/button";
 /** As wide as one of the two columns of choices above; on phones the buttons share the row. */
 const WIDTH = "flex-1 sm:w-73.5 sm:flex-none";
 
-/** The row under every step: Back at the start, the way forward at the end, Skip below both. */
+/** The row under every step: Back at the start, the way forward at the end, Skip below both, or in Back's place on the first step. */
 export function StepActions({
     onBack,
     onSkip,
@@ -25,7 +25,12 @@ export function StepActions({
             )}
             {children}
             {onSkip && (
-                <Button variant="ghost" size="lg" className="basis-full" onClick={onSkip}>
+                <Button
+                    variant={onBack ? "ghost" : "outline"}
+                    size="lg"
+                    className={onBack ? "basis-full" : `-order-1 ${WIDTH}`}
+                    onClick={onSkip}
+                >
                     {t("common.skip")}
                 </Button>
             )}

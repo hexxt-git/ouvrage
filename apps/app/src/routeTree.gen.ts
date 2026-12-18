@@ -18,14 +18,21 @@ import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/_workspace'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/_workspace/index'
+import { Route as AuthedWorkspaceKnowledgeRouteImport } from './routes/_authed/_workspace/knowledge'
 import { Route as AuthedWorkspaceLogsRouteImport } from './routes/_authed/_workspace/logs'
 import { Route as AuthedWorkspaceOverviewRouteImport } from './routes/_authed/_workspace/overview'
 import { Route as AuthedWorkspaceProjectsRouteImport } from './routes/_authed/_workspace/projects'
 import { Route as AuthedWorkspaceTeamRouteImport } from './routes/_authed/_workspace/team'
 import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding/index'
 import { Route as AuthedOnboardingInviteRouteImport } from './routes/_authed/onboarding/invite'
+import { Route as AuthedWorkspaceKnowledgeNoteRouteImport } from './routes/_authed/_workspace/knowledge_.note'
 import { Route as AuthedWorkspaceProjectsIdRouteImport } from './routes/_authed/_workspace/projects_.$id'
 import { Route as AuthedWorkspaceProjectsNewRouteImport } from './routes/_authed/_workspace/projects_.new'
+import { Route as AuthedWorkspaceKnowledgeCompanyIdRouteImport } from './routes/_authed/_workspace/knowledge_.company.$id'
+import { Route as AuthedWorkspaceProjectsIdNewRouteImport } from './routes/_authed/_workspace/projects_.$id_.new'
+import { Route as AuthedWorkspaceKnowledgeOuvrageAreaSlugRouteImport } from './routes/_authed/_workspace/knowledge_.ouvrage.$area.$slug'
+import { Route as AuthedWorkspaceProjectsIdAnswerAskIdRouteImport } from './routes/_authed/_workspace/projects_.$id_.answer.$askId'
+import { Route as AuthedWorkspaceProjectsIdDocumentsDocumentIdRouteImport } from './routes/_authed/_workspace/projects_.$id_.documents.$documentId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -70,6 +77,12 @@ const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any)
+const AuthedWorkspaceKnowledgeRoute =
+  AuthedWorkspaceKnowledgeRouteImport.update({
+    id: '/knowledge',
+    path: '/knowledge',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 const AuthedWorkspaceLogsRoute = AuthedWorkspaceLogsRouteImport.update({
   id: '/logs',
   path: '/logs',
@@ -100,6 +113,12 @@ const AuthedOnboardingInviteRoute = AuthedOnboardingInviteRouteImport.update({
   path: '/onboarding/invite',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedWorkspaceKnowledgeNoteRoute =
+  AuthedWorkspaceKnowledgeNoteRouteImport.update({
+    id: '/knowledge_/note',
+    path: '/knowledge/note',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 const AuthedWorkspaceProjectsIdRoute =
   AuthedWorkspaceProjectsIdRouteImport.update({
     id: '/projects_/$id',
@@ -112,6 +131,36 @@ const AuthedWorkspaceProjectsNewRoute =
     path: '/projects/new',
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any)
+const AuthedWorkspaceKnowledgeCompanyIdRoute =
+  AuthedWorkspaceKnowledgeCompanyIdRouteImport.update({
+    id: '/knowledge_/company/$id',
+    path: '/knowledge/company/$id',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
+const AuthedWorkspaceProjectsIdNewRoute =
+  AuthedWorkspaceProjectsIdNewRouteImport.update({
+    id: '/projects_/$id_/new',
+    path: '/projects/$id/new',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
+const AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute =
+  AuthedWorkspaceKnowledgeOuvrageAreaSlugRouteImport.update({
+    id: '/knowledge_/ouvrage/$area/$slug',
+    path: '/knowledge/ouvrage/$area/$slug',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
+const AuthedWorkspaceProjectsIdAnswerAskIdRoute =
+  AuthedWorkspaceProjectsIdAnswerAskIdRouteImport.update({
+    id: '/projects_/$id_/answer/$askId',
+    path: '/projects/$id/answer/$askId',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
+const AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute =
+  AuthedWorkspaceProjectsIdDocumentsDocumentIdRouteImport.update({
+    id: '/projects_/$id_/documents/$documentId',
+    path: '/projects/$id/documents/$documentId',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedWorkspaceIndexRoute
@@ -121,14 +170,21 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
   '/overview': typeof AuthedWorkspaceOverviewRoute
   '/projects': typeof AuthedWorkspaceProjectsRoute
   '/team': typeof AuthedWorkspaceTeamRoute
   '/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/knowledge/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
+  '/knowledge/company/$id': typeof AuthedWorkspaceKnowledgeCompanyIdRoute
+  '/projects/$id/new': typeof AuthedWorkspaceProjectsIdNewRoute
+  '/knowledge/ouvrage/$area/$slug': typeof AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute
+  '/projects/$id/answer/$askId': typeof AuthedWorkspaceProjectsIdAnswerAskIdRoute
+  '/projects/$id/documents/$documentId': typeof AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthedWorkspaceIndexRoute
@@ -138,14 +194,21 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
   '/overview': typeof AuthedWorkspaceOverviewRoute
   '/projects': typeof AuthedWorkspaceProjectsRoute
   '/team': typeof AuthedWorkspaceTeamRoute
   '/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/onboarding': typeof AuthedOnboardingIndexRoute
+  '/knowledge/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
+  '/knowledge/company/$id': typeof AuthedWorkspaceKnowledgeCompanyIdRoute
+  '/projects/$id/new': typeof AuthedWorkspaceProjectsIdNewRoute
+  '/knowledge/ouvrage/$area/$slug': typeof AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute
+  '/projects/$id/answer/$askId': typeof AuthedWorkspaceProjectsIdAnswerAskIdRoute
+  '/projects/$id/documents/$documentId': typeof AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -157,6 +220,7 @@ export interface FileRoutesById {
   '/verify': typeof VerifyRoute
   '/_authed/_workspace': typeof AuthedWorkspaceRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/_authed/_workspace/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/_authed/_workspace/logs': typeof AuthedWorkspaceLogsRoute
   '/_authed/_workspace/overview': typeof AuthedWorkspaceOverviewRoute
   '/_authed/_workspace/projects': typeof AuthedWorkspaceProjectsRoute
@@ -164,8 +228,14 @@ export interface FileRoutesById {
   '/_authed/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/_authed/_workspace/': typeof AuthedWorkspaceIndexRoute
   '/_authed/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/_authed/_workspace/knowledge_/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/_authed/_workspace/projects_/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/_authed/_workspace/projects_/new': typeof AuthedWorkspaceProjectsNewRoute
+  '/_authed/_workspace/knowledge_/company/$id': typeof AuthedWorkspaceKnowledgeCompanyIdRoute
+  '/_authed/_workspace/projects_/$id_/new': typeof AuthedWorkspaceProjectsIdNewRoute
+  '/_authed/_workspace/knowledge_/ouvrage/$area/$slug': typeof AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute
+  '/_authed/_workspace/projects_/$id_/answer/$askId': typeof AuthedWorkspaceProjectsIdAnswerAskIdRoute
+  '/_authed/_workspace/projects_/$id_/documents/$documentId': typeof AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,14 +247,21 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/knowledge'
     | '/logs'
     | '/overview'
     | '/projects'
     | '/team'
     | '/onboarding/invite'
     | '/onboarding/'
+    | '/knowledge/note'
     | '/projects/$id'
     | '/projects/new'
+    | '/knowledge/company/$id'
+    | '/projects/$id/new'
+    | '/knowledge/ouvrage/$area/$slug'
+    | '/projects/$id/answer/$askId'
+    | '/projects/$id/documents/$documentId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -194,14 +271,21 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/knowledge'
     | '/logs'
     | '/overview'
     | '/projects'
     | '/team'
     | '/onboarding/invite'
     | '/onboarding'
+    | '/knowledge/note'
     | '/projects/$id'
     | '/projects/new'
+    | '/knowledge/company/$id'
+    | '/projects/$id/new'
+    | '/knowledge/ouvrage/$area/$slug'
+    | '/projects/$id/answer/$askId'
+    | '/projects/$id/documents/$documentId'
   id:
     | '__root__'
     | '/_authed'
@@ -212,6 +296,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/_authed/_workspace'
     | '/invite/$id'
+    | '/_authed/_workspace/knowledge'
     | '/_authed/_workspace/logs'
     | '/_authed/_workspace/overview'
     | '/_authed/_workspace/projects'
@@ -219,8 +304,14 @@ export interface FileRouteTypes {
     | '/_authed/onboarding/invite'
     | '/_authed/_workspace/'
     | '/_authed/onboarding/'
+    | '/_authed/_workspace/knowledge_/note'
     | '/_authed/_workspace/projects_/$id'
     | '/_authed/_workspace/projects_/new'
+    | '/_authed/_workspace/knowledge_/company/$id'
+    | '/_authed/_workspace/projects_/$id_/new'
+    | '/_authed/_workspace/knowledge_/ouvrage/$area/$slug'
+    | '/_authed/_workspace/projects_/$id_/answer/$askId'
+    | '/_authed/_workspace/projects_/$id_/documents/$documentId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -298,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
+    '/_authed/_workspace/knowledge': {
+      id: '/_authed/_workspace/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof AuthedWorkspaceKnowledgeRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
     '/_authed/_workspace/logs': {
       id: '/_authed/_workspace/logs'
       path: '/logs'
@@ -340,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedOnboardingInviteRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/_workspace/knowledge_/note': {
+      id: '/_authed/_workspace/knowledge_/note'
+      path: '/knowledge/note'
+      fullPath: '/knowledge/note'
+      preLoaderRoute: typeof AuthedWorkspaceKnowledgeNoteRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
     '/_authed/_workspace/projects_/$id': {
       id: '/_authed/_workspace/projects_/$id'
       path: '/projects/$id'
@@ -354,27 +459,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceProjectsNewRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
+    '/_authed/_workspace/knowledge_/company/$id': {
+      id: '/_authed/_workspace/knowledge_/company/$id'
+      path: '/knowledge/company/$id'
+      fullPath: '/knowledge/company/$id'
+      preLoaderRoute: typeof AuthedWorkspaceKnowledgeCompanyIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/projects_/$id_/new': {
+      id: '/_authed/_workspace/projects_/$id_/new'
+      path: '/projects/$id/new'
+      fullPath: '/projects/$id/new'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsIdNewRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/knowledge_/ouvrage/$area/$slug': {
+      id: '/_authed/_workspace/knowledge_/ouvrage/$area/$slug'
+      path: '/knowledge/ouvrage/$area/$slug'
+      fullPath: '/knowledge/ouvrage/$area/$slug'
+      preLoaderRoute: typeof AuthedWorkspaceKnowledgeOuvrageAreaSlugRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/projects_/$id_/answer/$askId': {
+      id: '/_authed/_workspace/projects_/$id_/answer/$askId'
+      path: '/projects/$id/answer/$askId'
+      fullPath: '/projects/$id/answer/$askId'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsIdAnswerAskIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/projects_/$id_/documents/$documentId': {
+      id: '/_authed/_workspace/projects_/$id_/documents/$documentId'
+      path: '/projects/$id/documents/$documentId'
+      fullPath: '/projects/$id/documents/$documentId'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsIdDocumentsDocumentIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
   }
 }
 
 interface AuthedWorkspaceRouteChildren {
+  AuthedWorkspaceKnowledgeRoute: typeof AuthedWorkspaceKnowledgeRoute
   AuthedWorkspaceLogsRoute: typeof AuthedWorkspaceLogsRoute
   AuthedWorkspaceOverviewRoute: typeof AuthedWorkspaceOverviewRoute
   AuthedWorkspaceProjectsRoute: typeof AuthedWorkspaceProjectsRoute
   AuthedWorkspaceTeamRoute: typeof AuthedWorkspaceTeamRoute
   AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
+  AuthedWorkspaceKnowledgeNoteRoute: typeof AuthedWorkspaceKnowledgeNoteRoute
   AuthedWorkspaceProjectsIdRoute: typeof AuthedWorkspaceProjectsIdRoute
   AuthedWorkspaceProjectsNewRoute: typeof AuthedWorkspaceProjectsNewRoute
+  AuthedWorkspaceKnowledgeCompanyIdRoute: typeof AuthedWorkspaceKnowledgeCompanyIdRoute
+  AuthedWorkspaceProjectsIdNewRoute: typeof AuthedWorkspaceProjectsIdNewRoute
+  AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute: typeof AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute
+  AuthedWorkspaceProjectsIdAnswerAskIdRoute: typeof AuthedWorkspaceProjectsIdAnswerAskIdRoute
+  AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute: typeof AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute
 }
 
 const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
+  AuthedWorkspaceKnowledgeRoute: AuthedWorkspaceKnowledgeRoute,
   AuthedWorkspaceLogsRoute: AuthedWorkspaceLogsRoute,
   AuthedWorkspaceOverviewRoute: AuthedWorkspaceOverviewRoute,
   AuthedWorkspaceProjectsRoute: AuthedWorkspaceProjectsRoute,
   AuthedWorkspaceTeamRoute: AuthedWorkspaceTeamRoute,
   AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
+  AuthedWorkspaceKnowledgeNoteRoute: AuthedWorkspaceKnowledgeNoteRoute,
   AuthedWorkspaceProjectsIdRoute: AuthedWorkspaceProjectsIdRoute,
   AuthedWorkspaceProjectsNewRoute: AuthedWorkspaceProjectsNewRoute,
+  AuthedWorkspaceKnowledgeCompanyIdRoute:
+    AuthedWorkspaceKnowledgeCompanyIdRoute,
+  AuthedWorkspaceProjectsIdNewRoute: AuthedWorkspaceProjectsIdNewRoute,
+  AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute:
+    AuthedWorkspaceKnowledgeOuvrageAreaSlugRoute,
+  AuthedWorkspaceProjectsIdAnswerAskIdRoute:
+    AuthedWorkspaceProjectsIdAnswerAskIdRoute,
+  AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute:
+    AuthedWorkspaceProjectsIdDocumentsDocumentIdRoute,
 }
 
 const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(

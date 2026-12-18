@@ -1,0 +1,25 @@
+import { answerFrom } from "./answer-from.js";
+import { assistDocument } from "./assist.js";
+import { agentConfigured } from "./config.js";
+import type { Agent } from "./contract.js";
+import { drawImage, type Draw } from "./draw-image.js";
+import { nextStep } from "./next-step.js";
+import { readFile } from "./read-file.js";
+import { researchCompany } from "./research.js";
+import { reviewDocument } from "./review.js";
+import { runSession, type Run } from "./session.js";
+import { writeDocument } from "./write.js";
+
+/** The agent over one way to run the model and one to draw. */
+export const createAgent = (run: Run, draw: Draw): Agent => ({
+    configured: agentConfigured,
+    readFile: (input, options) => readFile(run, input, options),
+    nextStep: (input, options) => nextStep(run, input, options),
+    answerFrom: (input, options) => answerFrom(run, input, options),
+    write: (input, options) => writeDocument(run, draw, input, options),
+    review: (input, options) => reviewDocument(run, input, options),
+    research: (input, options) => researchCompany(run, input, options),
+    assist: (input, options) => assistDocument(run, draw, input, options),
+});
+
+export const agent = createAgent(runSession, drawImage);

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { useTranslation } from "react-i18next";
 import { LOCALES } from "@ouvrage/shared";
+import { cn } from "@ouvrage/ui/cn";
 import { Icon, type IconName } from "@ouvrage/ui/icon";
 import {
     Menu,
@@ -29,6 +30,10 @@ const THEMES = [
     ["dark", "moon"],
     ["system", "monitor"],
 ] as const satisfies readonly (readonly [string, IconName])[];
+
+/** What fades out as the sidebar folds around it. */
+export const foldingLabel =
+    "whitespace-nowrap transition-opacity duration-200 group-data-[open=false]/sidebar:opacity-0 motion-reduce:transition-none";
 
 /** The account at the bottom of the sidebar: workspaces, preferences and log out. */
 export function UserMenu({ me }: { me: { name: string; email: string } }) {
@@ -58,10 +63,10 @@ export function UserMenu({ me }: { me: { name: string; email: string } }) {
         <Menu>
             <MenuTrigger
                 aria-label={t("account.menu", { email: me.email })}
-                className="flex w-full items-center gap-2.5 rounded-control p-1.5 text-start outline-none transition-colors hover:bg-surface/50 focus-visible:ring-2 focus-visible:ring-ring data-open:bg-surface/60"
+                className="flex w-full items-center gap-2.5 overflow-clip rounded-control py-1.5 ps-1.5 text-start outline-none transition-[background-color,padding] duration-300 group-data-[open=false]/sidebar:ps-0.5 hover:bg-surface/50 focus-visible:ring-2 focus-visible:ring-ring data-open:bg-surface/60"
             >
                 <Avatar name={me.name || me.email} email={me.email} className="size-8 text-[11px]" />
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className={cn("flex min-w-0 flex-1 flex-col", foldingLabel)}>
                     <span className="truncate font-display text-sm font-semibold text-ink">
                         {me.name || me.email}
                     </span>
@@ -72,7 +77,7 @@ export function UserMenu({ me }: { me: { name: string; email: string } }) {
                         </span>
                     )}
                 </span>
-                <Icon name="chevron-up-down" className="text-ink-soft" />
+                <Icon name="chevron-up-down" className={cn("me-1.5 text-ink-soft", foldingLabel)} />
             </MenuTrigger>
             <MenuContent side="top" align="start" sideOffset={8} className="w-72">
                 <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">

@@ -1,6 +1,12 @@
 ---
 import "../styles/global.css";
 import type { Locale } from "@ouvrage/shared";
+import { Image } from "astro:assets";
+import laptopDarkEn from "../assets/laptop-dark-en.webp";
+import laptopDarkFr from "../assets/laptop-dark-fr.webp";
+import laptopLightEn from "../assets/laptop-light-en.webp";
+import laptopLightFr from "../assets/laptop-light-fr.webp";
+import Wordmark from "../assets/wordmark.svg";
 import { copy } from "../i18n";
 
 interface Props {
@@ -9,7 +15,35 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = copy[locale];
-const otherHref = locale === "en" ? "/fr/" : "/";
+const other = locale === "en" ? { locale: "fr", href: "/fr/" } : { locale: "en", href: "/" };
+
+const laptops = {
+    en: { light: laptopLightEn, dark: laptopDarkEn },
+    fr: { light: laptopLightFr, dark: laptopDarkFr },
+}[locale];
+
+/** Left, top, width and height of each block, in percent of the panel. */
+const blocks = [
+    [11.5, 0, 19.3, 27.3],
+    [50.2, 0, 19.2, 27.3],
+    [0, 27.3, 50.2, 18.1],
+    [11.5, 45.4, 19.3, 18.1],
+    [50.2, 45.4, 19.2, 18.1],
+    [30.8, 63.5, 9.7, 18.2],
+    [50.2, 63.5, 9.6, 18.2],
+    [21.2, 81.7, 29, 18.3],
+    [59.8, 81.7, 9.6, 18.3],
+];
+
+const focus =
+    "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
+const control = `inline-flex h-9.5 items-center justify-center rounded-control border border-edge font-display text-sm font-medium text-ink-soft hover:bg-hover ${focus}`;
+const button = `inline-flex h-12 items-center rounded-button border px-3.5 font-display max-sm:text-[0.9375rem] max-sm:tracking-[0.02em] sm:px-6 text-button font-semibold whitespace-nowrap text-brand-ink ${focus}`;
+// The lid is 69% of the picture's width: these make it 88% of a phone's window and at most 1040px wide.
+const laptop =
+    "absolute top-[clamp(1.25rem,4dvh,2.75rem)] left-1/2 h-auto w-[128vw] max-w-none -translate-x-1/2 sm:w-[min(92vw,1507px)]";
+const sizes = "(min-width: 1638px) 1507px, (min-width: 640px) 92vw, 128vw";
+const widths = [640, 960, 1507, 2388];
 ---
 
 <!doctype html>
@@ -37,26 +71,101 @@ const otherHref = locale === "en" ? "/fr/" : "/";
             })();
         </script>
     </head>
-    <body class="min-h-dvh">
-        <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-            <span class="font-semibold text-brand">Ouvrage</span>
-            <a
-                class="text-sm text-muted hover:text-ink"
-                href={otherHref}
-                hreflang={locale === "en" ? "fr" : "en"}
-            >
-                {text.other}
-            </a>
-        </header>
-        <main class="mx-auto flex max-w-3xl flex-col items-start gap-6 px-4 py-24">
-            <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{text.headline}</h1>
-            <p class="text-lg text-muted">{text.lede}</p>
-            <a
-                href="/app/"
-                class="inline-flex h-11 items-center rounded-control bg-brand px-6 font-display font-medium text-brand-ink hover:bg-brand/90"
-            >
-                {text.cta}
-            </a>
-        </main>
+    <body class="bg-surface">
+        <div class="flex h-dvh min-h-136 flex-col overflow-hidden">
+            <header class="flex h-19 shrink-0 items-center justify-between px-5 sm:px-[4vw]">
+                <Wordmark
+                    role="img"
+                    aria-label="Ouvrage"
+                    width={148}
+                    height={18.7}
+                    class="[&_path]:fill-ink"
+                />
+                <div class="flex gap-2">
+                    <button type="button" id="theme" aria-label={text.theme} class:list={[control, "w-9.5"]}>
+                        <span class="icon-sun size-4.5 bg-current dark:hidden"></span>
+                        <span class="icon-moon hidden size-4.5 bg-current dark:block"></span>
+                    </button>
+                    <a
+                        id="language"
+                        href={other.href}
+                        hreflang={other.locale}
+                        lang={other.locale}
+                        class:list={[control, "px-3.5"]}
+                    >
+                        {text.other}
+                    </a>
+                </div>
+            </header>
+
+            <main class="flex min-h-0 flex-1 flex-col">
+                <div class="flex shrink-0 flex-col items-center gap-[clamp(0.875rem,2.6dvh,1.5rem)] px-5 pt-[1.5dvh] pb-[clamp(1.5rem,4.5dvh,3rem)] text-center">
+                    <h1 class="font-display text-[clamp(1.75rem,min(3.7vw+0.6rem,6.6dvh),3.5rem)] leading-[1.12] font-semibold tracking-[-0.02em] text-balance">
+                        {text.headline}
+                    </h1>
+                    <p class="max-w-180 text-body text-balance text-ink-soft sm:text-lg/7">{text.lede}</p>
+                    <div class="flex flex-wrap justify-center gap-2.5">
+                        <a
+                            href="/app/sign-up"
+                            class:list={[
+                                button,
+                                "border-surface bg-brand shadow-[0_1px_0_0] shadow-brand hover:bg-brand-hover",
+                            ]}
+                        >
+                            {text.signUp}
+                        </a>
+                        <a href="/app/sign-in" class:list={[button, "border-edge hover:bg-hover"]}>
+                            {text.signIn}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="relative min-h-0 flex-1 overflow-hidden bg-band sm:mx-[4vw] sm:rounded-t-panel dark:bg-brand">
+                    <div aria-hidden="true">
+                        {blocks.map(([left, top, width, height]) => (
+                            <span
+                                class="absolute bg-graphite/5 dark:bg-graphite/7"
+                                style={`left:${left}%;top:${top}%;width:${width}%;height:${height}%`}
+                            />
+                        ))}
+                    </div>
+                    {/* Lazy, so the browser skips the theme that is hidden. */}
+                    <Image
+                        src={laptops.light}
+                        alt={text.laptop}
+                        widths={widths}
+                        sizes={sizes}
+                        quality={85}
+                        loading="lazy"
+                        fetchpriority="high"
+                        class:list={[laptop, "dark:hidden"]}
+                    />
+                    <Image
+                        src={laptops.dark}
+                        alt={text.laptop}
+                        widths={widths}
+                        sizes={sizes}
+                        quality={85}
+                        loading="lazy"
+                        fetchpriority="high"
+                        class:list={[laptop, "hidden dark:block"]}
+                    />
+                </div>
+            </main>
+        </div>
+
+        <script>
+            const remember = (key: string, value: string) => {
+                try {
+                    localStorage.setItem(key, value);
+                } catch {}
+            };
+            document.getElementById("theme")?.addEventListener("click", () => {
+                remember("theme", document.documentElement.classList.toggle("dark") ? "dark" : "light");
+            });
+            // The app reads its language from this key.
+            const language = document.getElementById("language") as HTMLAnchorElement | null;
+            language?.addEventListener("click", () => remember("locale", language.hreflang));
+        </script>
     </body>
 </html>

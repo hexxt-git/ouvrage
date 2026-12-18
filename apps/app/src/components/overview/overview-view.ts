@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { DocumentStatus, IssueCategory, ProjectStatus } from "@ouvrage/shared";
+import type { DocumentStatus, ProjectStatus, ReviewCategory } from "@ouvrage/shared";
 
 const OVERVIEW_LISTS = ["issues", "projects", "documents"] as const;
 export type OverviewList = (typeof OVERVIEW_LISTS)[number];
@@ -8,7 +8,7 @@ export type OverviewList = (typeof OVERVIEW_LISTS)[number];
 /** The overview's open tab, and the filter of each list; no filter means all of it. */
 type OverviewView = {
     list: OverviewList;
-    issues?: IssueCategory;
+    issues?: ReviewCategory;
     projects?: ProjectStatus;
     documents?: DocumentStatus;
 };

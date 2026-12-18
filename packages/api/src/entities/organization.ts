@@ -113,8 +113,9 @@ export class OrganizationProfile {
     @Column({ type: "text", array: true })
     industries: string[];
 
-    @Column({ type: "text" })
-    teamSize: string;
+    /** Not asked for any more. */
+    @Column({ type: "text", nullable: true })
+    teamSize: string | null;
 
     @Column({ type: "text" })
     goal: string;
@@ -127,6 +128,10 @@ export class OrganizationProfile {
 
     @Column({ type: "text", nullable: true })
     preset: string | null;
+
+    /** Shows sample projects and scripted answers, and never calls the model. */
+    @Column({ type: "boolean", default: false })
+    demo: boolean;
 
     @Column({ type: "timestamptz", default: () => "now()" })
     createdAt: Date;

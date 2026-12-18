@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Person } from "@ouvrage/shared";
 import { cn } from "@ouvrage/ui/cn";
 import { Avatar } from "@ouvrage/ui/table";
+import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 
 /** The project as a page that fills in while it is being set up. Paper stays white in dark mode. */
 export function ProjectPreview({
@@ -38,9 +39,9 @@ export function ProjectPreview({
                     </div>
                     <Section title={t("projects.background")}>
                         {brief ? (
-                            <span className="line-clamp-6 text-sm leading-5.5 wrap-anywhere whitespace-pre-line">
-                                {brief}
-                            </span>
+                            <div className="paper max-h-33 overflow-hidden text-sm leading-5.5">
+                                <RichTextView markdown={brief} links={false} />
+                            </div>
                         ) : (
                             <>
                                 <Bar />

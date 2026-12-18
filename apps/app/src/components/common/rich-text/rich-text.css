@@ -1,0 +1,189 @@
+/* A tag, in a field, in a document, or in text that is only shown. */
+@layer components {
+    :is(.rich-text, .document)
+        a:is([href^="person:"], [href^="project:"], [href^="document:"], [href^="knowledge:"]),
+    .tag {
+        padding: 0.0625rem 0.3125rem;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--color-brand) 55%, transparent);
+        color: var(--color-ink);
+        font-weight: 600;
+        text-decoration: none;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+    }
+
+    .rich-text .ProseMirror {
+        outline: none;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+    .rich-text :is(.ProseMirror, .shown) > * + * {
+        margin-top: 0.5rem;
+    }
+    .rich-text a:not(.tag, [href^="person:"], [href^="project:"], [href^="document:"], [href^="knowledge:"]) {
+        color: var(--color-link);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .rich-text code {
+        @apply font-mono text-[0.9em];
+        padding: 0.125rem 0.3125rem;
+        border-radius: 4px;
+        background: var(--color-band);
+    }
+    .rich-text pre {
+        padding: 0.625rem 0.75rem;
+        border-radius: 8px;
+        background: var(--color-band);
+        overflow-x: auto;
+    }
+    .rich-text pre code {
+        padding: 0;
+        background: none;
+    }
+    .rich-text :is(ul, ol) {
+        padding-inline-start: 1.375rem;
+    }
+    .rich-text ul {
+        list-style: disc;
+    }
+    .rich-text ol {
+        list-style: decimal;
+        font-variant-numeric: tabular-nums;
+    }
+    .rich-text li::marker {
+        color: var(--color-muted);
+    }
+    .rich-text blockquote {
+        padding-inline-start: 0.875rem;
+        border-inline-start: 3px solid var(--color-fold);
+        color: var(--color-ink-soft);
+    }
+    /* Set apart as in a printed specification: its word in the margin, between two lines. */
+    :is(.rich-text, .document) blockquote[data-callout] {
+        position: relative;
+        padding: 0.75rem 0 0.75rem 7rem;
+        border-inline-start: 0;
+        border-block: 1px solid var(--color-line-strong);
+        color: var(--color-ink);
+    }
+    :is(.rich-text, .document) blockquote[data-callout]::before {
+        @apply font-display font-bold;
+        content: var(--callout);
+        position: absolute;
+        top: 0.75rem;
+        inset-inline-start: 0;
+        font-size: 0.9em;
+        line-height: 1lh;
+        color: var(--color-ink);
+    }
+    :is(.rich-text, .document) :is(li, td, th) blockquote[data-callout] {
+        padding-inline-start: 0;
+    }
+    :is(.rich-text, .document) :is(li, td, th) blockquote[data-callout]::before {
+        position: static;
+    }
+    :is(.rich-text, .document) blockquote[data-callout="note"] {
+        --callout: "Note";
+    }
+    :is(.rich-text, .document) blockquote[data-callout="note"]:lang(fr) {
+        --callout: "Remarque";
+    }
+    :is(.rich-text, .document) blockquote[data-callout="important"] {
+        --callout: "Important";
+    }
+    :is(.rich-text, .document) blockquote[data-callout="important"]:lang(fr) {
+        --callout: "Important";
+    }
+    :is(.rich-text, .document) blockquote[data-callout="warning"] {
+        --callout: "Warning";
+    }
+    :is(.rich-text, .document) blockquote[data-callout="warning"]:lang(fr) {
+        --callout: "Attention";
+    }
+    :is(.rich-text, .document) :is(th, td)[align="center"] {
+        text-align: center;
+    }
+    :is(.rich-text, .document) :is(th, td)[align="right"] {
+        text-align: right;
+    }
+    .rich-text table {
+        @apply font-display text-[0.9375em] tabular-nums;
+        min-width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--color-table-line);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .rich-text :is(th, td) {
+        min-width: 7rem;
+        padding: 0.5rem 0.875rem;
+        border-bottom: 1px solid var(--color-table-line);
+        text-align: start;
+        vertical-align: top;
+    }
+    .rich-text :is(th, td) + :is(th, td) {
+        border-inline-start: 1px solid var(--color-table-line);
+    }
+    .rich-text tr:last-child > :is(th, td) {
+        border-bottom: 0;
+    }
+    .rich-text th {
+        background: var(--color-band);
+        font-weight: 600;
+    }
+
+    .rich-text-page {
+        @apply font-sans text-[17px] leading-7 text-ink;
+    }
+    .rich-text-page .shown > * + * {
+        margin-top: 0.875rem;
+    }
+    .rich-text-page li + li {
+        margin-top: 0.25rem;
+    }
+    .rich-text-page :is(h2, h3, h4) {
+        @apply font-display font-bold text-ink;
+        text-wrap: balance;
+    }
+    .rich-text-page h2 {
+        @apply text-[1.375rem] leading-7.5 tracking-[-0.015em];
+    }
+    .rich-text-page h3 {
+        @apply text-[1.125rem] leading-6.5 tracking-[-0.005em];
+    }
+    .rich-text-page .shown > * + h2 {
+        margin-top: 2.25rem;
+    }
+    .rich-text-page .shown > * + :is(h3, h4) {
+        margin-top: 1.625rem;
+    }
+    .rich-text-page .shown > :is(h2, h3, h4) + * {
+        margin-top: 0.5rem;
+    }
+
+    .rich-text ul[data-type="taskList"] {
+        padding-inline-start: 0;
+        list-style: none;
+    }
+    .rich-text ul[data-type="taskList"] > li {
+        display: flex;
+        gap: 0.625rem;
+    }
+    .rich-text ul[data-type="taskList"] > li > label {
+        display: flex;
+        height: 1lh;
+        align-items: center;
+    }
+    .rich-text ul[data-type="taskList"] > li > div {
+        flex: 1;
+        min-width: 0;
+    }
+    .rich-text ul[data-type="taskList"] input {
+        accent-color: var(--color-ink);
+        width: 1rem;
+        height: 1rem;
+    }
+}

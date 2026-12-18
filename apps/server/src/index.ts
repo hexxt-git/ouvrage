@@ -1,5 +1,13 @@
 import "./env-check.js";
-import { AppDataSource, env, logger, startLiveListener, storage } from "@ouvrage/api";
+import {
+    AppDataSource,
+    env,
+    logger,
+    startLiveListener,
+    startReading,
+    startReviewer,
+    storage,
+} from "@ouvrage/api";
 import { createApp } from "./app.js";
 
 await AppDataSource.initialize();
@@ -13,6 +21,8 @@ await storage
     .ensureBucket()
     .catch((error: unknown) => logger.error("storage: bucket unavailable", { error }));
 const live = startLiveListener(env.DATABASE_URL);
+const reading = startReading();
+const reviewer = startReviewer();
 
 const server = createApp().listen(env.PORT, () => logger.info("server listening", { port: env.PORT }));
 server.on("error", (error) => {
@@ -28,6 +38,8 @@ async function shutdown(signal: string) {
     // Open live streams would hold close() forever.
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    reading.stop();
+    await reviewer.stop();
     await live.stop();
     await AppDataSource.destroy().catch(() => {});
     process.exit(0);

@@ -4,10 +4,12 @@ import { toast } from "@ouvrage/ui/toast";
 import { AuthPage } from "@/components/auth/auth-page";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { validateAuthSearch } from "@/libs/redirect";
+import { requireSignedOut } from "@/libs/signed-out";
 
 export const Route = createFileRoute("/reset-password")({
     validateSearch: validateAuthSearch,
-    beforeLoad: ({ search }) => {
+    beforeLoad: async ({ context, search }) => {
+        await requireSignedOut({ context, search });
         if (!search.email) throw redirectTo({ to: "/forgot-password" });
     },
     component: ResetPasswordRoute,

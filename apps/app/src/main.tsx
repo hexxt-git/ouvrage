@@ -8,10 +8,9 @@ import { TRPCClientError } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { ThemeProvider } from "next-themes";
 import type { AppRouter } from "@ouvrage/api";
+import { SIGNED_OUT } from "./libs/redirect";
 import { routeTree } from "./routeTree.gen";
 import { TRPCProvider, trpcClient } from "./trpc";
-
-const SIGNED_OUT = /\/(sign-in|sign-up|verify|forgot-password|reset-password)$/;
 
 const isUnauthorized = (error: unknown) =>
     error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED";

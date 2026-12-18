@@ -2,14 +2,16 @@ import { useTranslation } from "react-i18next";
 import { PROJECT_STATUSES, type ProjectStatus } from "@ouvrage/shared";
 import { FilterTab, FilterTabs } from "@ouvrage/ui/filter-tabs";
 
-/** Picks the projects of one status, or all; the counts are skeletons until known. */
+/** Picks the projects of one status, or all of `statuses`; the counts are skeletons until known. */
 export function StatusFilter({
+    statuses = PROJECT_STATUSES,
     status,
     counts,
     onStatusChange,
     className,
     tabClassName,
 }: {
+    statuses?: readonly ProjectStatus[];
     status: ProjectStatus | undefined;
     counts: Record<ProjectStatus, number> | undefined;
     onStatusChange: (status: ProjectStatus | undefined) => void;
@@ -28,12 +30,12 @@ export function StatusFilter({
         >
             <FilterTab
                 value="all"
-                count={counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null}
+                count={counts ? statuses.reduce((sum, item) => sum + counts[item], 0) : null}
                 className={tabClassName}
             >
                 {t("projects.all")}
             </FilterTab>
-            {PROJECT_STATUSES.map((item) => (
+            {statuses.map((item) => (
                 <FilterTab
                     key={item}
                     value={item}

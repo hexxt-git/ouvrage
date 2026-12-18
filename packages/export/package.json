@@ -1,0 +1,41 @@
+{
+    "name": "@ouvrage/export",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "fonts": "node scripts/copy-fonts.mjs",
+        "dev": "pnpm fonts && tsc --watch --preserveWatchOutput",
+        "build": "pnpm fonts && tsc",
+        "typecheck": "tsc --noEmit",
+        "test": "node --test test/*.test.mjs"
+    },
+    "dependencies": {
+        "@ouvrage/shared": "workspace:*",
+        "bidi-js": "^1.1.0",
+        "docx": "^9.16.2",
+        "entities": "^9.0.0",
+        "fontkit": "^3.0.0",
+        "linebreak": "^2.0.0",
+        "marked": "^18.4.2",
+        "pdfkit": "^0.21.0"
+    },
+    "devDependencies": {
+        "@types/fontkit": "^2.0.9",
+        "@types/node": "^24.19.5",
+        "@types/pdfkit": "^0.17.7",
+        "fflate": "^0.8.3",
+        "typescript": "^7.0.2"
+    }
+}

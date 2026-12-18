@@ -1,16 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ISSUE_CATEGORIES, type Issue, type IssueCategory } from "@ouvrage/shared";
+import { REVIEW_CATEGORIES, type Issue, type ReviewCategory } from "@ouvrage/shared";
 import { cn } from "@ouvrage/ui/cn";
 import { FilterTab, FilterTabs } from "@ouvrage/ui/filter-tabs";
 import { Icon } from "@ouvrage/ui/icon";
 import { Avatar } from "@ouvrage/ui/table";
 import { CardEmpty, CardList, CardListSkeleton, filterTabClass } from "@/components/common/card";
 
-const FILLS: Record<IssueCategory, string> = {
+const FILLS: Record<ReviewCategory, string> = {
     ambiguity: "bg-chart-1",
     missing: "bg-chart-2",
     repetition: "bg-chart-3",
+    contradiction: "bg-issue-contradiction",
 };
 
 /** What the AI review found and is still open, by category; each one leads to its project. */
@@ -21,10 +22,16 @@ export function OpenIssues({
 }: {
     /** Undefined while they load. */
     issues: Issue[] | undefined;
-    category: IssueCategory | undefined;
-    onCategoryChange: (category: IssueCategory | undefined) => void;
+    category: ReviewCategory | undefined;
+    onCategoryChange: (category: ReviewCategory | undefined) => void;
 }) {
     const { t } = useTranslation();
+    const categories = REVIEW_CATEGORIES.filter(
+        (category) =>
+            category !== "contradiction" ||
+            category === shown ||
+            issues?.some((issue) => issue.category === category),
+    );
     const found = shown ? issues?.filter(({ category }) => category === shown) : issues;
     if (issues?.length === 0) return <CardEmpty>{t("overview.noIssues")}</CardEmpty>;
     return (
@@ -34,13 +41,13 @@ export function OpenIssues({
                 className="gap-2 px-5.5 py-4"
                 value={shown ?? "all"}
                 onValueChange={(value) =>
-                    value && onCategoryChange(value === "all" ? undefined : (value as IssueCategory))
+                    value && onCategoryChange(value === "all" ? undefined : (value as ReviewCategory))
                 }
             >
                 <FilterTab value="all" count={issues ? issues.length : null} className={filterTabClass}>
                     {t("projects.all")}
                 </FilterTab>
-                {ISSUE_CATEGORIES.map((category) => (
+                {categories.map((category) => (
                     <FilterTab
                         key={category}
                         value={category}

@@ -23,7 +23,11 @@
     "dependencies": {
         "@earendil-works/pi-ai": "^1.10.0",
         "@earendil-works/pi-coding-agent": "^1.10.0",
+        "@napi-rs/canvas": "^1.2.1",
         "@ouvrage/shared": "workspace:*",
+        "fflate": "^0.8.4",
+        "pdfjs-dist": "^6.5.438",
+        "saxes": "^6.0.0",
         "typebox": "^1.4.9"
     },
     "devDependencies": {

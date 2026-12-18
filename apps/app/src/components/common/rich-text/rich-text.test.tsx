@@ -1,0 +1,100 @@
+import { useState } from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/react/agent";
+import { expect, test, vi } from "vitest";
+import type { Tag } from "@ouvrage/shared";
+import { withApp } from "@/test/stories";
+import { RichText } from "./rich-text";
+import { RichTextLine, RichTextView } from "./rich-text-view";
+
+const agent = createAgent();
+const KARIM: Tag = { type: "person", name: "Karim Meziane", email: "karim@example.com" };
+const FLEET: Tag = {
+    type: "document",
+    id: "d1",
+    title: "Fleet [2027]",
+    kind: "cdc",
+    project: { id: "p1", name: "Sahara" },
+};
+
+function show(initial = "", onSubmit = vi.fn()) {
+    const values: string[] = [];
+    function Page() {
+        const [value, setValue] = useState(initial);
+        return (
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    onSubmit();
+                }}
+            >
+                <RichText
+                    aria-label="Need"
+                    value={value}
+                    onValueChange={(next) => {
+                        values.push(next);
+                        setValue(next);
+                    }}
+                />
+            </form>
+        );
+    }
+    render(
+        withApp("/", {
+            "tags.search": (input: unknown) =>
+                (input as { kind: string }).kind === "people" ? [KARIM] : [FLEET],
+        })(() => <Page />, {} as never),
+    );
+    return { values, onSubmit };
+}
+
+/** ProseMirror takes pasted text as typed; jsdom has no way to type into it. */
+async function paste(text: string) {
+    const field = await screen.findByRole("textbox", { name: "Need" });
+    await userEvent.click(field);
+    await userEvent.paste(text);
+}
+
+test("an agent can read and fill it, and Markdown shows as what it says", async () => {
+    show();
+    const field = await screen.findByRole("textbox", { name: "Need" });
+    const result = await agent.act({
+        steps: [{ ref: "Need", action: "setValue", args: ["**300** trucks\n\n- red\n- blue"] }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    await waitFor(() => expect(field.querySelector("strong")?.textContent).toBe("300"));
+    expect(field.querySelectorAll("li")).toHaveLength(2);
+});
+
+test.each([
+    ["@", "Karim Meziane", "[@Karim Meziane](person:karim%40example.com)"],
+    ["#", "Fleet [2027]", "(document:p1/d1)"],
+])("%s tags, as a link in the Markdown", async (char, name, link) => {
+    const { values } = show();
+    await paste(char);
+    await userEvent.click(await screen.findByRole("option", { name: new RegExp(name.slice(0, 5)) }));
+    await waitFor(() => expect(values.at(-1)).toContain(link));
+});
+
+test("tags and marks show in text that is only read", async () => {
+    const markdown = "Ask [@Karim](person:karim%40example.com) about [#Fleet](document:p1/d1), **soon**";
+    render(
+        withApp("/", {})(
+            () => (
+                <>
+                    <RichTextView markdown={markdown} />
+                    <p data-testid="line">
+                        <RichTextLine markdown={`${markdown}\n\n- now`} />
+                    </p>
+                </>
+            ),
+            {} as never,
+        ),
+    );
+    expect((await screen.findByRole("link", { name: "#Fleet" })).getAttribute("href")).toBe(
+        "/projects/p1/documents/d1",
+    );
+    expect(screen.getByTestId("line").textContent).toBe("Ask @Karim about #Fleet, soon now");
+    expect(screen.getByTestId("line").querySelector("a")).toBeNull();
+});

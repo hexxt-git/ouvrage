@@ -1,4 +1,4 @@
-import { LOG_PAGE_SIZE, type LogAction, type LogArea } from "@ouvrage/shared";
+import { LOG_PAGE_SIZE, type LogAction, type LogArea, type Person } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 
 export type NewLog = {
@@ -6,17 +6,41 @@ export type NewLog = {
     actor: { id: string; name: string };
     action: LogAction;
     subject?: string | null;
+    /** Now, unless given. */
+    at?: Date;
 };
 
-export async function insertLog(db: Db, { organizationId, actor, action, subject }: NewLog) {
+export async function insertLog(db: Db, { organizationId, actor, action, subject, at }: NewLog) {
     await db.query(
-        `INSERT INTO "audit_log" ("organizationId", "actorId", "actorName", "action", "subject")
-         VALUES ($1, $2, $3, $4, $5)`,
-        [organizationId, actor.id, actor.name, action, subject ?? null],
+        `INSERT INTO "audit_log" ("organizationId", "actorId", "actorName", "action", "subject", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, COALESCE($6, now()))`,
+        [organizationId, actor.id, actor.name, action, subject ?? null, at ?? null],
     );
 }
 
-export type LogRow = {
+/**
+ * Who did something last to each of the documents called `titles`, and when. The log only knows titles, so one that
+ * two documents share is left out.
+ */
+export async function lastDoneTo(
+    db: Db,
+    organizationId: string,
+    action: LogAction,
+    titles: string[],
+): Promise<{ title: string; person: Person; at: Date }[]> {
+    return db.query(
+        `SELECT DISTINCT ON (l."subject") l."subject" AS "title", l."createdAt" AS "at",
+                json_build_object('name', l."actorName", 'email', COALESCE(u."email", '')) AS "person"
+         FROM "audit_log" l LEFT JOIN "user" u ON u."id" = l."actorId"
+         WHERE l."organizationId" = $1 AND l."action" = $2 AND l."subject" = ANY($3)
+           AND (SELECT count(*) FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+                WHERE p."organizationId" = $1 AND d."title" = l."subject") = 1
+         ORDER BY l."subject", l."id" DESC`,
+        [organizationId, action, titles],
+    );
+}
+
+type LogRow = {
     id: string;
     actorName: string;
     /** Null once their account is deleted. */

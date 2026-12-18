@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { appRouter, createCallerFactory, createDataSource } from "../dist/index.js";
+import { setDemo } from "./demo.mjs";
 
 const url = process.env.TEST_DATABASE_URL;
 const skip = url ? false : "TEST_DATABASE_URL is not set";
@@ -29,6 +30,7 @@ before(async () => {
         await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'O', $1)`, [
             organization,
         ]);
+        await setDemo(db, organization);
         await db.query(`INSERT INTO "member" ("id", "organizationId", "userId") VALUES ($1, $2, $3)`, [
             randomUUID(),
             organization,
@@ -49,7 +51,7 @@ const caller = (id, activeOrganizationId) =>
         db,
         session: { user: { id, email: `${id}@example.com`, name: "T" }, activeOrganizationId },
         storage: {},
-        draft: async () => [],
+        agent: { configured: () => true },
     });
 
 test("a created project is stored, logged, and first in its own workspace only", { skip }, async () => {
@@ -119,6 +121,8 @@ test("pages follow each other without gaps, and search and status narrow them", 
     assert.equal(new Set(names).size, 30);
     assert.equal(first.counts.notStarted, 30);
 
+    const running = await mine.projects.list({ running: true });
+    assert.ok(running.entries.length && running.entries.every(({ status }) => status !== "complete"));
     const ready = await mine.projects.list({ status: "complete" });
     assert.deepEqual(
         ready.entries.map(({ status }) => status),
@@ -126,20 +130,14 @@ test("pages follow each other without gaps, and search and status narrow them", 
     );
 });
 
-test("production shows no samples", { skip }, async () => {
-    const before = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
-    try {
-        const theirs = caller(outsider, otherId);
-        assert.deepEqual((await theirs.projects.list({})).entries, []);
-        assert.deepEqual(await theirs.projects.recent(), []);
-        await assert.rejects(theirs.projects.get({ id: "atlas" }), { code: "NOT_FOUND" });
-        assert.deepEqual(await theirs.documents.recent(), []);
-        const overview = await theirs.overview.get();
-        assert.equal(overview.health, null);
-        assert.deepEqual(overview.issues, []);
-    } finally {
-        if (before === undefined) delete process.env.NODE_ENV;
-        else process.env.NODE_ENV = before;
-    }
+test("a workspace that isn't a demo shows no samples", { skip }, async () => {
+    await setDemo(db, otherId, false);
+    const theirs = caller(outsider, otherId);
+    assert.deepEqual((await theirs.projects.list({})).entries, []);
+    assert.deepEqual(await theirs.projects.recent(), []);
+    await assert.rejects(theirs.projects.get({ id: "atlas" }), { code: "NOT_FOUND" });
+    assert.deepEqual(await theirs.documents.recent(), []);
+    const overview = await theirs.overview.get();
+    assert.equal(overview.health, null);
+    assert.deepEqual(overview.issues, []);
 });

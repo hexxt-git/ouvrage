@@ -53,6 +53,16 @@
     --color-waiting-soft: #faefd4;
     --color-negative: #8f1848;
     --color-negative-soft: #f7e3eb;
+    --color-issue-ambiguity: #b0691f;
+    --color-issue-missing: #b83a78;
+    --color-issue-repetition: #5a63c4;
+    --color-issue-contradiction: #c4373a;
+    --color-removed: #fbeaea;
+    --color-removed-strong: #f4b9ba;
+    --color-removed-mark: #a5282c;
+    --color-added: #e5f4ec;
+    --color-added-strong: #a3dabd;
+    --color-added-mark: #1f6b48;
     --color-ring: #42474c;
     --color-chart-1: #c3a38c;
     --color-chart-2: #c690a5;
@@ -70,6 +80,18 @@
     @keyframes skeleton {
         50% {
             opacity: 0.45;
+        }
+    }
+
+    --animate-musing: musing 1.6s ease-in-out infinite;
+    @keyframes musing {
+        0%,
+        60%,
+        100% {
+            opacity: 0.2;
+        }
+        25% {
+            opacity: 1;
         }
     }
 
@@ -137,6 +159,16 @@
     --color-waiting-soft: #382c16;
     --color-negative: #f09bbd;
     --color-negative-soft: #3d2030;
+    --color-issue-ambiguity: #d8a163;
+    --color-issue-missing: #e487ae;
+    --color-issue-repetition: #a3a9ee;
+    --color-issue-contradiction: #f07678;
+    --color-removed: #37262a;
+    --color-removed-strong: #7a323a;
+    --color-removed-mark: #f3a3a6;
+    --color-added: #1f332c;
+    --color-added-strong: #2a6a4d;
+    --color-added-mark: #93dcb6;
     --color-ring: #c9d0da;
     --color-tile-edge: #42474c;
     --color-tile-ink: #f1f2f4;

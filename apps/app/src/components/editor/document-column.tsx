@@ -1,0 +1,93 @@
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
+import { EditorContent, type Editor } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
+import { SelectionMenu } from "@/components/common/rich-text/selection-menu";
+import { SlashMenu } from "@/components/common/rich-text/slash-menu";
+import { TagMenu } from "@/components/common/rich-text/tag-menu";
+import { BlockHandle } from "./block-handle";
+import { bringTo } from "./bring-to";
+import { Changes } from "./changes";
+import { FoldToggles } from "./fold-toggles";
+import { unfoldAt } from "./folds";
+import { ImageMenu } from "./image-menu";
+import { addImages } from "./image-uploads";
+import { issueHost, useReview } from "./review";
+import { TableHandles } from "./table-handles";
+import type { Desk } from "./use-desk";
+
+/** Scrolls to the open issue, or to the current change, each time one is asked for. */
+function useReveal(editor: Editor, scroller: RefObject<HTMLElement | null>) {
+    const { active, current, reveal, open, preview, changes } = useReview(editor);
+    const show = useEffectEvent(() => {
+        const issue = open.find(({ id }) => id === active);
+        const change = active ? preview : changes.find(({ id }) => id === current);
+        if (issue) unfoldAt(editor, issue.from);
+        // What is added stands after the last line of its section, so on the edge of it.
+        if (change) unfoldAt(editor, change.added && !change.swaps ? change.from - 1 : change.from);
+        const find = (selector: string) => editor.view.dom.querySelector(selector);
+        const target = active
+            ? (find(`[data-issue="${CSS.escape(active)}"]`) ??
+              find(
+                  `[data-change="${CSS.escape(issueHost(active))}"], [data-host="${CSS.escape(issueHost(active))}"]`,
+              ))
+            : current && find(`[data-change="${CSS.escape(current)}"], [data-host="${CSS.escape(current)}"]`);
+        bringTo(scroller.current, target || null);
+    });
+    useEffect(() => {
+        if (reveal) show();
+    }, [reveal]);
+}
+
+/** The text itself, with its handles and menus. */
+export function DocumentColumn({
+    desk: { editor, editable, settleEdits },
+    scroller,
+    onAsk,
+    onDraw,
+}: {
+    desk: Desk;
+    scroller: RefObject<HTMLElement | null>;
+    /** Asks the assistant about what is selected. */
+    onAsk: () => void;
+    /** Asks the assistant for an image. */
+    onDraw: () => void;
+}) {
+    const column = useRef<HTMLDivElement>(null);
+    const picker = useRef<HTMLInputElement>(null);
+    const { t } = useTranslation();
+    useReveal(editor, scroller);
+    return (
+        <div ref={column} className="relative mx-auto w-full max-w-184 min-w-0 ps-18 pe-8 pt-10">
+            <EditorContent editor={editor} />
+            {editable && (
+                <>
+                    <BlockHandle editor={editor} column={column} onAsk={onAsk} />
+                    <TableHandles editor={editor} column={column} />
+                    <input
+                        ref={picker}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        aria-label={t("editor.blocks.image")}
+                        onChange={({ currentTarget }) => {
+                            addImages(editor, [...(currentTarget.files ?? [])]);
+                            currentTarget.value = "";
+                        }}
+                    />
+                    <SlashMenu
+                        editor={editor}
+                        onAsk={onAsk}
+                        onDraw={onDraw}
+                        onImage={() => picker.current?.click()}
+                    />
+                    <TagMenu editor={editor} />
+                    <SelectionMenu editor={editor} scroller={scroller} onAsk={onAsk} />
+                    <ImageMenu editor={editor} scroller={scroller} onAsk={onAsk} />
+                </>
+            )}
+            <FoldToggles editor={editor} />
+            <Changes editor={editor} onSettle={settleEdits} />
+        </div>
+    );
+}

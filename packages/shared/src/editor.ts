@@ -1,0 +1,152 @@
+import { z } from "zod";
+import { LOCALES } from "./config.js";
+import { DOCUMENT_STATUSES, type ProjectDocument } from "./documents.js";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES, type ImageExtension } from "./markdown.js";
+import { ISSUE_CATEGORIES, type IssueCategory } from "./overview.js";
+import type { Person, Project } from "./projects.js";
+
+/** `contradiction` sets a passage against another one, often in another document of the project. */
+export type ReviewCategory = IssueCategory | "contradiction";
+export const REVIEW_CATEGORIES = [...ISSUE_CATEGORIES, "contradiction"] as const;
+
+/** Something the AI review found in the text. It is open while its passage is in the text and nobody dismissed it. */
+export type ReviewIssue = {
+    id: string;
+    category: ReviewCategory;
+    /** The passage it is about, word for word; null when something is absent from `section`. */
+    quote: string | null;
+    /** The text of the heading it comes under. */
+    section: string;
+    summary: string;
+    explanation: string;
+    /** What to put in the quote's place, or to add at the end of the section when there is no quote. */
+    suggestion: string | null;
+    /** The other side of a contradiction. */
+    against: {
+        document: Pick<ProjectDocument, "id" | "title" | "kind">;
+        section: string;
+        quote: string;
+    } | null;
+    dismissed: boolean;
+};
+
+export const EDIT_STATES = ["pending", "accepted", "rejected"] as const;
+export type EditState = (typeof EDIT_STATES)[number];
+
+/** A change the AI proposes: it waits as a diff until someone accepts or rejects it. People's edits apply directly. */
+export type ProposedEdit = {
+    id: string;
+    /** The text of the heading it comes under: the same words may stand in two sections. */
+    section: string;
+    /** Word for word, within one paragraph, list item or cell; empty to add `after` at the end of the section. */
+    before: string;
+    /** Plain text in place of `before`; Markdown when it is added. */
+    after: string;
+    /** The address of an image of the text that `after`, another image, takes the place of. */
+    image?: string;
+    /** The issue it settles, if any. */
+    issueId: string | null;
+    state: EditState;
+};
+
+export type AssistantMessage = {
+    id: string;
+    from: "person" | "assistant";
+    text: string;
+    /** The passage a person asked about. */
+    quote: string | null;
+    edits: ProposedEdit[];
+};
+
+/**
+ * What `documents.ask` streams: the answer as it is written, then the whole message with its edits, and the
+ * requests worth making next when there are new ones.
+ */
+export type AssistantEvent =
+    | { type: "text"; text: string }
+    /** An image is being drawn, which takes a while. */
+    | { type: "drawing" }
+    | { type: "done"; message: AssistantMessage; suggestions?: string[] };
+
+/**
+ * Kept once a document has rested for a few hours after an edit, and at least once a day while it is being
+ * edited. `people` are those who wrote in it since the version before.
+ */
+export type DocumentVersion = {
+    id: string;
+    savedAt: Date;
+    people: Person[];
+    markdown: string;
+};
+
+export type DocumentDetails = ProjectDocument & {
+    project: Pick<Project, "id" | "name">;
+    people: Person[];
+    /** Who else has it open right now. */
+    here: Person[];
+    markdown: string;
+    /** Goes up with every change of the text; a save says which one it was written from. */
+    revision: number;
+    updatedAt: Date;
+    issues: ReviewIssue[];
+    /** Where the review is with the text as it stands: `waiting` for its turn, or `done`. Null when it won't read it. */
+    review?: "waiting" | "reading" | "done" | null;
+    messages: AssistantMessage[];
+    /** Requests worth making of the assistant, for this document as it stands. */
+    suggestions: string[];
+    /** The newest first. */
+    versions: DocumentVersion[];
+};
+
+/**
+ * The document after a save. When `saved` is false it had changed since the revision the text was written from:
+ * nothing was saved, and the text as it stands is here to be merged.
+ */
+export type SavedDocument = Pick<DocumentDetails, "markdown" | "revision" | "updatedAt"> & { saved: boolean };
+
+/** How long a document rests before its text is kept as a version, and the longest a version waits. */
+export const VERSION_REST_MS = 3 * 3_600_000;
+export const VERSION_AT_MOST_MS = 24 * 3_600_000;
+
+export const DOCUMENT_MARKDOWN_MAX = 500_000;
+export const ASSISTANT_REQUEST_MAX = 2000;
+
+const id = z.string().min(1).max(100);
+export const saveDocumentSchema = z.object({
+    id,
+    markdown: z.string().max(DOCUMENT_MARKDOWN_MAX),
+    /** The one the text was written from. */
+    revision: z.number().int().min(0),
+});
+export const dismissIssueSchema = z.object({ id, issueId: id, dismissed: z.boolean() });
+export const settleEditsSchema = z.object({
+    id,
+    edits: z.array(id).min(1).max(200),
+    state: z.enum(EDIT_STATES),
+});
+export const documentStatusSchema = z.object({ id, status: z.enum(DOCUMENT_STATUSES) });
+export const restoreVersionSchema = z.object({ id, versionId: id });
+export const addImageSchema = z.object({
+    extension: z.enum(Object.keys(IMAGE_TYPES) as [ImageExtension, ...ImageExtension[]]),
+    size: z.number().int().positive().max(IMAGE_MAX_BYTES),
+});
+export const EXPORT_FORMATS = ["docx", "pdf", "md"] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+export const exportDocumentSchema = z.object({
+    id,
+    format: z.enum(EXPORT_FORMATS),
+    /** An older version; without one, the text as it stands. */
+    versionId: id.optional(),
+    /** For the words around the text: the cover, the contents, the signatures. */
+    locale: z.enum(LOCALES),
+});
+export const askAssistantSchema = z.object({
+    id,
+    text: z.string().trim().min(1).max(ASSISTANT_REQUEST_MAX),
+    /** The passage it is about, and the heading it comes under. */
+    quote: z.string().max(5000).nullable(),
+    section: z.string().max(500).nullable(),
+    /** The reader's: entries are looked up in it. The answer is in the language of the request. */
+    locale: z.enum(LOCALES),
+});
+export type AskAssistantInput = z.infer<typeof askAssistantSchema>;

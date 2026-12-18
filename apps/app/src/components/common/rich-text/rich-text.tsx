@@ -1,0 +1,133 @@
+import { useEffect, useEffectEvent, useRef, useState, type FocusEventHandler } from "react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { controlClass } from "@ouvrage/ui/input";
+import { cn } from "@ouvrage/ui/cn";
+import { RichTextRoot } from "@ouvrage/ui/rich-text";
+import { fieldContent } from "./content";
+import { SelectionMenu } from "./selection-menu";
+import { SlashMenu } from "./slash-menu";
+import { TagMenu } from "./tag-menu";
+
+const markdownIn = (editor: Editor) => (editor.isEmpty ? "" : editor.getMarkdown().trimEnd());
+
+type Naming = { "aria-label": string; labelledBy?: never } | { "aria-label"?: never; labelledBy: string };
+
+/**
+ * A field people write in as they do in a document: Markdown as they type it, / for lists, @ for people and # for
+ * projects and documents. Its value is Markdown.
+ */
+export function RichText({
+    value,
+    onValueChange,
+    placeholder,
+    single = false,
+    maxLength,
+    onEnter,
+    autoFocus = false,
+    onFocus,
+    bare = false,
+    tags = true,
+    className,
+    ...naming
+}: Naming & {
+    value: string;
+    onValueChange: (value: string) => void;
+    placeholder?: string;
+    /** One line, whose Enter submits the form around it. */
+    single?: boolean;
+    maxLength?: number;
+    /** What Enter does instead of starting a line; Shift and Enter still does. */
+    onEnter?: () => void;
+    autoFocus?: boolean;
+    onFocus?: FocusEventHandler;
+    /** Without a border of its own, inside something that has one. */
+    bare?: boolean;
+    /** Off where there is nothing to tag yet. */
+    tags?: boolean;
+    className?: string;
+}) {
+    const root = useRef<HTMLDivElement>(null);
+    const shown = useRef(value);
+    const enter = useRef<() => void>(undefined);
+    const named = { "aria-label": naming["aria-label"], "aria-labelledby": naming.labelledBy };
+    const [content] = useState(value);
+    const changed = useEffectEvent((editor: Editor) => {
+        const next = markdownIn(editor);
+        if (next === shown.current) return;
+        shown.current = next;
+        onValueChange(next);
+    });
+    const [extensions] = useState(() =>
+        fieldContent({
+            single,
+            max: maxLength,
+            onEnter: single || onEnter ? () => enter.current?.() : undefined,
+        }),
+    );
+    const editor = useEditor({
+        extensions,
+        content,
+        contentType: "markdown",
+        autofocus: autoFocus ? "end" : false,
+        editorProps: {
+            transformPastedText: (text) => (single ? text.trim().replace(/\s*\n\s*/g, " ") : text),
+            attributes: {
+                role: "textbox",
+                "aria-multiline": String(!single),
+                ...(named["aria-label"] && { "aria-label": named["aria-label"] }),
+                ...(named["aria-labelledby"] && { "aria-labelledby": named["aria-labelledby"] }),
+                ...(placeholder && { "aria-placeholder": placeholder }),
+            },
+        },
+    });
+
+    useEffect(() => {
+        enter.current = onEnter ?? (() => root.current?.closest("form")?.requestSubmit());
+    });
+    useEffect(() => {
+        const onUpdate = () => changed(editor);
+        editor.on("update", onUpdate);
+        return () => void editor.off("update", onUpdate);
+    }, [editor]);
+    useEffect(() => {
+        if (value === shown.current) return;
+        shown.current = value;
+        editor.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
+    }, [editor, value]);
+
+    return (
+        <RichTextRoot
+            ref={root}
+            value={value}
+            onValueChange={onValueChange}
+            {...named}
+            onFocus={onFocus}
+            // A press below the text goes to its end, as in a textarea.
+            onMouseDown={(event) => {
+                if (event.target !== root.current && event.target !== editor.view.dom.parentElement) return;
+                event.preventDefault();
+                editor.commands.focus("end");
+            }}
+            className={cn(
+                !bare && controlClass,
+                "rich-text relative cursor-text overflow-y-auto",
+                !bare &&
+                    "border-edge py-3.5 text-base leading-6.5 tracking-normal focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/15",
+                className,
+            )}
+        >
+            {placeholder && !value && (
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 px-[inherit] text-ink-soft/55"
+                >
+                    {placeholder}
+                </span>
+            )}
+            <EditorContent editor={editor} />
+            {!single && <SlashMenu editor={editor} />}
+            {tags && <TagMenu editor={editor} />}
+            <SelectionMenu editor={editor} blocks={false} />
+        </RichTextRoot>
+    );
+}

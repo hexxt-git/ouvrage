@@ -1,0 +1,354 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { figuresIn, unfounded } from "../dist/figures.js";
+import { agentModel, DEFAULT_AGENT_MODEL } from "../dist/index.js";
+import { Citations } from "../dist/tags.js";
+import { background, interview, playing, shelf } from "./helpers.mjs";
+
+const KNOWN = "[#Cautions](knowledge:ouvrage/procurement%2Fguarantees)";
+
+test("only known addresses stay tags, whatever the encoding and the label", () => {
+    const citations = new Citations();
+    citations.add("knowledge:ouvrage/procurement%2Fguarantees", "Cautions");
+    citations.add("person:lina%40example.com", "Lina Exemple");
+    citations.allow("Voir [le plan](https://example.com/plan).");
+    assert.equal(
+        citations.settle(
+            "Voir [la règle](knowledge:ouvrage/procurement/guarantees) et [@Lina](person:lina@example.com).",
+        ),
+        `Voir ${KNOWN} et [@Lina Exemple](person:lina%40example.com).`,
+    );
+    assert.equal(
+        citations.settle(
+            "[#Loi](knowledge:ouvrage/laws%2Fother), [@X](person:x%40example.com), [le plan](https://example.com/plan), [ici](https://evil.example)",
+        ),
+        "Loi, X, [le plan](https://example.com/plan), ici",
+    );
+    assert.equal(
+        citations.settle("Selon knowledge:ouvrage/procurement%2Fguarantees, oui."),
+        `Selon ${KNOWN}, oui.`,
+    );
+});
+
+test("streamed text holds a tag back until it is whole", () => {
+    const citations = new Citations();
+    citations.add("knowledge:ouvrage/procurement%2Fguarantees", "Cautions");
+    const text =
+        "Lire [la règle des cautions](knowledge:ouvrage/procurement/guarantees) [puis] [#un faux](2. La section) fin [";
+    for (const size of [1, 3, 10, 200]) {
+        const pieces = [];
+        const stream = citations.stream((piece) => pieces.push(piece));
+        for (let at = 0; at < text.length; at += size) stream.push(text.slice(at, at + size));
+        stream.end();
+        assert.equal(pieces.join(""), `Lire ${KNOWN} [puis] un faux fin [`);
+        assert.ok(pieces.every((piece) => !piece.includes("](") || piece.includes(KNOWN)));
+    }
+});
+
+test("figures nobody gave are found; sums, labels and cited rules are not", () => {
+    assert.deepEqual(
+        figuresIn("EX-12. Annexe 4 : 1 500 à 1,800 camions, trente jours, 0,5 %, un camion neuf"),
+        [1500, 1800, 0.5, 30],
+    );
+    const found = (text) =>
+        unfounded(text, new Set([40, 20]), new Set([5])).flatMap(({ figures }) => figures);
+    assert.deepEqual(found("40 et 20 font 60."), []);
+    assert.deepEqual(found("Sous 48 heures."), [48]);
+    assert.deepEqual(found("Une caution de 5 %."), [5]);
+    assert.deepEqual(found(`Une caution de 5 % ${KNOWN}.`), []);
+});
+
+const writing = (more) => ({
+    ...interview(),
+    title: "Camions",
+    kind: "cdc",
+    previous: null,
+    images: shelf(),
+    ...more,
+});
+
+test("sections are cut from the text as it comes, with their open questions and tags", async () => {
+    const { agent, heard } = playing(
+        `Voici le document.\n## 1. Objet {#purpose}\nFournir 60 camions.\n\n**À préciser :** le lieu.\n\n## Garanties\nSelon [x](knowledge:ouvrage/procurement/guarantees) et [y](knowledge:ouvrage/a%2Fb).\n### Détail\nFin.`,
+    );
+    const seen = [];
+    const sections = await agent.write(writing(), { onSection: ({ id }) => seen.push(id) });
+    assert.deepEqual(sections, [
+        { id: "purpose", heading: "Objet", markdown: "Fournir 60 camions.\n\n> **À préciser :** le lieu." },
+        { id: "garanties", heading: "Garanties", markdown: `Selon ${KNOWN} et y.\n### Détail\nFin.` },
+    ]);
+    assert.deepEqual(seen, ["purpose", "garanties"]);
+    assert.match(heard.prompts[0], /cahier des charges titled "Camions", in French/);
+    assert.match(heard.runs[0].systemPrompt, /Never invent a fact/);
+});
+
+test("a section that stays is the one of before, word for word", async () => {
+    const previous = [
+        { id: "purpose", heading: "Objet", markdown: "Le  texte\texact,  avec ses espaces." },
+        { id: "dates", heading: "Délais", markdown: "Ancien." },
+    ];
+    const { agent, heard } = playing("## Objet {#purpose}\n[same]\n\n## Délais {#dates}\nNouveau.");
+    const sections = await agent.write(writing({ previous }));
+    assert.equal(sections[0], previous[0]);
+    assert.equal(sections[1].markdown, "Nouveau.");
+    assert.match(heard.prompts[0], /## Objet \{#purpose\}/);
+});
+
+test("an invented figure is sent back once, and only its section is written again", async () => {
+    const { agent, heard } = playing(
+        "## Objet {#purpose}\n60 camions.\n\n## Pénalités {#late}\nPlafond de 12 %.",
+        "## Pénalités {#late}\n> **À préciser :** le plafond, pas 13 %.",
+    );
+    const sections = await agent.write(writing());
+    assert.match(heard.prompts[1], /- 12 in "Pénalités" \{#late\}/);
+    assert.deepEqual(
+        sections.map(({ id }) => id),
+        ["purpose", "late"],
+    );
+    assert.match(sections[1].markdown, /À préciser/);
+});
+
+const request = (caption, description) =>
+    `\`\`\`image\nkind: scene\nshape: wide\ncaption: ${caption}\n\n${description}\n\`\`\``;
+
+test("a draft is shown at once, then again with its images", async () => {
+    const kept = {};
+    const { agent, heard } = playing(
+        `## Objet {#purpose}\nAvant.\n\n${request("Le dépôt", "A depot with 45 trucks")}\n\nAprès.\n\n## Suite {#next}\n${request("Rien", "impossible")}\n\nFin.\n\n![Inventée](/api/images/org/none.png)`,
+    );
+    const seen = [];
+    const sections = await agent.write(writing({ images: shelf(kept) }), {
+        onSection: ({ id, markdown }) => seen.push([id, markdown]),
+    });
+    const [address] = Object.keys(kept);
+    assert.match(seen[0][1], /^Avant\.\n\n!\[Le dépôt\]\(pending:\d+\)\n\nAprès\.$/);
+    assert.equal(
+        sections[0].markdown,
+        `Avant.\n\n![Le dépôt (illustration générée par IA, non contractuelle)](${address})\n\nAprès.`,
+    );
+    assert.equal(
+        sections[1].markdown,
+        "Fin.",
+        "what can't be drawn is left out, and so is a made up address",
+    );
+    assert.deepEqual(seen.at(-1)[1].includes("pending:"), false);
+    assert.equal(heard.drawn[0].extension, "jpg");
+    assert.equal(heard.prompts.length, 1, "what an image shows isn't a figure of the document");
+});
+
+test("an image the draft already has stays when its section is written again", async () => {
+    const line = "![Le dépôt](/api/images/org/0.jpg)";
+    const previous = [{ id: "purpose", heading: "Objet", markdown: `Ancien.\n\n${line}` }];
+    const { agent, heard } = playing(`## Objet {#purpose}\nNouveau.\n\n${line}`);
+    const [section] = await agent.write(writing({ previous }));
+    assert.equal(section.markdown, `Nouveau.\n\n${line}`);
+    assert.equal(heard.drawn.length, 0);
+});
+
+const MARKDOWN = `# Achat
+
+## 1. Objet
+
+Le fournisseur livre **60 camions** à Blida, sous 4\u00a0mois.
+
+## 2. Calendrier
+
+- Livraison en 6 mois
+
+| Lot | Nombre |
+| --- | --- |
+| Bennes | 14 |`;
+const OTHER = { id: "doc-2", title: "Budget", kind: "brd", markdown: "## 3. Dates\n\nLivraison en 8 mois." };
+const reviewing = (more = {}) => ({
+    ...background(),
+    document: { title: "Achat", kind: "cdc", markdown: MARKDOWN },
+    others: [OTHER],
+    dismissed: [],
+    ...more,
+});
+const finding = (more = {}) => ({
+    category: "contradiction",
+    section: "1. Objet",
+    quote: "sous 4 mois",
+    summary: "4 mois ici, 6 au calendrier",
+    explanation: "Le calendrier dit 6 mois.",
+    suggestion: "sous 6 mois",
+    against: null,
+    ...more,
+});
+const report = (...findings) => ({ tool: "report", given: { findings } });
+
+test("findings quote the document as it is written, and say where", async () => {
+    const { agent } = playing(
+        report(
+            finding(),
+            finding({
+                section: "Objet",
+                quote: "- Livraison en 6 mois",
+                suggestion: null,
+                against: { document: "doc-2", section: "Dates", quote: "Livraison en 8 mois" },
+            }),
+            finding({
+                category: "missing",
+                section: "2. Calendrier",
+                quote: null,
+                summary: "Pas de garantie",
+                suggestion: `- Garantie [x](knowledge:ouvrage/no%2Fno)`,
+            }),
+        ),
+    );
+    const [first, second, third] = await agent.review(reviewing());
+    assert.equal(first.quote, "sous 4\u00a0mois");
+    assert.equal(second.section, "2. Calendrier");
+    assert.deepEqual(second.against, {
+        document: { id: "doc-2", title: "Budget", kind: "brd" },
+        section: "3. Dates",
+        quote: "Livraison en 8 mois",
+    });
+    assert.equal(third.suggestion, "- Garantie x");
+});
+
+test("a finding that can't be placed is sent back while the others are kept", async () => {
+    const { agent, heard } = playing(
+        report(finding(), finding({ quote: "sous 9 mois", summary: "Inventé" })),
+        report(
+            finding({
+                category: "ambiguity",
+                quote: "à Blida",
+                summary: "Quel dépôt",
+                suggestion: "[à préciser]",
+            }),
+        ),
+        report(
+            finding({
+                quote: "60 camions",
+                suggestion: null,
+                against: { document: "doc-9", section: "x", quote: "y" },
+            }),
+        ),
+    );
+    const found = await agent.review(reviewing());
+    assert.equal(found.length, 1);
+    assert.match(heard.answers[0], /Inventé": "sous 9 mois" isn't in the document word for word/);
+    assert.match(heard.answers[1], /no blank to fill in/);
+});
+
+test("what people dismissed doesn't come back, nor the same passage twice", async () => {
+    const dismissed = [
+        {
+            category: "contradiction",
+            section: "1. Objet",
+            quote: "Le fournisseur livre 60 camions à Blida, sous 4\u00a0mois.",
+            summary: "x",
+        },
+    ];
+    const { agent, heard } = playing(report(finding()));
+    assert.deepEqual(await agent.review(reviewing({ dismissed })), []);
+    assert.match(heard.prompts[0], /Dismissed by people/);
+    assert.equal((await playing(report(finding(), finding())).agent.review(reviewing())).length, 1);
+});
+
+const assisting = (more = {}) => ({
+    ...background(),
+    title: "Achat",
+    kind: "cdc",
+    markdown: MARKDOWN,
+    history: [],
+    request: "Passe à 5 mois",
+    quote: null,
+    section: null,
+    locked: false,
+    images: shelf(),
+    ...more,
+});
+
+test("the assistant's reply, edits and next requests are told apart", async () => {
+    const shown = [];
+    const { agent, heard } = playing(
+        { tool: "propose_edit", given: { section: "Objet", before: "sous 4 mois", after: "sous 5 mois" } },
+        `C'est fait, voir [x](knowledge:ouvrage/procurement/guarantees) et [y](person:z).\n<next>Ajoute une pénalité|- Vérifie le calendrier|Trois|Quatre`,
+    );
+    const { text, edits, suggestions } = await agent.assist(assisting(), {
+        onText: (piece) => shown.push(piece),
+    });
+    assert.equal(text, `C'est fait, voir ${KNOWN} et y.`);
+    assert.equal(shown.join("").trim(), text);
+    assert.deepEqual(edits, [{ section: "1. Objet", before: "sous 4\u00a0mois", after: "sous 5 mois" }]);
+    assert.deepEqual(suggestions, ["Ajoute une pénalité", "Vérifie le calendrier", "Trois"]);
+    assert.match(heard.prompts[0], /Lina Exemple: person:lina%40example\.com/);
+});
+
+test("the assistant draws an image, and another in the place of one", async () => {
+    const kept = { "/api/images/org/old.png": { bytes: new Uint8Array([9]), mime: "image/png" } };
+    const markdown = `${MARKDOWN}\n\n![Le circuit](/api/images/org/old.png "width 320")`;
+    const image = (more) => ({
+        tool: "propose_image",
+        given: {
+            section: "Calendrier",
+            kind: "drawing",
+            shape: "wide",
+            caption: "Le circuit",
+            description: "Two boxes",
+            ...more,
+        },
+    });
+    let waits = 0;
+    const costs = [];
+    const { agent, heard } = playing(
+        image(),
+        image({ replaces: "/api/images/org/old.png" }),
+        image({ replaces: "/api/images/org/other.png" }),
+        image({ description: "impossible" }),
+        "Voilà.",
+    );
+    const { edits } = await agent.assist(assisting({ markdown, images: shelf(kept) }), {
+        onDraw: () => waits++,
+        onUsage: ({ costUsd }) => costs.push(costUsd),
+    });
+    const [, first, second] = Object.keys(kept);
+    const made = (address) => `![Le circuit (illustration générée par IA, non contractuelle)](${address})`;
+    assert.deepEqual(edits, [
+        { section: "2. Calendrier", before: "", after: made(first) },
+        { section: "2. Calendrier", before: "", after: made(second), image: "/api/images/org/old.png" },
+    ]);
+    assert.deepEqual([...heard.drawn[1].from.bytes], [9]);
+    assert.match(heard.refusals[0], /No image of the document has this address/);
+    assert.match(heard.refusals[1], /no image came back/, "the model hears of it and can say so");
+    assert.equal(waits, 3);
+    assert.deepEqual(costs, [0.01, 0.01, 0.01]);
+});
+
+test("an approved document has no tool to change it", async () => {
+    const { agent, heard } = playing("Non.");
+    await agent.assist(assisting({ locked: true }));
+    assert.ok(!heard.runs[0].tools.some(({ name }) => name.startsWith("propose_")));
+    assert.match(heard.prompts[0], /answer only/);
+});
+
+test("look-ups are limited, and what they give can be cited", async () => {
+    const search = { tool: "search", given: { query: "caution" } };
+    const read = { tool: "read", given: { address: "knowledge:ouvrage/procurement%2Fguarantees" } };
+    const { agent, heard } = playing(
+        search,
+        read,
+        { tool: "read", given: { address: "knowledge:company/x" } },
+        search,
+        search,
+        "Fin.",
+    );
+    await agent.assist(assisting());
+    assert.deepEqual(heard.answers.slice(0, 1), ["Only passages you already have."]);
+    assert.match(heard.answers[1], /Le texte entier/);
+    assert.match(heard.answers[2], /nothing at this address/);
+    assert.match(heard.answers[4], /No look-ups are left/);
+});
+
+test("the default model has a price ceiling; another one has none, or nobody would serve it", () => {
+    assert.equal(agentModel().id, DEFAULT_AGENT_MODEL);
+    assert.ok(agentModel().compat.openRouterRouting.max_price);
+    assert.ok(
+        agentModel(undefined, { waiting: true }).compat.openRouterRouting.max_price.completion >
+            agentModel().compat.openRouterRouting.max_price.completion,
+    );
+    assert.deepEqual(agentModel("other/model").compat.openRouterRouting, { sort: "throughput" });
+});

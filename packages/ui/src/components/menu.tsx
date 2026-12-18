@@ -1,6 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
+    createMenuController,
     Menu,
+    MenuCheckboxItem as BaseMenuCheckboxItem,
     MenuContent as BaseMenuContent,
     MenuGroup,
     MenuGroupLabel as BaseMenuGroupLabel,
@@ -19,10 +21,10 @@ import { Icon } from "./icon";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export { Menu, MenuGroup, MenuRadioGroup, MenuSub, MenuTrigger };
+export { createMenuController, Menu, MenuGroup, MenuRadioGroup, MenuSub, MenuTrigger };
 
 const contentClass = cn(
-    "min-w-56 rounded-card border border-edge bg-surface p-1.5 font-display text-ink outline-none",
+    "max-h-(--available-height) min-w-56 overflow-y-auto rounded-card border border-edge bg-surface p-1.5 font-display text-ink outline-none",
     "origin-(--transform-origin) transition-[opacity,scale] duration-150",
     "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
     "motion-reduce:transition-none",
@@ -44,6 +46,7 @@ const itemClass = cn(
     "flex min-h-10 cursor-default items-center gap-3 rounded-button px-2.5 text-[15px] font-medium text-ink-soft outline-none",
     "data-highlighted:bg-hover data-highlighted:text-ink data-disabled:opacity-50 data-pending:cursor-progress",
     "data-destructive:text-danger data-destructive:data-highlighted:text-danger",
+    "*:data-[slot=menu-shortcut]:ms-auto *:data-[slot=menu-shortcut]:ps-6 *:data-[slot=menu-shortcut]:text-[13px] *:data-[slot=menu-shortcut]:text-muted",
 );
 
 export function MenuItem({ className, ...props }: WithClass<ComponentProps<typeof BaseMenuItem>>) {
@@ -75,6 +78,30 @@ export function MenuRadioItem({
                 <Icon name="check" />
             </MenuItemIndicator>
         </BaseMenuRadioItem>
+    );
+}
+
+/** Stays open as it is ticked, so that several can be. */
+export function MenuCheckboxItem({
+    className,
+    children,
+    ...props
+}: Omit<WithClass<ComponentProps<typeof BaseMenuCheckboxItem>>, "children"> & { children: ReactNode }) {
+    return (
+        <BaseMenuCheckboxItem
+            className={cn(itemClass, "group/check data-checked:text-ink", className)}
+            {...props}
+        >
+            {children}
+            <span
+                aria-hidden="true"
+                className="ms-auto flex size-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-graphite/45 text-surface group-data-checked/check:border-ink group-data-checked/check:bg-ink"
+            >
+                <MenuItemIndicator className="flex">
+                    <Icon name="check" className="size-3.5" />
+                </MenuItemIndicator>
+            </span>
+        </BaseMenuCheckboxItem>
     );
 }
 

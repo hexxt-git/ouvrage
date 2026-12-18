@@ -1,18 +1,23 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { TASK_LISTS, type EditedDocument, type ProjectTask, type TaskList } from "@ouvrage/shared";
-import { Button as BaseButton } from "@ui-sdk/react/button";
-import { Button } from "@ouvrage/ui/button";
-import { cn } from "@ouvrage/ui/cn";
+import {
+    TASK_LISTS,
+    type EditedDocument,
+    type ProjectDetails,
+    type ProjectTask,
+    type TaskList,
+} from "@ouvrage/shared";
+import { buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
-import { AvatarStack, Badge } from "@ouvrage/ui/table";
+import { AvatarStack } from "@ouvrage/ui/table";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ouvrage/ui/tabs";
-import { toast } from "@ouvrage/ui/toast";
 import { SteelBlocks } from "@/components/brand/steel-blocks";
 import { Card, CardEmpty, CardList, CardRowSkeletons } from "@/components/common/card";
 import { Loading } from "@/components/common/loading";
+import { ProjectKnowledge, ProjectKnowledgeSkeleton } from "@/components/knowledge/project-knowledge";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
@@ -23,7 +28,7 @@ import type { ProjectView } from "./project-view";
 
 const columnsClass = "grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[1.6fr_1fr] xl:grid-rows-[minmax(0,1fr)]";
 
-/** One project: what waits on whom, beside its documents. Documents open nowhere yet. */
+/** One project: what waits on whom, beside its documents. */
 export function ProjectPage({
     id,
     view,
@@ -33,7 +38,7 @@ export function ProjectPage({
     view: ProjectView;
     onViewChange: (view: ProjectView) => void;
 }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const trpc = useTRPC();
     const { data: project, isError } = useQuery(trpc.projects.get.queryOptions({ id }));
     const crumbs = (name: ReactNode, actions?: ReactNode) => (
@@ -50,7 +55,8 @@ export function ProjectPage({
             </>
         );
     }
-    const started = project.documents.length > 0;
+    const { interview } = project;
+    const started = project.documents.length > 0 || project.tasks.length > 0;
     return (
         <>
             {crumbs(
@@ -62,22 +68,23 @@ export function ProjectPage({
                 </span>,
                 <span className="flex shrink-0 items-center gap-3">
                     <AvatarStack people={project.people} />
-                    {started && <NewDocumentButton />}
+                    {started && <NewDocumentLink project={project} />}
                 </span>,
             )}
             {started ? (
                 <div className={columnsClass}>
                     <div className="flex min-h-0 min-w-0 flex-col gap-4">
                         <TasksCard
+                            project={project.id}
                             tasks={project.tasks}
                             list={view.tasks ?? "mine"}
                             onListChange={(list) =>
                                 onViewChange({ tasks: list === "mine" ? undefined : list })
                             }
                         />
-                        <KnowledgeBaseCard />
+                        <ProjectKnowledge projectId={project.id} />
                     </div>
-                    <DocumentsCard documents={project.documents} />
+                    <DocumentsCard project={project.id} documents={project.documents} />
                 </div>
             ) : (
                 <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -85,41 +92,60 @@ export function ProjectPage({
                         <SteelBlocks />
                         <div className="relative flex flex-col gap-1">
                             <h2 className="text-[1.75rem] leading-9 font-extrabold tracking-[-0.02em] text-ink">
-                                {t("projects.noDocuments")}
+                                {interview
+                                    ? (interview.title ?? t("projects.newDocument"))
+                                    : t("projects.noDocuments")}
                             </h2>
-                            <p className="text-subtitle font-medium">{t("projects.noDocumentsHint")}</p>
+                            <p className="text-subtitle font-medium">
+                                {interview
+                                    ? t("projects.openInterview", {
+                                          count: interview.answers,
+                                          time: timeAgo(interview.updatedAt, i18n.resolvedLanguage),
+                                      })
+                                    : t("projects.noDocumentsHint")}
+                            </p>
                         </div>
-                        <NewDocumentButton strong />
+                        <NewDocumentLink project={project} strong />
                     </section>
-                    <KnowledgeBaseCard grow />
+                    <ProjectKnowledge projectId={project.id} />
                 </div>
             )}
         </>
     );
 }
 
-function NewDocumentButton({ strong = false }: { strong?: boolean }) {
+/** Opens the questions of a new document, or the ones already started. */
+function NewDocumentLink({
+    project: { id, interview },
+    strong = false,
+}: {
+    project: ProjectDetails;
+    strong?: boolean;
+}) {
     const { t } = useTranslation();
-    const label = t("projects.newDocument");
     return (
-        <Button
-            size={strong ? "lg" : "md"}
-            className={
-                strong ? "relative border-ink bg-ink text-surface shadow-none hover:bg-ink/85" : undefined
-            }
-            onClick={() => toast.error(t("nav.unavailable", { name: label }))}
+        <Link
+            to="/projects/$id/new"
+            params={{ id }}
+            className={buttonClass(
+                "primary",
+                strong ? "lg" : "md",
+                strong ? "relative border-ink bg-ink text-surface shadow-none hover:bg-ink/85" : undefined,
+            )}
         >
-            <Icon name="add" />
-            {label}
-        </Button>
+            {!interview && <Icon name="add" />}
+            {t(interview ? "projects.continueDocument" : "projects.newDocument")}
+        </Link>
     );
 }
 
 function TasksCard({
+    project,
     tasks,
     list,
     onListChange,
 }: {
+    project: string;
     tasks: ProjectTask[];
     list: TaskList;
     onListChange: (list: TaskList) => void;
@@ -143,7 +169,7 @@ function TasksCard({
                 </TabsList>
                 {TASK_LISTS.map((name) => (
                     <TabsPanel key={name} value={name} className="flex min-h-0 flex-1 flex-col">
-                        <ProjectTasks list={name} tasks={of(name)} />
+                        <ProjectTasks project={project} list={name} tasks={of(name)} />
                     </TabsPanel>
                 ))}
             </Tabs>
@@ -151,52 +177,49 @@ function TasksCard({
     );
 }
 
-/** `grow` fills what is left of the page. */
-function KnowledgeBaseCard({ grow = false }: { grow?: boolean }) {
-    const { t } = useTranslation();
-    return (
-        <Card
-            title={t("nav.knowledgeBase")}
-            action={<Badge>{t("projects.comingSoon")}</Badge>}
-            className={grow ? "flex-1" : "shrink-0"}
-        >
-            <CardEmpty className={cn("py-10", grow && "flex flex-1 items-center justify-center text-center")}>
-                {t("projects.knowledgeBaseHint")}
-            </CardEmpty>
-        </Card>
-    );
-}
-
-function DocumentsCard({ documents }: { documents: EditedDocument[] }) {
+function DocumentsCard({ project, documents }: { project: string; documents: EditedDocument[] }) {
     const { t } = useTranslation();
     const approved = documents.filter(({ status }) => status === "approved").length;
     return (
         <Card
             title={t("projects.documentsTitle")}
             action={
-                <span className="shrink-0 font-display text-sm font-semibold text-muted tabular-nums">
-                    {t("projects.approved", { approved, count: documents.length })}
-                </span>
+                documents.length > 0 && (
+                    <span className="shrink-0 font-display text-sm font-semibold text-muted tabular-nums">
+                        {t("projects.approved", { approved, count: documents.length })}
+                    </span>
+                )
             }
         >
-            <CardList>
-                {documents.map((document) => (
-                    <li key={document.id}>
-                        <DocumentRow document={document} />
-                    </li>
-                ))}
-            </CardList>
+            {documents.length ? (
+                <CardList>
+                    {documents.map((document) => (
+                        <li key={document.id}>
+                            <DocumentRow project={project} document={document} />
+                        </li>
+                    ))}
+                </CardList>
+            ) : (
+                <CardEmpty>{t("projects.noDocuments")}</CardEmpty>
+            )}
         </Card>
     );
 }
 
-function DocumentRow({ document: { title, kind, status, updatedAt } }: { document: EditedDocument }) {
+function DocumentRow({
+    project,
+    document: { id, title, kind, status, updatedAt },
+}: {
+    project: string;
+    document: EditedDocument;
+}) {
     const { t, i18n } = useTranslation();
     return (
-        <BaseButton
+        <Link
+            to="/projects/$id/documents/$documentId"
+            params={{ id: project, documentId: id }}
             title={`${title}\n${t(`documentKinds.${kind}`)}`}
-            onClick={() => toast.error(t("nav.unavailable", { name: title }))}
-            className="flex w-full cursor-pointer items-center gap-3.5 px-5.5 py-3 text-start transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex w-full items-center gap-3.5 px-5.5 py-3 text-start transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
             <DocumentIcon kind={kind} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -210,7 +233,7 @@ function DocumentRow({ document: { title, kind, status, updatedAt } }: { documen
                 </time>
             </span>
             <DocumentBadge status={status} />
-        </BaseButton>
+        </Link>
     );
 }
 
@@ -226,7 +249,7 @@ function ProjectPageSkeleton() {
                         <Skeleton className="mx-5.5 my-4.5 h-32 shrink-0 rounded-card" />
                         <CardRowSkeletons count={2} />
                     </div>
-                    <KnowledgeBaseCard />
+                    <ProjectKnowledgeSkeleton />
                 </div>
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-panel border border-line">
                     <div className="flex h-13.5 shrink-0 items-center justify-between px-5.5">

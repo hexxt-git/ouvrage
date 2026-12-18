@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { Project, ProjectStatus } from "@ouvrage/shared";
+import { PROJECT_STATUSES, type Project, type ProjectStatus } from "@ouvrage/shared";
 import { Icon } from "@ouvrage/ui/icon";
 import { AvatarStack } from "@ouvrage/ui/table";
 import { LoadMore } from "@/components/common/load-more";
@@ -15,7 +15,9 @@ import {
     filterTabClass,
 } from "@/components/common/card";
 
-/** The workspace's projects and how many documents of each are approved. */
+const RUNNING = PROJECT_STATUSES.filter((status) => status !== "complete");
+
+/** The projects still under way and how many documents of each are approved. */
 export function RunningProjects({
     status,
     onStatusChange,
@@ -24,12 +26,16 @@ export function RunningProjects({
     onStatusChange: (status: ProjectStatus | undefined) => void;
 }) {
     const { t } = useTranslation();
-    const { projects, counts, total, failed, hasMore, loadingMore, loadMore } = useProjects({ status });
+    const { projects, counts, total, failed, hasMore, loadingMore, loadMore } = useProjects({
+        status,
+        running: true,
+    });
     if (failed) return <CardEmpty>{t("projects.failed")}</CardEmpty>;
     if (total === 0) return <CardEmpty>{t("projects.empty")}</CardEmpty>;
     return (
         <>
             <StatusFilter
+                statuses={RUNNING}
                 status={status}
                 counts={counts}
                 onStatusChange={onStatusChange}
@@ -37,7 +43,9 @@ export function RunningProjects({
                 tabClassName={filterTabClass}
             />
             {!projects && <CardListSkeleton />}
-            {projects?.length === 0 && <CardEmpty>{t("projects.noMatch")}</CardEmpty>}
+            {projects?.length === 0 && (
+                <CardEmpty>{t(status ? "projects.noMatch" : "projects.noneRunning")}</CardEmpty>
+            )}
             {!!projects?.length && (
                 <CardList>
                     {projects.map((project) => (

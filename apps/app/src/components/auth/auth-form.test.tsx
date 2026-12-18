@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { beforeEach, expect, test, vi } from "vitest";
 import { testTrpc } from "@/test/trpc";
+import { ResetPasswordForm } from "./reset-password-form";
 import { SignInForm } from "./sign-in-form";
 import { SignUpForm } from "./sign-up-form";
 
@@ -10,13 +11,14 @@ const auth = vi.hoisted(() => ({
     signIn: vi.fn(async (_input: unknown) => ({ error: null })),
     signUp: vi.fn(async (_input: unknown) => ({ error: null })),
     sendOtp: vi.fn(async (_input: unknown) => ({ error: null })),
+    resetPassword: vi.fn(async (_input: unknown) => ({ error: null })),
 }));
 
 vi.mock("@/libs/auth-client", () => ({
     authClient: {
         signIn: { email: auth.signIn },
         signUp: { email: auth.signUp },
-        emailOtp: { sendVerificationOtp: auth.sendOtp },
+        emailOtp: { sendVerificationOtp: auth.sendOtp, resetPassword: auth.resetPassword },
     },
     unwrap: async (promise: Promise<{ data: unknown; error: object | null }>) => {
         const { data, error } = await promise;
@@ -42,16 +44,18 @@ const signUpForm = (props: Partial<Parameters<typeof SignUpForm>[0]> = {}) =>
     render(<SignUpForm onSignedUp={() => {}} onSignIn={() => {}} {...props} />, {
         wrapper: testTrpc({}).wrapper,
     });
+const resetForm = () =>
+    render(<ResetPasswordForm email="ada@example.com" onDone={() => {}} onBack={() => {}} />, {
+        wrapper: testTrpc({}).wrapper,
+    });
 
 beforeEach(() => {
     auth.signIn.mockClear();
     auth.signUp.mockClear();
+    auth.resetPassword.mockClear();
 });
 
 const named = () => agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
-
-/** "Password" alone also matches "Confirm password". */
-const refOf = (label: string) => agent.snapshot().find((entry) => entry.label === label)!.ref;
 
 test("an agent can find, fill and submit the login form", async () => {
     const onSignedIn = vi.fn();
@@ -84,8 +88,7 @@ test("an agent can create an account", async () => {
         steps: [
             { ref: "Name", action: "setValue", args: ["Ada"] },
             { ref: "Email", action: "setValue", args: ["ada@example.com"] },
-            { ref: refOf("Password"), action: "setValue", args: ["Correct horse 1!"] },
-            { ref: "Confirm password", action: "setValue", args: ["Correct horse 1!"] },
+            { ref: "Password", action: "setValue", args: ["Correct horse 1!"] },
             { ref: "Create account", action: "press" },
         ],
     });
@@ -101,10 +104,10 @@ test("an agent can create an account", async () => {
 test("signing up leads to confirming the address", async () => {
     const onSignedUp = vi.fn();
     signUpForm({ onSignedUp });
+    expect(screen.queryByLabelText("Confirm password")).toBeNull();
     await userEvent.type(screen.getByLabelText("Name"), "Ada");
     await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Correct horse 1!");
-    await userEvent.type(screen.getByLabelText("Confirm password"), "Correct horse 1!");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(onSignedUp).toHaveBeenCalledWith("ada@example.com"));
 });
@@ -164,24 +167,23 @@ test("a refused sign-in shows why", async () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Invalid email or password");
 });
 
-test("sign-up refuses two different passwords until they match", async () => {
-    signUpForm();
-    await userEvent.type(screen.getByLabelText("Name"), "Ada");
-    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "A.c(d)+é 9$");
+test("resetting refuses two different passwords until they match", async () => {
+    resetForm();
+    await userEvent.type(screen.getByLabelText("Code"), "123456");
+    await userEvent.type(screen.getByLabelText("New password"), "A.c(d)+é 9$");
     const confirm = screen.getByLabelText("Confirm password");
     await userEvent.type(confirm, "Abc(d)+é 9$");
-    const create = screen.getByRole("button", { name: "Create account" });
+    const save = screen.getByRole("button", { name: "Set new password" });
 
-    await userEvent.click(create);
+    await userEvent.click(save);
     expect(await screen.findByText("The two passwords don't match.")).toBeTruthy();
-    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.resetPassword).not.toHaveBeenCalled();
 
     await userEvent.clear(confirm);
     await userEvent.type(confirm, "A.c(d)+é 9$");
     expect(screen.queryByText("The two passwords don't match.")).toBeNull();
-    await userEvent.click(create);
-    await waitFor(() => expect(auth.signUp).toHaveBeenCalled());
+    await userEvent.click(save);
+    await waitFor(() => expect(auth.resetPassword).toHaveBeenCalled());
 });
 
 test("the broken password rules show once focus leaves, three at most, and clear on input", async () => {
@@ -237,12 +239,12 @@ test("switching window doesn't flag the focused field", async () => {
 });
 
 test("editing the password clears the confirmation's error", async () => {
-    signUpForm();
-    await userEvent.type(screen.getByLabelText("Password"), "Correct horse 1!");
+    resetForm();
+    await userEvent.type(screen.getByLabelText("New password"), "Correct horse 1!");
     await userEvent.type(screen.getByLabelText("Confirm password"), "other");
-    await userEvent.click(screen.getByLabelText("Name"));
+    await userEvent.click(screen.getByLabelText("Code"));
     await screen.findByText("The two passwords don't match.");
-    await userEvent.type(screen.getByLabelText("Password"), "!");
+    await userEvent.type(screen.getByLabelText("New password"), "!");
     expect(screen.queryByText("The two passwords don't match.")).toBeNull();
 });
 

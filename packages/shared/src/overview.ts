@@ -1,4 +1,5 @@
 import type { ProjectDocument } from "./documents.js";
+import type { ReviewCategory } from "./editor.js";
 import type { Person, Project } from "./projects.js";
 
 export const ISSUE_CATEGORIES = ["ambiguity", "missing", "repetition"] as const;
@@ -7,7 +8,7 @@ export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
 /** Something the AI review found in a document and nobody has settled yet. */
 export type Issue = {
     id: string;
-    category: IssueCategory;
+    category: ReviewCategory;
     summary: string;
     document: Pick<ProjectDocument, "id" | "title" | "kind">;
     section: string;
@@ -16,8 +17,11 @@ export type Issue = {
 };
 
 export type OverviewData = {
-    /** The average score of the workspace's documents, out of 100, and its change in points. */
-    health: { score: number; change: number } | null;
+    /**
+     * The average score of the documents the review has read, out of 100, and its change in points when it is
+     * known. Null when it has read none.
+     */
+    health: { score: number; change: number | null } | null;
     /** Every issue the AI review ever found, settled ones included. */
     caught: number;
     approved: number;

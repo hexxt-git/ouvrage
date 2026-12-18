@@ -3,11 +3,20 @@ import type { ProjectStatus } from "@ouvrage/shared";
 import { useTRPC } from "@/trpc";
 
 /** The workspace's projects, newest first, a page at a time. `projects` is undefined until the first one. */
-export function useProjects({ status, search }: { status?: ProjectStatus; search?: string }) {
+export function useProjects({
+    status,
+    running,
+    search,
+}: {
+    status?: ProjectStatus;
+    /** Leaves out the complete ones. */
+    running?: boolean;
+    search?: string;
+}) {
     const trpc = useTRPC();
     const query = useInfiniteQuery(
         trpc.projects.list.infiniteQueryOptions(
-            { status, search: search?.trim() || undefined },
+            { status, running, search: search?.trim() || undefined },
             { getNextPageParam: (page) => page.next, placeholderData: keepPreviousData },
         ),
     );

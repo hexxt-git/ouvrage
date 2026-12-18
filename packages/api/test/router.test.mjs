@@ -20,7 +20,7 @@ const storage = {
 };
 
 const caller = (session) =>
-    createCallerFactory(appRouter)({ db: noDb, session, storage, draft: async () => [] });
+    createCallerFactory(appRouter)({ db: noDb, session, storage, agent: { configured: () => true } });
 
 const user = { id: "u1", email: "a@example.com", name: "A" };
 
@@ -45,7 +45,7 @@ test("every mutation says what it adds to the workspace log, or that it adds not
         if (procedure._def.type !== "mutation") continue;
         const audit = procedure._def.meta?.audit;
         assert.ok(
-            audit === false || LOG_ACTIONS.includes(audit),
+            audit === false || (audit && [audit].flat().every((action) => LOG_ACTIONS.includes(action))),
             `${path} needs .meta({ audit: "area.action" }) and a call to audit(), or .meta({ audit: false })`,
         );
     }

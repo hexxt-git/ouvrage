@@ -2,7 +2,15 @@ import express, { type ErrorRequestHandler } from "express";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { toNodeHandler } from "better-auth/node";
 import { AUTH_BASE_PATH, TRPC_BASE_PATH } from "@ouvrage/shared";
-import { AppDataSource, appRouter, auth, createContext, logger } from "@ouvrage/api";
+import {
+    AppDataSource,
+    appRouter,
+    auth,
+    createContext,
+    findImage,
+    IMAGE_CACHE_SECONDS,
+    logger,
+} from "@ouvrage/api";
 
 export function createApp() {
     const app = express();
@@ -33,6 +41,13 @@ export function createApp() {
             logger.error("health: database unreachable", { error });
             res.status(503).json({ status: "error" });
         }
+    });
+
+    // The address of an image in a document lasts; the link it leads to is signed anew for each member who opens it.
+    app.get("/api/images/:organizationId/:file", async (req, res) => {
+        const url = await findImage(await createContext({ req }), req.path);
+        if (!url) return void res.status(404).set("Cache-Control", "no-store").json({ error: "not found" });
+        res.set("Cache-Control", `private, max-age=${IMAGE_CACHE_SECONDS}`).redirect(302, url);
     });
 
     app.use(
