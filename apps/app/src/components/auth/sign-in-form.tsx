@@ -6,6 +6,7 @@ import { Button } from "@ouvrage/ui/button";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
 import { Input, PasswordInput } from "@ouvrage/ui/input";
 import { FormError } from "@/components/common/form-error";
+import { LawNote } from "@/components/common/law";
 import { authClient, unwrap, type AuthError } from "@/libs/auth-client";
 
 export function SignInForm({
@@ -113,6 +114,11 @@ export function SignInForm({
                 >
                     {t("auth.switchToSignUp")}
                 </Button>
+                <LawNote
+                    about="account"
+                    official
+                    className="absolute inset-x-0 top-full mt-17 text-center [@media(max-height:680px)]:hidden"
+                />
             </div>
         </form>
     );

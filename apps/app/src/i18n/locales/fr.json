@@ -516,7 +516,6 @@
         "background": "Contexte",
         "edited": "Modifié {{time}}",
         "newDocument": "Nouveau cahier",
-        "continueDocument": "Reprendre les questions",
         "openInterview_one": "{{count}} réponse pour l'instant, {{time}}",
         "openInterview_other": "{{count}} réponses pour l'instant, la dernière {{time}}",
         "tasks": {
@@ -594,7 +593,8 @@
             "removeBody": "Son texte, ses versions et ses problèmes relevés seront supprimés définitivement.",
             "removeConfirm": "Supprimer",
             "removed": "{{title}} supprimé"
-        }
+        },
+        "openInterview_zero": "Aucune réponse pour l'instant, {{time}}"
     },
     "musing": {
         "think": [
@@ -1041,7 +1041,8 @@
     "documentStatuses": {
         "draft": "Brouillon",
         "review": "En relecture",
-        "approved": "Approuvé"
+        "approved": "Approuvé",
+        "preparing": "En préparation"
     },
     "editor": {
         "text": "Texte de {{title}}",
@@ -1240,14 +1241,15 @@
             "added": "Ajouté :"
         },
         "question": "Posez une question",
-        "unreached": "Gardé sur cet appareil jusqu'au retour du serveur",
+        "unreached": "Hors ligne, gardé ici",
         "exporting": "Préparation…",
         "exportFailed": "Le fichier n'a pas pu être créé. Réessayez dans un instant.",
         "askOff": "L'assistant n'est pas disponible pour le moment.",
         "review": {
             "waiting": "Les dernières modifications n'ont pas encore été vérifiées.",
             "reading": "Vérification du texte…",
-            "done": "Le texte a été vérifié après la dernière modification."
+            "done": "Le texte a été vérifié après la dernière modification.",
+            "check": "Vérifier"
         },
         "openLink": "Ouvrir le lien",
         "editLink": "Modifier le lien",
@@ -1307,7 +1309,8 @@
         "drawWhat": "Que doit montrer l'image ?",
         "newImage": "Nouvelle image",
         "newImageIn": "Nouvelle image dans « {{section}} »",
-        "withoutImage": "Ne pas demander d'image"
+        "withoutImage": "Ne pas demander d'image",
+        "unreachedHint": "Vos modifications sont gardées sur cet appareil jusqu'au retour du serveur."
     },
     "tags": {
         "label": "Mentionner",
@@ -1436,6 +1439,19 @@
         "total_other": "{{count}} documents",
         "noMatch": "Aucun document ne correspond.",
         "empty": "Aucun document pour le moment. Commencez-en un dans un projet.",
-        "failed": "Impossible de charger les documents. Rechargez la page pour réessayer."
+        "failed": "Impossible de charger les documents. Rechargez la page pour réessayer.",
+        "answers_one": "{{count}} réponse pour l'instant",
+        "answers_other": "{{count}} réponses pour l'instant",
+        "answers_zero": "Aucune réponse pour l'instant"
+    },
+    "law": {
+        "name": "Loi 18-07",
+        "read": "La loi 18-07 en bref",
+        "required": "Cochez cette case pour continuer.",
+        "notes": {
+            "overview": "Les cahiers qui traitent de données sur des personnes relèvent de la loi algérienne 18-07 du 10 juin 2018, modifiée par la loi 25-11 du 24 juillet 2025.",
+            "account": "Votre nom et votre e-mail sont des données personnelles."
+        },
+        "check": "Ouvrage peut s'en servir pour gérer mon compte."
     }
 }

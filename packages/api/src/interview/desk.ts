@@ -15,7 +15,7 @@ import { heldByScript } from "./script.js";
 import type { Desk } from "./stored.js";
 
 /**
- * One person's interview in one project, whoever asks the questions. Everything answered or typed is stored before
+ * One of a person's interviews in a project, whoever asks the questions. Everything answered or typed is stored before
  * a call returns; the agent thinks after it has, and the live stream says when there is something new.
  */
 export type HeldInterview = {
@@ -36,6 +36,8 @@ export type HeldInterview = {
     attach(files: Attachment[], locale: Locale): Promise<Interview>;
     resume(): Promise<Interview>;
     restart(): Promise<Interview>;
+    /** Gives the document up, with every answer. */
+    discard(): Promise<void>;
     /** The document it became, or null while the draft is still being written: ask again. */
     finish(): Promise<{ id: string; title: string } | null>;
 };
@@ -44,7 +46,8 @@ export type HeldInterview = {
 export const interviewFor = (
     desk: Desk & { member: { demo: boolean } },
     project: ProjectDetails,
-): HeldInterview => (desk.member.demo ? heldByScript(desk, project) : heldByAgent(desk, project));
+    interviewId: string,
+): HeldInterview => (desk.member.demo ? heldByScript : heldByAgent)(desk, project, interviewId);
 
 export const unknownQuestion = () =>
     new TRPCError({ code: "NOT_FOUND", message: "There is no such question." });

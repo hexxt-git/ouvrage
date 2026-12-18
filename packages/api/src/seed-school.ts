@@ -367,8 +367,55 @@ const YANIS = "yanis@example.com";
 
 const NEEDS_TITLE = "Expression des besoins : lycée de 800 élèves à Djelfa";
 
+const YARD = `# Expression des besoins : cour de l'école El Nour à Médéa
+
+## 1. Contexte
+
+L'école primaire El Nour de Médéa accueille 320 élèves. Sa cour de 1 400 m² est en terre battue : elle est fermée après chaque pluie, 34 jours pendant l'année scolaire 2025-2026.
+
+## 2. Objectifs
+
+- La cour reste ouverte deux heures après la fin d'une pluie.
+- Un élève en fauteuil roulant va du portail à chaque classe sans aide.
+- Les travaux durent 45 jours au plus, pendant les vacances d'été.
+
+## 3. Besoins
+
+| Besoin | Mesure |
+| --- | --- |
+| Revêtement antidérapant | 1 400 m² |
+| Évacuation des eaux de pluie | 40 litres par seconde |
+| Rampes d'accès | 3, pente de 5 % au plus |
+| Arbres d'ombrage | 12 |
+
+## 4. Budget
+
+L'enveloppe est de 9 millions de dinars, toutes taxes comprises.
+`;
+
 /** A group of schools that builds a lycée and puts its enrolment online. */
 export const SCHOOL_PROJECTS: SeedProject[] = [
+    {
+        name: "Cour de l'école El Nour à Médéa",
+        client: "Groupe scolaire El Nour",
+        brief: "Refaire la cour d'une école de 320 élèves pour qu'elle reste ouverte après la pluie.",
+        by: KARIM,
+        daysAgo: 19.5,
+        people: [SARA, LEILA],
+        documents: [
+            {
+                title: "Expression des besoins : cour de l'école de Médéa",
+                kind: "brd",
+                versions: [
+                    { by: LEILA, daysAgo: 19.3, markdown: YARD.replace("9 millions", "8 millions") },
+                    { by: LEILA, daysAgo: 18.8, markdown: YARD },
+                ],
+                submitted: { by: LEILA, daysAgo: 18.7 },
+                approved: { by: SARA, daysAgo: 17.9 },
+            },
+        ],
+        archived: { by: KARIM, daysAgo: 9.4 },
+    },
     {
         name: "Lycée El Nour à Djelfa",
         client: "Groupe scolaire El Nour",

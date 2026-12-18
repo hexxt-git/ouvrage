@@ -247,7 +247,7 @@ export function TeamTable({
                         </TableHeader>
                     </tr>
                 </TableHead>
-                <tbody className="rise-each">
+                <tbody>
                     {filtered.map((row) => (
                         <TableRow
                             key={`${row.kind}-${row.kind === "member" ? row.member.id : row.invitation.id}`}

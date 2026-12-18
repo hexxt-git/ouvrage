@@ -21,7 +21,14 @@ export function useDesk(document: DocumentDetails) {
         extensions: editorExtensions,
         content,
         contentType: "markdown",
-        editorProps: { attributes: { class: "document", "aria-label": label } },
+        editorProps: {
+            attributes: {
+                class: "document",
+                "aria-label": label,
+                spellcheck: "false",
+                autocorrect: "off",
+            },
+        },
     });
     const { id, issues, messages, status } = document;
     const editable = status !== "approved" && !document.archived;
@@ -29,7 +36,7 @@ export function useDesk(document: DocumentDetails) {
     useImageUploads();
     const saving = useSync(editor, document);
     const assistant = useAssistant(editor, id, saving);
-    const { dismissIssue, ...actions } = useDocumentActions(id);
+    const { dismissIssue, check, ...actions } = useDocumentActions(id);
     const [subject, setSubject] = useState<Subject | null>(null);
 
     useEffect(() => {
@@ -66,6 +73,13 @@ export function useDesk(document: DocumentDetails) {
         editor,
         editable,
         saving,
+        checking: check.isPending || document.review === "reading",
+        /** Has the review read the text now. */
+        async check() {
+            // It must read what is on the screen.
+            await saving.flush();
+            check.mutate({ id });
+        },
         answering: assistant.answering,
         stop: assistant.stop,
         ask: (question: Question) => assistant.ask(question),

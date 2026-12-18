@@ -6,6 +6,16 @@
 
 @source "../../../packages/ui/src";
 
+@theme {
+    --animate-rise: rise 360ms var(--ease-settle) backwards;
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+}
+
 /* Inline, as each word has a delay of its own. */
 @theme inline {
     --animate-ink: ink 260ms ease-out var(--ink-delay, 0ms) backwards;

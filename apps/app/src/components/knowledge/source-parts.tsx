@@ -83,7 +83,7 @@ export function SourceDrop({
             {children}
             <FileInputDropzone
                 target="document"
-                className="pointer-events-none absolute inset-2.5 z-10 hidden items-center justify-center rounded-panel border-2 border-dashed border-ink/40 bg-surface/90 font-display text-xl font-bold text-ink data-dragging:flex"
+                className="pointer-events-none absolute inset-2.5 z-10 hidden items-center justify-center rounded-panel border-2 border-dashed border-link bg-surface/90 font-display text-xl font-bold text-ink data-dragging:flex"
             >
                 {hint}
             </FileInputDropzone>

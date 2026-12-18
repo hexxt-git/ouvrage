@@ -1,14 +1,8 @@
 import { useState } from "react";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import {
-    DOCUMENT_COLUMNS,
-    DOCUMENT_KINDS,
-    DOCUMENT_STATUSES,
-    type DocumentKind,
-    type DocumentStatus,
-} from "@ouvrage/shared";
+import { DOCUMENT_COLUMNS, DOCUMENT_KINDS, type DocumentKind, type ListedInterview } from "@ouvrage/shared";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ouvrage/ui/select";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import {
@@ -30,12 +24,13 @@ import { LoadMore } from "@/components/common/load-more";
 import { SearchInput } from "@/components/common/search-input";
 import { DocumentIcon } from "@/components/projects/document-icon";
 import { DocumentMenu } from "@/components/projects/document-menu";
+import { PreparingMenu } from "@/components/projects/preparing-menu";
 import { DocumentBadge } from "@/components/projects/project-status";
 import { PageHeader } from "@/components/shell/page-header";
 import { timeAgo } from "@/libs/time-ago";
 import { useSettled } from "@/libs/use-settled";
 import { useTRPC } from "@/trpc";
-import { sortOf, toggleSort, type DocumentsView } from "./documents-view";
+import { LISTED_STATUSES, sortOf, toggleSort, type DocumentsView, type ListedStatus } from "./documents-view";
 import { NewDocumentMenu } from "./new-document-menu";
 
 const COLUMN_COUNT = 6;
@@ -64,6 +59,11 @@ const filterClass = "h-11 w-auto min-w-40 border-table-line text-sm";
 /** Over the link that covers the row. */
 const overClass = "relative z-[1]";
 
+/** Its link covers the row. */
+const titleClass =
+    "truncate text-[16px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset";
+const projectClass = `${overClass} inline-block max-w-full truncate rounded-sm align-middle text-ink-soft outline-none hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring`;
+
 /** Every document of the workspace, whatever its project: search, filter, sort, and act on each row. */
 export function DocumentsPage({
     view,
@@ -78,19 +78,39 @@ export function DocumentsPage({
     const search = useSettled(typed.trim(), 200);
     const { status, kind } = view;
     const { column: sort, direction } = sortOf(view);
+    const written = status !== "preparing";
     const query = useInfiniteQuery(
         trpc.documents.list.infiniteQueryOptions(
-            { status, kind, sort, order: direction, search: search || undefined },
+            {
+                status: written ? status : undefined,
+                kind,
+                sort,
+                order: direction,
+                search: search || undefined,
+            },
             { getNextPageParam: (page) => page.next, placeholderData: keepPreviousData },
         ),
     );
-    const [first] = query.data?.pages ?? [];
+    const open = useQuery(trpc.interviews.open.queryOptions());
+    const needle = search.toLowerCase();
+    const preparing = (open.data ?? []).filter(
+        (interview) =>
+            (!status || !written) &&
+            (!kind || interview.kind === kind) &&
+            `${interview.title ?? t("projects.newDocument")}\n${interview.project.name}`
+                .toLowerCase()
+                .includes(needle),
+    );
+    const pending = written ? query.isPending : open.isPending;
+    const failed = written ? query.isError : open.isError;
+    const total = preparing.length + (written ? (query.data?.pages[0]?.total ?? 0) : 0);
     // Something edited while the list is scrolled moves to its top, and would come twice.
-    const documents = query.data && [
-        ...new Map(
-            query.data.pages.flatMap(({ entries }) => entries.map((document) => [document.id, document])),
-        ).values(),
-    ];
+    const documents = written &&
+        query.data && [
+            ...new Map(
+                query.data.pages.flatMap(({ entries }) => entries.map((document) => [document.id, document])),
+            ).values(),
+        ];
     const change = (patch: DocumentsView) => onViewChange({ ...view, ...patch });
     const narrowed = Boolean(search || status || kind);
 
@@ -131,8 +151,7 @@ export function DocumentsPage({
                     <Select
                         value={status ?? "all"}
                         onValueChange={(value) =>
-                            value &&
-                            change({ status: value === "all" ? undefined : (value as DocumentStatus) })
+                            value && change({ status: value === "all" ? undefined : (value as ListedStatus) })
                         }
                     >
                         <SelectTrigger aria-label={t("team.filterStatus")} className={filterClass}>
@@ -140,7 +159,7 @@ export function DocumentsPage({
                         </SelectTrigger>
                         <SelectContent sideOffset={6}>
                             <SelectItem value="all">{t("team.allStatuses")}</SelectItem>
-                            {DOCUMENT_STATUSES.map((item) => (
+                            {LISTED_STATUSES.map((item) => (
                                 <SelectItem key={item} value={item}>
                                     {t(`documentStatuses.${item}`)}
                                 </SelectItem>
@@ -150,7 +169,7 @@ export function DocumentsPage({
                 </TableToolbar>
                 <Table
                     aria-label={t("documents.title")}
-                    aria-busy={query.isPending}
+                    aria-busy={pending}
                     className="min-w-250 table-fixed"
                 >
                     <TableHead>
@@ -170,8 +189,11 @@ export function DocumentsPage({
                             </TableHeader>
                         </tr>
                     </TableHead>
-                    <tbody className="rise-each">
-                        {documents?.map((document) => {
+                    <tbody>
+                        {preparing.map((interview) => (
+                            <PreparingRow key={interview.id} interview={interview} />
+                        ))}
+                        {(documents || []).map((document) => {
                             const { id, title, project, editor, issues, updatedAt, canRemove } = document;
                             return (
                                 <TableRow key={id} className="relative">
@@ -183,7 +205,7 @@ export function DocumentsPage({
                                                     to="/projects/$id/documents/$documentId"
                                                     params={{ id: project.id, documentId: id }}
                                                     title={title}
-                                                    className="truncate text-[16px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                                                    className={titleClass}
                                                 >
                                                     {title}
                                                 </Link>
@@ -198,7 +220,7 @@ export function DocumentsPage({
                                             to="/projects/$id"
                                             params={{ id: project.id }}
                                             title={project.name}
-                                            className={`${overClass} inline-block max-w-full truncate rounded-sm align-middle text-ink-soft outline-none hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring`}
+                                            className={projectClass}
                                         >
                                             {project.name}
                                         </Link>
@@ -246,21 +268,23 @@ export function DocumentsPage({
                                 </TableRow>
                             );
                         })}
-                        {query.hasNextPage && (
+                        {written && query.hasNextPage && (
                             <LoadMore
                                 row
-                                loaded={documents?.length ?? 0}
+                                loaded={documents ? documents.length : 0}
                                 onReach={() => {
                                     if (!query.isFetching) void query.fetchNextPage();
                                 }}
                             />
                         )}
-                        {query.isFetchingNextPage && <TableSkeleton rows={2} cells={SKELETON_CELLS} />}
-                        {query.isPending && <TableSkeleton rows={7} cells={SKELETON_CELLS} />}
-                        {(query.isError || documents?.length === 0) && (
+                        {written && query.isFetchingNextPage && (
+                            <TableSkeleton rows={2} cells={SKELETON_CELLS} />
+                        )}
+                        {pending && <TableSkeleton rows={7} cells={SKELETON_CELLS} />}
+                        {(failed || (!pending && !total)) && (
                             <TableEmpty colSpan={COLUMN_COUNT}>
                                 {t(
-                                    query.isError
+                                    failed
                                         ? "documents.failed"
                                         : narrowed
                                           ? "documents.noMatch"
@@ -271,13 +295,65 @@ export function DocumentsPage({
                     </tbody>
                 </Table>
                 <TableFooter className="font-display text-sm font-medium text-muted">
-                    {query.isPending ? (
+                    {pending ? (
                         <Skeleton className="my-0.5 w-28" />
                     ) : (
-                        <p>{first?.total ? t("documents.total", { count: first.total }) : "\u00a0"}</p>
+                        <p>{total ? t("documents.total", { count: total }) : "\u00a0"}</p>
                     )}
                 </TableFooter>
             </TableCard>
         </>
+    );
+}
+
+/** A document whose questions the reader is still answering. */
+function PreparingRow({ interview }: { interview: ListedInterview }) {
+    const { t, i18n } = useTranslation();
+    const { id, project, kind, answers, updatedAt } = interview;
+    const title = interview.title ?? t("projects.newDocument");
+    return (
+        <TableRow className="relative">
+            <TableCell>
+                <div className="flex items-center gap-3.5">
+                    <DocumentIcon kind={kind ?? "other"} />
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <Link
+                            to="/projects/$id/new"
+                            params={{ id: project.id }}
+                            search={{ interview: id }}
+                            title={title}
+                            className={titleClass}
+                        >
+                            {title}
+                        </Link>
+                        <span className="truncate text-sm font-medium text-muted tabular-nums">
+                            {t("documents.answers", { count: answers })}
+                        </span>
+                    </div>
+                </div>
+            </TableCell>
+            <TableCell className="text-sm font-medium">
+                <Link
+                    to="/projects/$id"
+                    params={{ id: project.id }}
+                    title={project.name}
+                    className={projectClass}
+                >
+                    {project.name}
+                </Link>
+            </TableCell>
+            <TableCell>
+                <DocumentBadge status="preparing" />
+            </TableCell>
+            <TableCell className="text-sm font-medium text-muted">{t("documents.noIssues")}</TableCell>
+            <TableCell className="text-sm font-medium text-muted">
+                <time dateTime={updatedAt.toISOString()}>{timeAgo(updatedAt, i18n.resolvedLanguage)}</time>
+            </TableCell>
+            <TableCell>
+                <div className={`${overClass} flex justify-end`}>
+                    <PreparingMenu projectId={project.id} interview={interview} className="hover:bg-ink/6" />
+                </div>
+            </TableCell>
+        </TableRow>
     );
 }

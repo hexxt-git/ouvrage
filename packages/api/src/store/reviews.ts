@@ -1,6 +1,7 @@
 import type { DataSource, QueryRunner } from "typeorm";
 import type { DocumentKind, DocumentStatus } from "@ouvrage/shared";
 import type { Db } from "./db.js";
+import { UUID } from "./projects.js";
 
 /** A text is read once nobody has changed it for this long, */
 const REVIEW_REST_MS = 60_000;
@@ -26,6 +27,25 @@ export async function setReviewDue(db: Db, documentId: string, soon: boolean) {
          WHERE "id" = $1 AND "reviewedRevision" IS DISTINCT FROM "revision"`,
         [documentId, soon ? new Date() : null],
     );
+}
+
+/** Due now, even if this very text was read already; "locked" where nothing is read any more. */
+export async function forceReview(db: Db, organizationId: string, documentId: string) {
+    const [row]: { locked: boolean }[] = UUID.test(documentId)
+        ? await db.query(
+              `SELECT d."status" = 'approved' OR p."archivedAt" IS NOT NULL AS "locked"
+               FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+               WHERE d."id" = $1 AND p."organizationId" = $2 FOR UPDATE OF d`,
+              [documentId, organizationId],
+          )
+        : [];
+    if (!row) return "notFound";
+    if (row.locked) return "locked";
+    await db.query(`UPDATE "document" SET "reviewDueAt" = $2, "reviewedRevision" = NULL WHERE "id" = $1`, [
+        documentId,
+        new Date(),
+    ]);
+    return true;
 }
 
 const CLAIMABLE = `d."reviewDueAt" IS NOT NULL AND ${DUE} <= $1 AND d."status" <> 'approved' AND p."archivedAt" IS NULL

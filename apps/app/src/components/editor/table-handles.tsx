@@ -439,7 +439,7 @@ export function TableHandles({
                     className="absolute z-10 flex w-2.5 cursor-col-resize touch-none justify-center"
                     style={{ left: edge.start + edge.size - 5, top: shown.top, height: shown.height }}
                 >
-                    <span className="w-0.5 bg-ink" />
+                    <span className="w-0.5 bg-link" />
                 </div>
             )}
             {shown && drop && (

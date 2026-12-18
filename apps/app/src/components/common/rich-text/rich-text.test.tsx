@@ -95,6 +95,47 @@ test("a text of its own takes titles as they are typed, and a field doesn't", as
     expect(await heading(false)).toBeUndefined();
 });
 
+test("a text of its own has a menu for each block, and the keyboard opens it", async () => {
+    const values: string[] = [];
+    render(
+        withApp("/")(
+            () => (
+                <RichText
+                    page
+                    aria-label="Text"
+                    value={"First\n\nSecond"}
+                    onValueChange={(value) => values.push(value)}
+                />
+            ),
+            {} as never,
+        ),
+    );
+    (await screen.findByRole("textbox", { name: "Text" })).focus();
+    await userEvent.keyboard("{Control>}/{/Control}");
+    await screen.findByRole("menu");
+    expect(screen.getByRole("button", { name: "Add below", hidden: true })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Ask for a change/ })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Move down/ }));
+    await waitFor(() => expect(values.at(-1)).toBe("Second\n\nFirst"));
+});
+
+test("+ opens the list of blocks, even when the text has lost the focus", async () => {
+    render(
+        withApp("/")(
+            () => <RichText page aria-label="Text" value="First" onValueChange={() => {}} />,
+            {} as never,
+        ),
+    );
+    (await screen.findByRole("textbox", { name: "Text" })).focus();
+    await userEvent.keyboard("{Control>}/{/Control}");
+    await screen.findByRole("menu");
+    await userEvent.keyboard("{Escape}");
+    const add = screen.getByRole("button", { name: "Add below" });
+    add.focus();
+    await userEvent.click(add);
+    expect(await screen.findByRole("option", { name: /^Table/ })).toBeTruthy();
+});
+
 test.each([
     ["@", "Karim Meziane", "[@Karim Meziane](person:karim%40example.com)"],
     ["#", "Fleet [2027]", "(document:p1/d1)"],

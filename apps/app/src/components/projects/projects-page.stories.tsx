@@ -81,6 +81,7 @@ export const OneAsked: StoryObj = {
                         count: 1,
                         ask: {
                             id: "ask",
+                            interviewId: "first",
                             questionId: "fleet",
                             prompt: "Which trucks, and how many of each?",
                             from: SARA,
@@ -96,16 +97,27 @@ export const OneAsked: StoryObj = {
     render: OneEmpty.render,
 };
 export const OneStarted: StoryObj = {
-    name: "One project, a document started",
+    name: "One project, two documents being prepared",
     decorators: [
         withApp("/projects/sahara", {
             "projects.get": () => ({
                 ...sampleProject("sahara", ME)!,
-                interview: {
-                    title: "Supply of 500 trucks",
-                    answers: 6,
-                    updatedAt: new Date(Date.now() - 19 * 3_600_000),
-                },
+                interviews: [
+                    {
+                        id: "first",
+                        title: "Supply of 500 trucks",
+                        kind: "cdc",
+                        answers: 6,
+                        updatedAt: new Date(Date.now() - 19 * 3_600_000),
+                    },
+                    {
+                        id: "second",
+                        title: null,
+                        kind: null,
+                        answers: 1,
+                        updatedAt: new Date(Date.now() - 42 * 3_600_000),
+                    },
+                ],
             }),
         }),
     ],

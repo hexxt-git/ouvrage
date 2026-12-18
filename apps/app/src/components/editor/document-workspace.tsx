@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { Button as BaseButton } from "@ui-sdk/react/button";
+import { Button } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { IconButton } from "@ouvrage/ui/icon-button";
@@ -120,7 +121,7 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
 }
 
 /** The issues in the order of the text; the open one gives its reason, and its fix is in the text. */
-function IssueList({ desk: { editor, document, editable, bringBack } }: { desk: Desk }) {
+function IssueList({ desk: { editor, document, editable, bringBack, checking, check } }: { desk: Desk }) {
     const { t } = useTranslation();
     const { open, issues, places, active, hovered } = useReview(editor);
     const list = useRef<HTMLUListElement>(null);
@@ -149,9 +150,19 @@ function IssueList({ desk: { editor, document, editable, bringBack } }: { desk: 
                 </p>
             )}
             {document.review && (
-                <p className="shrink-0 border-t border-table-line px-5 py-3 font-display text-[13px] leading-4.5 font-medium text-pretty text-muted">
-                    {t(`editor.review.${document.review}`)}
-                </p>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-table-line py-2 ps-5 pe-3 font-display">
+                    <p role="status" className="text-[13px] leading-4.5 font-medium text-pretty text-muted">
+                        {t(`editor.review.${checking ? "reading" : document.review}`)}
+                    </p>
+                    <Button
+                        variant="outline"
+                        disabled={checking}
+                        onClick={() => void check()}
+                        className="h-8.5 shrink-0 px-3 text-[13px] tracking-normal"
+                    >
+                        {t("editor.review.check")}
+                    </Button>
+                </div>
             )}
             {dismissed.length > 0 && editable && (
                 <div className="flex shrink-0 items-center justify-between border-t border-table-line px-5 py-3 font-display text-sm font-medium text-muted">
@@ -203,7 +214,7 @@ function IssueRow({
                 <span className="text-[15px] leading-5 font-semibold text-pretty text-ink">{summary}</span>
             </BaseButton>
             {active && (
-                <div className="rise flex flex-col gap-3 px-5 pb-4">
+                <div className="flex flex-col gap-3 px-5 pb-4">
                     <RichTextView
                         markdown={explanation}
                         className="-mt-2 text-sm leading-5 text-pretty text-ink-soft"

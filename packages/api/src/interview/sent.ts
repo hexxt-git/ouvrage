@@ -16,11 +16,20 @@ type Found = { key: InterviewKey; from: Person; state: State; step: StoredStep }
 async function find(desk: Desk, project: ProjectDetails, id: string): Promise<Found> {
     const { db, organizationId, session } = desk;
     if (!hasEmail(project.people, session.user.email)) throw notFound();
-    for (const { userId, person, state } of await projectInterviews<State>(db, organizationId, project.id)) {
+    for (const { userId, interviewId, person, state } of await projectInterviews<State>(
+        db,
+        organizationId,
+        project.id,
+    )) {
         const step = state.heldBy === "agent" ? sentAs(state, id) : undefined;
         if (!step) continue;
         if (!step.sent!.asked.includes(session.user.email)) break;
-        return { key: { organizationId, userId, projectId: project.id }, from: person, state, step };
+        return {
+            key: { organizationId, userId, projectId: project.id, interviewId },
+            from: person,
+            state,
+            step,
+        };
     }
     throw notFound();
 }
@@ -128,9 +137,9 @@ export async function sentQuestions(
     const interviews = await projectInterviews<State>(db, organizationId, projectId);
     return interviews
         .filter(({ state }) => state.heldBy === "agent")
-        .flatMap(({ person, state }) =>
+        .flatMap(({ person, interviewId, state }) =>
             shown(state).flatMap((step) =>
-                step.sent ? [{ from: person, state, step, sent: step.sent }] : [],
+                step.sent ? [{ from: person, interviewId, state, step, sent: step.sent }] : [],
             ),
         );
 }

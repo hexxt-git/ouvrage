@@ -1077,10 +1077,11 @@ export function sampleInterview(
             typed = {};
             updatedAt = new Date();
         },
-        open: (): OpenInterview | null =>
+        open: (): Omit<OpenInterview, "id"> | null =>
             shown().length || Object.keys(typed).length
                 ? {
                       title: interview.read().title,
+                      kind: interview.read().kind,
                       answers: shown().filter(({ status }) => status === "answered").length,
                       updatedAt,
                   }

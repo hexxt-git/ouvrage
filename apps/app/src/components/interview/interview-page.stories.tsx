@@ -14,7 +14,13 @@ function Page(_: { answered?: number }) {
     const [view, setView] = useState<InterviewView>({});
     return (
         <AppShell me={ME}>
-            <InterviewPage projectId="sahara" view={view} onViewChange={setView} onFinished={() => {}} />
+            <InterviewPage
+                projectId="sahara"
+                interviewId="first"
+                view={view}
+                onViewChange={setView}
+                onFinished={() => {}}
+            />
         </AppShell>
     );
 }

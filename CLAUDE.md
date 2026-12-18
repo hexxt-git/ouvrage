@@ -81,12 +81,12 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
 - Comments only for what the code cannot say: mechanics, gotchas, constraints. Never why a change was
   made.
 - Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
-  `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `raised`, `band`, `brand`, `brand-hover`,
+  `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `raised`, `band`, `strip`, `brand`, `brand-hover`,
   `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `block` (the blocks on a steel panel), `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`, `issue-*`, `removed*`, `added*`); check both themes. Light values are Figma's
   Graphite palette; dark is derived and keeps borders one step off the surface (the user disliked
   visible dark borders), except in tables, whose lines must show: `table-line`. Light grays are tinted towards the steel ground, never pure
-  neutral (the user's call over Figma's `#f1f1f1`/`#e8e8e8`): `band` fills a resting strip (table header, tab
-  strip), `raised` a stripe or quiet block, `hover` is for hover. Light is the default theme. Type: `font-display` (Wix Madefor Display) for
+  neutral (the user's call over Figma's `#f1f1f1`/`#e8e8e8`): `band` fills a table's header,
+  `strip` a tab strip (between `band` and the sidebar's steel), `raised` a stripe or quiet block, `hover` is for hover. Light is the default theme. Type: `font-display` (Wix Madefor Display) for
   titles, labels, controls, buttons; `font-sans` (Instrument Sans) for body; sizes `text-title`, `text-title-fit`,
   `text-body`, `text-label`, `text-control`, `text-button`, `text-help`. Every string the user sees
   goes through i18next with en and fr keys in `apps/app/src/i18n/locales/` (types come from `en.json`).
@@ -202,6 +202,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
   moment; a minute's rest brings it forward. A claim is an advisory lock on one connection: store only through its `runner`.
   Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
+  `documents.check` (the "Check now" button) has the text read at once, even one read already.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
 
 ## Deployment
@@ -217,7 +218,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Secrets are in `~/ouvrage/.env` on the server; the SSH key is in GitHub's `production` environment. A new variable
   goes in `env.ts`, `.env.example`, `deploy/compose.yml` and that file.
 - The seed (`packages/api/src/seed.ts`) makes one workspace with five people (`sara@example.com` is an admin), once,
-  found again by its slug. `seedContent` then adds the projects (`seed-school.ts`, `seed-inspections.ts`: three projects that tell one story, several documents each, new documents of known projects included) and sources
+  found again by its slug. `seedContent` then adds the projects (`seed-school.ts`, `seed-inspections.ts`: projects that tell one story, one of them archived, several documents each, new documents of known projects included) and sources
   (`seed-knowledge.ts`) its log has never seen, so every deploy brings what is new and nothing deleted comes back. **A new
   feature with data of its own gets an example there.** An issue's quote and an edit's passage must be word for word in the
   text; images are `seed:<file>`, from `packages/api/seed`. Production shows no samples.
@@ -290,8 +291,10 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   and deleted from `DocumentMenu`. An archived project (`project.archivedAt`) leaves every list, search and figure and can
   only be read: writes to its documents and interviews are refused. Samples keep such changes in the server's memory.
 - `ConfirmDialog`, `RenameDialog` and `TickRow` (`components/common`) are for any delete, rename and list to tick.
-- Motion: `rise` (delayed with `--rise-delay`) and `rise-each` (its children in turn) from `theme.css` for what appears;
-  `ease-settle` for what moves. What marks the selected tab slides. Never on skeletons or `VirtualRows`.
+- Motion in the app: small parts only (a dot, a mark, a piece of a bar), by transform: `animate-pop-in`, `animate-grow-across`,
+  `animate-grow-up`, always with `motion-reduce:animate-none`. Headers, cards, sections, rows and lists never fade or rise in, nor
+  one after the other (the user's call). What marks the selected tab slides (`ease-settle`); popups open in 150 ms. The
+  interview's next question is the one block that rises.
 - `/` opens `/overview`: sign-in, sign-up and onboarding all end there, unless a `redirect` was asked for.
 - A project holds many documents (PRDs, cahiers des charges…). Kinds and draft/review/approved belong to a document,
   never to a project: a project's progress is "2 of 4 approved" (never a percentage) and its status follows from its
@@ -302,7 +305,9 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   An outline of the sections and the blocks in each (`outline-blocks.ts`), the text, then Issues and Assistant in tabs. `review.ts` is the ProseMirror plugin that keeps
   issues on their passages and draws an open issue's fix, and what the assistant proposes, as red and green blocks in the
   text. `?version=` opens the history. The tab left open is remembered (Zustand).
-  Gotchas: `@tiptap/core` can't be imported (take it from `@tiptap/react`); never read `editor` in render, the
+  The browser's spellcheck is off in it and in notes: the review does that (the user's call).
+  Gotchas: a chain's `focus()` acts a frame later, so call `editor.view.focus()` before typing a `/` for someone;
+  `@tiptap/core` can't be imported (take it from `@tiptap/react`); never read `editor` in render, the
   compiler memoizes it: `useEditorState`, `useReview`, `useEditable`. `useSync` saves, takes in what others wrote and
   merges the two (`merge.ts`, by line then by word); unsaved text is also on the device until a save goes through. Not built:
   who else is here. The assistant is scripted in demo workspaces.
@@ -315,6 +320,11 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Red and green blocks (`removed*`, `added*` tokens, `diff.ts`) are for what the AI proposes and for comparing versions;
   colleagues' edits go straight in. Each issue category has its own line as well as its colour (`issue-*`), in the text and in
   lists (`CategoryMark`).
+- What is dragged, resized, dropped or picked is blue (`link`, tinted `link` 14%), never ink (the user's call).
+- Law 18-07 (personal data, Algeria, amended by 25-11) is mentioned in three places only (the user's call: more was too
+  much): the signed-out pages (`LawNote`, and `LawCheck` where an account is made, which nothing records), the foot of the
+  overview, and the landing. Never write that Ouvrage complies with it: nobody has checked, and the AI runs abroad.
+- The sidebar's current entry is a slightly darker tint (`bg-ink/9`), never a white block (the user's call).
 - The sidebar folds to its icons (`sidebar-state.ts`, in localStorage): its logo toggles it, and pages that need the width
   (`WIDE_PAGE`, the editor) fold it on the way in and open it again on the way out, unless the person toggled it since.
   Icons stay where they are while it folds; labels only fade.
@@ -338,13 +348,15 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   thought under way. A colleague asked a question answers it on `/projects/$id/answer/$askId`.
   Files dropped on the first question answer several (`interviews.attach`); later, a file only fills in the question on
   screen (`interviews.look`, which also takes an entry of the knowledge base: `AnswerSource`) and the person sends it. Readable types: `READABLE_FILES`.
-  An interview is one row per person and project (`interview.state`). Nothing typed is ever lost and nothing has a Save
+  Each document a person prepares is an interview of its own (`?interview=`, one row of `interview` each, its id after the
+  project's in the `projectId` column; `first` is from when there was one per project). It is stored from its first answer, and only its
+  person sees it, as a document with the status "Preparing" (`PreparingRow`, `PreparingMenu`), which is never a stored `DocumentStatus`. Nothing typed is ever lost and nothing has a Save
   button (the user's rule): `useKeeping` sends every change to `interviews.keep`, retries until the server has it, and a
   reopened answer counts as it is changed. A question can go to several people, never to oneself; the first answer settles it.
   Finishing stores the draft as a document and opens it in the editor.
 - Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
   `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
-  `Input`. With `page` (notes) it also takes titles and tables. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
+  `Input`. With `page` (notes) it also takes titles and tables, and has the document editor's `BlockHandle`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
   `RichTextLine` inside something that is pressed. The document editor uses the same menus. Its tests fill it with the agent's
   `setValue` or a paste: jsdom can't type into ProseMirror.
 - A sheet of paper is white in both themes: `paper` on it resets the colour tokens to their light values.
@@ -368,7 +380,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Pages don't scroll on a laptop window: the header and filters stay and the list scrolls inside itself. Long lists
   load more as they scroll (`useInfiniteQuery` with a server cursor, plus `LoadMore` or `VirtualRows`), never pages.
 - Status pills are `Badge` tones (`positive`, `waiting`, `negative`, `neutral`). `Avatar` and `AvatarStack` colour
-  people by a hash of their email, so always pass it. List filters with few choices use `FilterTabs`.
+  people by a hash of their email, so always pass it. List filters with few choices use `FilterTabs`: one line that scrolls, never wraps.
 - What just happened is a toast: `toast.success(…)` or `toast.error(…)` from `@ouvrage/ui/toast`, shown by `AppToaster`
   (app root and Storybook preview). Never an inline status line. Errors about a form stay in the form.
 - Storybook (in `apps/app/.storybook`) loads app stories and `packages/ui` stories, with theme and

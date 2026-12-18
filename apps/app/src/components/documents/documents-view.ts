@@ -9,16 +9,20 @@ import {
     type SortDirection,
 } from "@ouvrage/shared";
 
+/** `preparing` are those whose questions the reader is still answering: they aren't written yet. */
+export const LISTED_STATUSES = ["preparing", ...DOCUMENT_STATUSES] as const;
+export type ListedStatus = DocumentStatus | "preparing";
+
 /** What the documents page lists, kept in the URL. A missing value means its default. */
 export type DocumentsView = {
-    status?: DocumentStatus;
+    status?: ListedStatus;
     kind?: DocumentKind;
     sort?: DocumentColumn;
     dir?: SortDirection;
 };
 
 export const validateDocumentsView = (search: Record<string, unknown>): DocumentsView => ({
-    status: DOCUMENT_STATUSES.find((status) => status === search.status),
+    status: LISTED_STATUSES.find((status) => status === search.status),
     kind: DOCUMENT_KINDS.find((kind) => kind === search.kind),
     sort: DOCUMENT_COLUMNS.find((column) => column === search.sort),
     dir: SORT_DIRECTIONS.find((dir) => dir === search.dir),

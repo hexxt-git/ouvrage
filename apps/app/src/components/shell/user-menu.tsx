@@ -63,7 +63,7 @@ export function UserMenu({ me }: { me: { name: string; email: string } }) {
         <Menu>
             <MenuTrigger
                 aria-label={t("account.menu", { email: me.email })}
-                className="flex w-full items-center gap-2.5 overflow-clip rounded-control py-1.5 ps-1.5 text-start outline-none transition-[background-color,padding] duration-300 group-data-[open=false]/sidebar:ps-0.5 hover:bg-surface/50 focus-visible:ring-2 focus-visible:ring-ring data-open:bg-surface/60"
+                className="flex w-full items-center gap-2.5 overflow-clip rounded-control py-1.5 ps-1.5 text-start outline-none transition-[background-color,padding] duration-300 group-data-[open=false]/sidebar:ps-0.5 hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-ring data-open:bg-ink/9"
             >
                 <Avatar name={me.name || me.email} email={me.email} className="size-8 text-[11px]" />
                 <span className={cn("flex min-w-0 flex-1 flex-col", foldingLabel)}>

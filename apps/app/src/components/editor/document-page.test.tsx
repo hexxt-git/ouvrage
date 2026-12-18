@@ -229,6 +229,33 @@ test("it says how far the review is, and an edit puts it behind", async () => {
     ).toBeTruthy();
 });
 
+test("a check can be asked for, of what is on the screen", async () => {
+    const handlers = documentHandlers({
+        pace: 1,
+        change: (document) => ({ ...document, review: "done" }),
+    });
+    const calls: string[] = [];
+    show({
+        ...handlers,
+        "documents.save": (input: unknown) => {
+            calls.push("save");
+            return handlers["documents.save"](input);
+        },
+        "documents.check": (input: unknown) => {
+            calls.push("check");
+            handlers["documents.check"](input);
+        },
+    });
+    await text();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Check now" });
+    await userEvent.click(button);
+    expect(await screen.findByText("Checking the text…")).toBeTruthy();
+    await waitFor(() => expect(calls).toEqual(["save", "check"]));
+    expect(button.disabled).toBe(true);
+});
+
 test("an assistant that is off says so, without offering to ask again", async () => {
     show({
         ...documentHandlers({ pace: 1 }),
@@ -288,7 +315,7 @@ test("without a connection the changes stay on the device, and are saved when th
     await text();
     await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    expect(await screen.findByText(/Kept on this device/)).toBeTruthy();
+    expect(await screen.findByText("Offline, kept here")).toBeTruthy();
     cleanup();
 
     const handlers = documentHandlers({ pace: 1 });

@@ -201,7 +201,12 @@ export function Badge({
                 className,
             )}
         >
-            {dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
+            {dot && (
+                <span
+                    aria-hidden="true"
+                    className="size-1.5 animate-pop-in rounded-full bg-current motion-reduce:animate-none"
+                />
+            )}
             {children}
         </span>
     );

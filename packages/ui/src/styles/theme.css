@@ -37,6 +37,7 @@
     --color-edge: #dfe6ea;
     --color-hover: #ebeef2;
     --color-band: #f2f4f7;
+    --color-strip: #e1e5eb;
     --color-raised: #f8f9fb;
     --color-brand: #c9d0da;
     --color-block: rgb(255 255 255 / 0.24);
@@ -98,10 +99,23 @@
 
     /* How things move: they arrive fast and settle slowly. */
     --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
-    @keyframes rise {
+    /* Small parts only: a dot, a mark, a piece of a bar. */
+    --animate-pop-in: pop-in 400ms var(--ease-settle) backwards;
+    @keyframes pop-in {
         from {
-            opacity: 0;
-            transform: translateY(10px);
+            transform: scale(0.4);
+        }
+    }
+    --animate-grow-across: grow-across 600ms var(--ease-settle) backwards;
+    @keyframes grow-across {
+        from {
+            transform: scaleX(0.3);
+        }
+    }
+    --animate-grow-up: grow-up 600ms var(--ease-settle) backwards;
+    @keyframes grow-up {
+        from {
+            transform: scaleY(0.4);
         }
     }
 
@@ -153,6 +167,7 @@
     --color-edge: #2b2e32;
     --color-hover: #282a2e;
     --color-band: #17181b;
+    --color-strip: #17181b;
     --color-raised: #24272b;
     --color-brand: #383c42;
     --color-block: rgb(201 208 218 / 0.07);
@@ -186,40 +201,8 @@
     --color-tile-ink-deep: #c9d0da;
 }
 
-/* Rises into place when it comes on the page, after `--rise-delay`. */
-@utility rise {
-    @media (prefers-reduced-motion: no-preference) {
-        animation: rise 420ms var(--ease-settle) var(--rise-delay, 0ms) backwards;
-    }
-}
-/* The same for each child, one after the other. Those far down a long list are there at once. */
-@utility rise-each {
-    @media (prefers-reduced-motion: no-preference) {
-        & > :nth-child(-n + 12) {
-            animation: rise 420ms var(--ease-settle) var(--rise-delay, 0ms) backwards;
-        }
-        & > :nth-child(2) {
-            --rise-delay: 35ms;
-        }
-        & > :nth-child(3) {
-            --rise-delay: 70ms;
-        }
-        & > :nth-child(4) {
-            --rise-delay: 105ms;
-        }
-        & > :nth-child(5) {
-            --rise-delay: 140ms;
-        }
-        & > :nth-child(6) {
-            --rise-delay: 175ms;
-        }
-        & > :nth-child(7) {
-            --rise-delay: 210ms;
-        }
-        & > :nth-child(n + 8) {
-            --rise-delay: 245ms;
-        }
-    }
+@utility scrollbar-none {
+    scrollbar-width: none;
 }
 
 @layer base {

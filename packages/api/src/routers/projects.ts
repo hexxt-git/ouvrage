@@ -11,9 +11,7 @@ import {
     type ProjectStatus,
 } from "@ouvrage/shared";
 import { audit } from "../audit.js";
-import { openScripted } from "../interview/script.js";
-import { openState } from "../interview/state.js";
-import { loadState } from "../interview/stored.js";
+import { interviewsIn } from "../interview/open.js";
 import type { Samples } from "../samples.js";
 import { publish } from "../live.js";
 import type { Db } from "../store/db.js";
@@ -121,15 +119,15 @@ export const projectsRouter = router({
                         !ctx.samples.project(id, ctx.session.user) &&
                         (ctx.member.role === "admin" || (await isCreator(ctx.db, id, userId))),
                     documents: [...ctx.samples.written(id), ...found.documents],
-                    interview: await openScripted(ctx.db, ctx, found),
+                    interviews: await interviewsIn(ctx, found),
                 };
             const canRemove = ctx.member.role === "admin" || (await isCreator(ctx.db, id, userId));
             if (found.archivedAt) return { ...found, canRemove };
-            const [tasks, state] = await Promise.all([
+            const [tasks, interviews] = await Promise.all([
                 projectTasks(ctx.db, organizationId, found, { name, email }),
-                loadState(ctx.db, { organizationId, userId, projectId: id }),
+                interviewsIn(ctx, found),
             ]);
-            return { ...found, tasks, canRemove, interview: state ? openState(state) : null };
+            return { ...found, tasks, canRemove, interviews };
         }),
 
     /** The newest few, for the sidebar. */

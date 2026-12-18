@@ -26,6 +26,7 @@ Start with Sara. Worth opening:
   specification.
 - **Site inspections on a tablet**: the firm that inspects such sites. Four documents, one with a drawn screen, that the
   review checks against each other, and an interview left half way.
+- **Projects › Archived**: the same client's school yard, finished and put away; it can be read and restored.
 - **Knowledge base**: the firm's notes and files tagged by project, and the 133 entries on Algeria that come with Ouvrage.
 
 ## Run it

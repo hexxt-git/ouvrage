@@ -346,9 +346,14 @@ export function readState(state: State, id: string, project: Interview["project"
     };
 }
 
-export const openState = (state: State): OpenInterview | null =>
+export const openState = (state: State): Omit<OpenInterview, "id"> | null =>
     state.steps.length || Object.keys(state.typed).length || state.reading.length || state.files.length
-        ? { title: state.title, answers: answered(state), updatedAt: new Date(state.updatedAt) }
+        ? {
+              title: state.title,
+              kind: state.kind,
+              answers: answered(state),
+              updatedAt: new Date(state.updatedAt),
+          }
         : null;
 
 /** A question sent to others that still waits for them. */

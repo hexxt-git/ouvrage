@@ -114,7 +114,8 @@ export function BlockHandle({
     editor: Editor;
     /** The positioned element the handle and the text are in. */
     column: RefObject<HTMLElement | null>;
-    onAsk: () => void;
+    /** Asks the assistant about the blocks, where there is one. */
+    onAsk?: () => void;
 }) {
     const { t } = useTranslation();
     const [handle, setHandle] = useState<Handle>();
@@ -209,11 +210,13 @@ export function BlockHandle({
                 ITEMS.includes(kind) ? { type: kind, content: [line] } : line,
             );
         }
+        // The menu only opens in a text that has the focus, which the chain's `focus()` gives a frame later.
+        editor.view.focus();
         editor
             .chain()
-            .focus()
             .setTextSelection(at + (ITEMS.includes(kind) ? 2 : 1))
             .insertContent("/")
+            .scrollIntoView()
             .run();
     }
 
@@ -297,17 +300,19 @@ export function BlockHandle({
                         )}
                         {plain && (
                             <>
-                                <MenuItem
-                                    value="ask"
-                                    className="min-h-9"
-                                    onSelect={() => {
-                                        selectBlocks(editor, blocks);
-                                        onAsk();
-                                    }}
-                                >
-                                    <Icon name="chat" />
-                                    {t("editor.askChange")}
-                                </MenuItem>
+                                {onAsk && (
+                                    <MenuItem
+                                        value="ask"
+                                        className="min-h-9"
+                                        onSelect={() => {
+                                            selectBlocks(editor, blocks);
+                                            onAsk();
+                                        }}
+                                    >
+                                        <Icon name="chat" />
+                                        {t("editor.askChange")}
+                                    </MenuItem>
+                                )}
                                 <TurnInto
                                     editor={editor}
                                     onTurn={(name) => turnBlocks(editor, blocks, BLOCKS[name].turn)}

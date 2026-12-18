@@ -154,8 +154,16 @@ export type SentQuestion = {
     by: Person | null;
 };
 
-/** An interview left open, as its project shows it. */
-export type OpenInterview = Pick<Interview, "title" | "updatedAt"> & { answers: number };
+/** The interview people had when there was one per project. */
+export const FIRST_INTERVIEW = "first";
+
+/** A document being prepared: an interview left open, as the lists of documents show it. Only its person sees it. */
+export type OpenInterview = Pick<Interview, "title" | "kind" | "updatedAt"> & {
+    /** Which of the person's interviews in the project it is. */
+    id: string;
+    answers: number;
+};
+export type ListedInterview = OpenInterview & { project: Interview["project"] };
 
 /** What can be read for answers. */
 export const READABLE_FILES = [".pdf", ".docx", ".xlsx", ".md", ".txt", ".png", ".jpg", ".jpeg", ".webp"];

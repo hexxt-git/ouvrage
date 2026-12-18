@@ -10,14 +10,14 @@ const DONE_AT_MOST = 30;
 /** Questions sent to colleagues: theirs to answer, and on others for whoever sent them. */
 async function answers(db: Desk["db"], organizationId: string, projectId: string, me: Person) {
     return (await sentQuestions({ db, organizationId }, projectId)).flatMap(
-        ({ from, state, step, sent }): ProjectTask[] => {
+        ({ from, interviewId, state, step, sent }): ProjectTask[] => {
             const { question, assignees, status } = step;
             const task = {
                 id: sent.id,
                 type: "answer" as const,
                 document: { id: "", title: state.title ?? "", kind: state.kind ?? ("other" as const) },
                 count: 1,
-                ask: { id: sent.id, questionId: question.id, prompt: question.prompt, from },
+                ask: { id: sent.id, interviewId, questionId: question.id, prompt: question.prompt, from },
                 summary: "",
                 at: new Date(sent.settledAt ?? sent.at),
             };

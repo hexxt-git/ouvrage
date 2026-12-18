@@ -123,9 +123,16 @@ test("the seed fills a workspace that is already in use, once", { skip }, async 
             ["Lycée El Nour à Djelfa", "attention"],
         ],
     );
+    const away = (await projectPage(db, organizationId, { archived: true })).entries;
+    assert.deepEqual(
+        away.map(({ name }) => name),
+        SEED_PROJECTS.filter(({ archived }) => archived).map(({ name }) => name),
+    );
     for (const { documents } of SEED_PROJECTS)
         for (const { title, versions, issues = [] } of documents) {
-            const { id } = entries.flatMap((entry) => entry.documents).find((item) => item.title === title);
+            const { id } = [...entries, ...away]
+                .flatMap((entry) => entry.documents)
+                .find((item) => item.title === title);
             const stored = await findDocument(db, organizationId, id);
             assert.equal(stored.versions.length, versions.length);
             assert.equal(stored.versions[0].markdown, stored.markdown);

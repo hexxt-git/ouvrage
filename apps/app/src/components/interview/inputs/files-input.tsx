@@ -39,7 +39,7 @@ export function FilesInput({ input, value, onChange, labelledBy }: InputProps<"f
             onReject={() => toast.error(t("interview.files.rejected", { types: fileTypes(input.accept, t) }))}
         >
             <div className="flex flex-col gap-3">
-                <FileInputDropzone className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-card border border-dashed border-graphite/30 bg-raised px-5 py-6 text-center font-display transition-colors data-dragging:border-ink data-dragging:bg-hover">
+                <FileInputDropzone className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-card border border-dashed border-graphite/30 bg-raised px-5 py-6 text-center font-display transition-colors data-dragging:border-link data-dragging:bg-hover">
                     <p className="text-[15px] font-semibold text-ink">{t("interview.files.drop")}</p>
                     <FileInputTrigger className="gap-2 bg-surface">
                         <Icon name="upload" />

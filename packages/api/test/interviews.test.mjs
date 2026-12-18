@@ -59,23 +59,23 @@ test(
         const mine = caller(u1).interviews;
         const project = () => caller(u1).projects.get({ id: projectId });
         const { question } = await mine.get({ projectId, locale });
-        assert.equal((await project()).interview, null);
+        assert.deepEqual((await project()).interviews, []);
 
         const after = await mine.answer({ projectId, questionId: question.id, answer, locale });
         assert.equal(after.steps.length, 1);
-        assert.equal((await project()).interview.answers, 1);
+        assert.equal((await project()).interviews[0].answers, 1);
         assert.equal((await caller(u2).interviews.get({ projectId, locale })).steps.length, 0);
-        assert.equal((await caller(u2).projects.get({ id: projectId })).interview, null);
+        assert.deepEqual((await caller(u2).projects.get({ id: projectId })).interviews, []);
 
         await assert.rejects(mine.finish({ projectId }), { code: "PRECONDITION_FAILED" });
         await mine.skip({ projectId, questionId: "way" });
         await mine.skip({ projectId, questionId: "choose" });
         const before = (await project()).documents.length;
         const { id, title } = await mine.finish({ projectId });
-        const { documents, interview } = await project();
+        const { documents, interviews } = await project();
         assert.equal(documents.length, before + 1);
         assert.deepEqual([documents[0].id, documents[0].title, documents[0].status], [id, title, "draft"]);
-        assert.equal(interview, null);
+        assert.deepEqual(interviews, []);
 
         const { documents: editor } = caller(u1);
         assert.match((await editor.get({ id })).markdown, new RegExp(`^# ${title}`));
@@ -107,7 +107,7 @@ test(
         await mine.keep({ ...kept, answer: null });
         assert.deepEqual(await typed(), { need: { value: "300 tr", source: null } });
         assert.deepEqual((await caller(u3).interviews.get({ projectId, locale })).typed, {});
-        assert.equal((await caller(u2).projects.get({ id: projectId })).interview.answers, 0);
+        assert.equal((await caller(u2).projects.get({ id: projectId })).interviews[0].answers, 0);
 
         await mine.answer({ projectId, questionId: "need", answer, locale });
         assert.deepEqual(await typed(), {});
@@ -130,6 +130,38 @@ test("a question goes to several people, never to oneself", { skip }, async () =
         steps[0].assignees.map(({ email }) => email),
         emails,
     );
+});
+
+test("a person prepares several documents of a project at once", { skip }, async () => {
+    const { interviews, projects } = caller(u1);
+    const { id } = await projects.create({ name: "Two at once", client: "" });
+    const [one, two] = [randomUUID(), randomUUID()].map((interviewId) => ({ projectId: id, interviewId }));
+    const open = async () => (await projects.get({ id })).interviews.map((item) => [item.id, item.answers]);
+    await interviews.answer({ ...one, questionId: "need", answer, locale });
+    assert.deepEqual((await interviews.get({ ...two, locale })).steps, []);
+    await interviews.keep({ ...two, questionId: "need", value: "Tyres", answer: null, source: null, locale });
+    assert.deepEqual(await open(), [
+        [two.interviewId, 0],
+        [one.interviewId, 1],
+    ]);
+    const listed = (await interviews.open()).filter(({ project }) => project.id === id);
+    assert.deepEqual([listed.length, listed[0].project.name], [2, "Two at once"]);
+    assert.ok((await caller(u2).interviews.open()).every(({ project }) => project.id !== id));
+
+    await interviews.discard(two);
+    assert.deepEqual(await open(), [[one.interviewId, 1]]);
+    await interviews.skip({ ...one, questionId: "way" });
+    await interviews.skip({ ...one, questionId: "choose" });
+    await interviews.finish(one);
+    assert.deepEqual(await open(), []);
+    await assert.rejects(interviews.get({ projectId: id, interviewId: "a/b", locale }), {
+        code: "BAD_REQUEST",
+    });
+
+    await interviews.answer({ ...two, questionId: "need", answer, locale });
+    await projects.remove({ id });
+    const left = await db.query(`SELECT 1 FROM "interview" WHERE "projectId" LIKE $1`, [`%${id}%`]);
+    assert.equal(left.length, 0);
 });
 
 test("people, projects and documents can be found to be tagged", { skip }, async () => {

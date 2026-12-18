@@ -70,13 +70,10 @@ export function ProjectsPage({
                     count: archivedCount,
                     onShow: () => onViewChange({ archived: true }),
                 }}
-                className="rise [--rise-delay:50ms]"
+                className="-m-1 p-1"
             />
             {projects?.length ? (
-                <ul
-                    key={archived ? "archived" : view.status}
-                    className={cn(gridClass, "rise-each relative overflow-y-auto")}
-                >
+                <ul className={cn(gridClass, "relative overflow-y-auto")}>
                     {projects.map((project) => (
                         <ProjectCard key={project.id} project={project} archived={archived} />
                     ))}
@@ -84,7 +81,7 @@ export function ProjectsPage({
                     {hasMore && <LoadMore loaded={projects.length} onReach={loadMore} />}
                 </ul>
             ) : projects || failed ? (
-                <p className="rise rounded-panel border border-table-line px-5 py-16 text-center font-display text-subtitle font-medium text-balance text-muted">
+                <p className="rounded-panel border border-table-line px-5 py-16 text-center font-display text-subtitle font-medium text-balance text-muted">
                     {t(
                         failed
                             ? "projects.failed"

@@ -122,6 +122,7 @@ export function DocumentHeader({
         <div className="flex shrink-0 items-center gap-2.5">
             <span
                 role="status"
+                title={saving === "unreached" ? t("editor.unreachedHint") : undefined}
                 className={`font-display text-sm font-medium whitespace-nowrap max-xl:sr-only ${saving === "failed" ? "text-danger" : "text-muted"}`}
             >
                 {saving === "saved"

@@ -114,6 +114,11 @@ const STOP_WITHIN_MS = 3_000;
 
 export type Reviewer = { stop(): Promise<void> };
 
+let look: (() => void) | undefined;
+
+/** Has this process look for documents to read at once, for one somebody waits for. */
+export const wakeReviewer = () => look?.();
+
 /** Looks for documents to read every few seconds, for as long as the process runs. */
 export function startReviewer(reader: Reader = { db: AppDataSource, agent }): Reviewer {
     const stopping = new AbortController();
@@ -121,16 +126,19 @@ export function startReviewer(reader: Reader = { db: AppDataSource, agent }): Re
     const work = async () => {
         while (!stopping.signal.aborted && (await reviewNext(reader, stopping.signal)));
     };
-    const timer = setInterval(() => {
+    const start = () => {
         if (running.size >= AT_ONCE) return;
         const job: Promise<void> = work()
             .catch((error: unknown) => logger.error("agent: could not look for reviews", { error }))
             .finally(() => running.delete(job));
         running.add(job);
-    }, LOOK_EVERY_MS);
+    };
+    const timer = setInterval(start, LOOK_EVERY_MS);
+    look = start;
     return {
         async stop() {
             clearInterval(timer);
+            if (look === start) look = undefined;
             stopping.abort();
             await Promise.race([
                 Promise.allSettled(running),

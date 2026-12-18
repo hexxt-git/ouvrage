@@ -25,7 +25,7 @@ export function TabsList({
     return (
         <div
             className={cn(
-                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-band ps-1.5 pe-5.5",
+                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-strip ps-1.5 pe-5.5",
                 className,
             )}
         >
@@ -54,7 +54,7 @@ export function TabsTab({ className, ...props }: WithClass<ComponentProps<typeof
     return (
         <BaseTabsTab
             className={cn(
-                "relative h-[calc(100%-0.375rem)] cursor-pointer rounded-t-card px-5 pb-1.5 font-display first-of-type:px-4 text-base font-semibold whitespace-nowrap text-muted transition-colors outline-none",
+                "relative h-[calc(100%-0.375rem)] cursor-pointer rounded-t-card px-5 pb-1.5 font-display first-of-type:px-4 text-base font-semibold whitespace-nowrap text-ink-soft transition-colors outline-none",
                 "not-data-selected:hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 "data-selected:text-ink",
                 className,
@@ -64,12 +64,12 @@ export function TabsTab({ className, ...props }: WithClass<ComponentProps<typeof
     );
 }
 
-/** What is in it rises in. Its first child loses any line along its top: the selected tab opens straight into it. */
+/** Its first child loses any line along its top: the selected tab opens straight into it. */
 export function TabsPanel({ className, ...props }: WithClass<ComponentProps<typeof BaseTabsPanel>>) {
     return (
         <BaseTabsPanel
             className={cn(
-                "rise-each outline-none *:first:border-t-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                "outline-none *:first:border-t-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 className,
             )}
             {...props}

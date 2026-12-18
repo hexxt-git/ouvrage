@@ -92,6 +92,14 @@ test("an agent can create an account", async () => {
             { ref: "Create account", action: "press" },
         ],
     });
+    expect(await screen.findByText("Tick this box to continue.")).toBeTruthy();
+    expect(auth.signUp).not.toHaveBeenCalled();
+    await userEvent.click(
+        screen.getByRole("checkbox", {
+            name: "Ouvrage may use this to run my account.",
+        }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(result.ok, result.error?.message).toBe(true);
     await waitFor(() => expect(auth.signUp).toHaveBeenCalled());
     expect(auth.signUp).toHaveBeenCalledWith({
@@ -108,6 +116,7 @@ test("signing up leads to confirming the address", async () => {
     await userEvent.type(screen.getByLabelText("Name"), "Ada");
     await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Correct horse 1!");
+    await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(onSignedUp).toHaveBeenCalledWith("ada@example.com"));
 });
@@ -181,7 +190,9 @@ test("resetting refuses two different passwords until they match", async () => {
 
     await userEvent.clear(confirm);
     await userEvent.type(confirm, "A.c(d)+é 9$");
-    expect(screen.queryByText("The two passwords don't match.")).toBeNull();
+    // The announcer keeps its last words for a while.
+    const ignore = "[data-ui-sdk-announcer]";
+    expect(screen.queryByText("The two passwords don't match.", { ignore })).toBeNull();
     await userEvent.click(save);
     await waitFor(() => expect(auth.resetPassword).toHaveBeenCalled());
 });

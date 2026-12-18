@@ -173,6 +173,26 @@ test(
     },
 );
 
+test("a check asked for doesn't wait, and reads the same text again", { skip }, async () => {
+    const document = await written();
+    const { id } = document;
+    const agent = reviewer(document, [QUICKLY]);
+    await drain(agent);
+    await api().documents.check({ id });
+    assert.equal((await api().documents.get({ id })).review, "waiting");
+    await drain(agent);
+    assert.equal(agent.inputs.length, 2, "the same text, once more");
+    await edit(id, "day and night", "all day");
+    await api().documents.check({ id });
+    await drain(agent);
+    assert.equal(agent.inputs.length, 3, "without the minute of rest");
+    assert.equal((await api().documents.get({ id })).issues.length, 1);
+
+    await api().documents.setStatus({ id, status: "approved" });
+    await assert.rejects(api().documents.check({ id }), { code: "PRECONDITION_FAILED" });
+    await assert.rejects(api().documents.check({ id: randomUUID() }), { code: "NOT_FOUND" });
+});
+
 test(
     "sending for review has it read at once; an approved document and a demo are never read",
     { skip },

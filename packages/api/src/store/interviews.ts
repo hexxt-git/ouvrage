@@ -1,9 +1,28 @@
-import type { Person } from "@ouvrage/shared";
+import { FIRST_INTERVIEW, type Person } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 
-export type InterviewKey = { organizationId: string; userId: string; projectId: string };
+export type InterviewKey = {
+    organizationId: string;
+    userId: string;
+    projectId: string;
+    /** Which of the person's interviews in the project. */
+    interviewId: string;
+};
 
-const values = ({ organizationId, userId, projectId }: InterviewKey) => [organizationId, userId, projectId];
+/** What the column `projectId` holds: the project, then the interview unless it is the first. */
+const placeOf = ({ projectId, interviewId }: Pick<InterviewKey, "projectId" | "interviewId">) =>
+    interviewId === FIRST_INTERVIEW ? projectId : `${projectId}/${interviewId}`;
+const DEMO = "demo/";
+function fromPlace(place: string) {
+    const demo = place.startsWith(DEMO);
+    const [projectId = "", interviewId = FIRST_INTERVIEW] = place.slice(demo ? DEMO.length : 0).split("/");
+    return { demo, projectId, interviewId };
+}
+
+const values = (key: InterviewKey) => [key.organizationId, key.userId, placeOf(key)];
+export const idOf = (key: InterviewKey) => values(key).join("/");
+/** A workspace can stop being a demo, or become one: its scripted interviews are beside the others. */
+export const demoKey = (key: InterviewKey): InterviewKey => ({ ...key, projectId: DEMO + key.projectId });
 const OWN = `"organizationId" = $1 AND "userId" = $2 AND "projectId" = $3`;
 
 export async function interviewState<State extends object>(
@@ -19,9 +38,7 @@ export async function interviewState<State extends object>(
 
 /** Holds back other changes to the interview until the transaction ends, whether it is stored yet or not. */
 export async function lockInterview(tx: Db, key: InterviewKey) {
-    await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-        `interview/${values(key).join("/")}`,
-    ]);
+    await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`interview/${idOf(key)}`]);
 }
 
 export async function saveInterviewState(tx: Db, key: InterviewKey, state: object) {
@@ -33,18 +50,36 @@ export async function saveInterviewState(tx: Db, key: InterviewKey, state: objec
     );
 }
 
+/** Those one person has open in the workspace, the last touched first. `demo`: the scripted ones, or the others. */
+export async function ownInterviews<State extends object>(
+    db: Db,
+    { organizationId, userId }: Pick<InterviewKey, "organizationId" | "userId">,
+    demo: boolean,
+): Promise<{ projectId: string; interviewId: string; state: State }[]> {
+    const rows: { place: string; state: State }[] = await db.query(
+        `SELECT "projectId" AS "place", "state" FROM "interview"
+         WHERE "organizationId" = $1 AND "userId" = $2 ORDER BY "updatedAt" DESC`,
+        [organizationId, userId],
+    );
+    return rows
+        .map(({ place, state }) => ({ ...fromPlace(place), state }))
+        .filter((row) => row.demo === demo);
+}
+
 /** The interviews people have open in a project, with whose each one is. */
 export async function projectInterviews<State extends object>(
     db: Db,
     organizationId: string,
     projectId: string,
-): Promise<{ userId: string; person: Person; state: State }[]> {
-    return db.query(
-        `SELECT i."userId", json_build_object('name', u."name", 'email', u."email") AS "person", i."state"
+): Promise<{ userId: string; interviewId: string; person: Person; state: State }[]> {
+    const rows: { userId: string; place: string; person: Person; state: State }[] = await db.query(
+        `SELECT i."userId", i."projectId" AS "place", json_build_object('name', u."name", 'email', u."email") AS "person", i."state"
          FROM "interview" i JOIN "user" u ON u."id" = i."userId"
-         WHERE i."organizationId" = $1 AND i."projectId" = $2 ORDER BY i."userId"`,
+         WHERE i."organizationId" = $1 AND split_part(i."projectId", '/', 1) = $2
+         ORDER BY i."userId", i."projectId"`,
         [organizationId, projectId],
     );
+    return rows.map(({ place, ...row }) => ({ ...row, interviewId: fromPlace(place).interviewId }));
 }
 
 /** The members of a workspace who have these addresses. */
@@ -55,6 +90,15 @@ export async function userIdsOf(db: Db, organizationId: string, emails: string[]
         [organizationId, emails],
     );
     return rows.map(({ id }) => id);
+}
+
+/** Every interview of a project, a demo's included. */
+export async function deleteProjectInterviews(tx: Db, organizationId: string, projectId: string) {
+    await tx.query(
+        `DELETE FROM "interview"
+         WHERE "organizationId" = $1 AND split_part(regexp_replace("projectId", '^demo/', ''), '/', 1) = $2`,
+        [organizationId, projectId],
+    );
 }
 
 export async function deleteInterview(tx: Db, key: InterviewKey) {

@@ -3,6 +3,8 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { controlClass } from "@ouvrage/ui/input";
 import { cn } from "@ouvrage/ui/cn";
 import { RichTextRoot } from "@ouvrage/ui/rich-text";
+import { BlockHandle } from "@/components/editor/block-handle";
+import { BlockKeys } from "@/components/editor/block-moves";
 import { fieldContent } from "./content";
 import { SelectionMenu } from "./selection-menu";
 import { SlashMenu } from "./slash-menu";
@@ -36,7 +38,10 @@ export function RichText({
     placeholder?: string;
     /** One line, whose Enter submits the form around it. */
     single?: boolean;
-    /** A text of its own rather than an answer: with titles and tables, like a document. */
+    /**
+     * A text of its own rather than an answer: with titles and tables, like a document, and a handle beside each
+     * block, in a margin that sticks out at the start.
+     */
     page?: boolean;
     maxLength?: number;
     /** What Enter does instead of starting a line; Shift and Enter still does. */
@@ -60,14 +65,15 @@ export function RichText({
         shown.current = next;
         onValueChange(next);
     });
-    const [extensions] = useState(() =>
-        fieldContent({
+    const [extensions] = useState(() => [
+        ...fieldContent({
             single,
             page,
             max: maxLength,
             onEnter: single || onEnter ? () => enter.current?.() : undefined,
         }),
-    );
+        ...(page ? [BlockKeys] : []),
+    ]);
     const editor = useEditor({
         extensions,
         content,
@@ -81,6 +87,7 @@ export function RichText({
                 ...(named["aria-label"] && { "aria-label": named["aria-label"] }),
                 ...(named["aria-labelledby"] && { "aria-labelledby": named["aria-labelledby"] }),
                 ...(placeholder && { "aria-placeholder": placeholder }),
+                ...(page && { spellcheck: "false", autocorrect: "off" }),
             },
         },
     });
@@ -115,7 +122,7 @@ export function RichText({
             className={cn(
                 !bare && controlClass,
                 "rich-text relative cursor-text overflow-y-auto",
-                page && "rich-page",
+                page && "rich-page -ms-12 ps-12",
                 !bare &&
                     "border-edge py-3.5 text-base leading-6.5 tracking-normal focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/15",
                 className,
@@ -130,6 +137,7 @@ export function RichText({
                 </span>
             )}
             <EditorContent editor={editor} />
+            {page && <BlockHandle editor={editor} column={root} />}
             {!single && <SlashMenu editor={editor} />}
             {tags && <TagMenu editor={editor} />}
             <SelectionMenu editor={editor} blocks={page} />

@@ -37,7 +37,7 @@ import type { Answering } from "./use-answering";
 export const inkButton = "border-ink bg-ink text-surface shadow-none hover:bg-ink/85";
 export const quietButton = "h-12 px-3 text-sm tracking-normal";
 export const headingClass = "text-2xl leading-8 font-bold tracking-[-0.015em] text-balance text-ink";
-export const riseClass = "rise";
+export const riseClass = "animate-rise motion-reduce:animate-none";
 
 /** The form around the interview. A file dropped anywhere on it is read. */
 export function AnswerForm({
@@ -78,7 +78,7 @@ export function AnswerForm({
                 </form>
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-3 z-10 hidden flex-col items-center justify-center gap-2 rounded-card border border-dashed border-ink bg-surface/95 font-display group-data-dragging/drop:flex"
+                    className="pointer-events-none absolute inset-3 z-10 hidden flex-col items-center justify-center gap-2 rounded-card border border-dashed border-link bg-surface/95 font-display group-data-dragging/drop:flex"
                 >
                     <Icon name="upload" className="size-7 text-ink" />
                     <p className="text-xl font-bold text-ink">{t("interview.files.release")}</p>
