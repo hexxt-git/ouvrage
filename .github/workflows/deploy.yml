@@ -12,9 +12,6 @@ concurrency:
     group: deploy
     cancel-in-progress: false
 
-env:
-    PUBLIC_URL: https://ih-c2c.ideacrafters.com
-
 jobs:
     check:
         runs-on: ubuntu-24.04-arm
@@ -64,7 +61,7 @@ jobs:
               with:
                   context: .
                   target: ${{ matrix.target }}
-                  build-args: PUBLIC_URL=${{ env.PUBLIC_URL }}
+                  build-args: PUBLIC_URL=https://ih-c2c.ideacrafters.com
                   push: true
                   provenance: false
                   tags: ghcr.io/hexxt-git/ouvrage-${{ matrix.target }}:${{ github.sha }}
@@ -95,4 +92,4 @@ jobs:
                   echo "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
                       -o ServerAliveInterval=15 "$DEPLOY_TARGET" "$GITHUB_SHA"
             - name: Check the public address
-              run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$PUBLIC_URL/api/health"
+              run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://ih-c2c.ideacrafters.com/api/health
