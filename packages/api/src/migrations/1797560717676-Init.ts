@@ -15,19 +15,13 @@ export class Init1797560717676 implements MigrationInterface {
         await queryRunner.query(`CREATE INDEX "verification_identifier_idx" ON "verification"  ("identifier") `);
         await queryRunner.query(`CREATE TABLE "rateLimit" ("id" text NOT NULL, "key" text NOT NULL, "count" integer NOT NULL, "lastRequest" bigint NOT NULL, CONSTRAINT "rateLimit_pkey" PRIMARY KEY ("id"))`);
         await queryRunner.query(`CREATE UNIQUE INDEX "rateLimit_key_key" ON "rateLimit"  ("key") `);
-        await queryRunner.query(`CREATE TABLE "document" ("id" uuid NOT NULL DEFAULT gen_random_uuid(), "ownerId" text NOT NULL, "title" text NOT NULL, "kind" text NOT NULL, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "document_kind_check" CHECK ("kind" IN ('prd', 'brd', 'srs', 'frd', 'other')), CONSTRAINT "document_pkey" PRIMARY KEY ("id"))`);
-        await queryRunner.query(`CREATE INDEX "document_ownerId_idx" ON "document"  ("ownerId") `);
         await queryRunner.query(`ALTER TABLE "session" ADD CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE "account" ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "document" ADD CONSTRAINT "document_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "document" DROP CONSTRAINT "document_ownerId_fkey"`);
         await queryRunner.query(`ALTER TABLE "account" DROP CONSTRAINT "account_userId_fkey"`);
         await queryRunner.query(`ALTER TABLE "session" DROP CONSTRAINT "session_userId_fkey"`);
-        await queryRunner.query(`DROP INDEX "public"."document_ownerId_idx"`);
-        await queryRunner.query(`DROP TABLE "document"`);
         await queryRunner.query(`DROP INDEX "public"."rateLimit_key_key"`);
         await queryRunner.query(`DROP TABLE "rateLimit"`);
         await queryRunner.query(`DROP INDEX "public"."verification_identifier_idx"`);

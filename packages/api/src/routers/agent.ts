@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { agentConfigured, type DraftEvent, type DraftSection } from "@ouvrage/agent";
 import { DOCUMENT_KINDS, documentTitleSchema, LOCALES } from "@ouvrage/shared";
-import { logger } from "../log.js";
+import { logger } from "../logger.js";
 import { protectedProcedure, publicProcedure, router } from "../trpc.js";
 
 export type DraftStreamEvent = DraftEvent | { type: "done"; sections: DraftSection[] };

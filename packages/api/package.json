@@ -15,8 +15,8 @@
             "default": "./dist/env.js"
         },
         "./log": {
-            "types": "./dist/log.d.ts",
-            "default": "./dist/log.js"
+            "types": "./dist/logger.d.ts",
+            "default": "./dist/logger.js"
         }
     },
     "files": [

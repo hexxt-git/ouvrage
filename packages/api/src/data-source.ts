@@ -1,11 +1,13 @@
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
 import { authEntities } from "./entities/auth.js";
-import { appEntities } from "./entities/document.js";
+import { logEntities } from "./entities/log.js";
+import { organizationEntities } from "./entities/organization.js";
+import { projectEntities } from "./entities/project.js";
 import { env } from "./env.js";
 import { migrations } from "./migrations/index.js";
 
-export const entities = [...authEntities, ...appEntities];
+export const entities = [...authEntities, ...organizationEntities, ...logEntities, ...projectEntities];
 
 export function dataSourceOptions(url = env.DATABASE_URL): DataSourceOptions {
     return {

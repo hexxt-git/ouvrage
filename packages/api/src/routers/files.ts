@@ -11,6 +11,7 @@ const keyPrefix = (userId: string) => `users/${userId}/`;
 export const filesRouter = router({
     /** The browser uploads straight to storage with the returned link; the server never holds the bytes. */
     createUpload: protectedProcedure
+        .meta({ audit: false })
         .input(
             z.object({
                 name: z.string().trim().min(1).max(200),

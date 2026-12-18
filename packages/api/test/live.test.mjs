@@ -7,6 +7,7 @@ import {
     createCallerFactory,
     createDataSource,
     liveBus,
+    publish,
     startLiveListener,
 } from "../dist/index.js";
 
@@ -48,36 +49,54 @@ const caller = (id) =>
         draft: async () => [],
     });
 
-test("creating a document announces it through Postgres to its owner's stream", { skip }, async () => {
+const event = { type: "test.ping", id: randomUUID() };
+
+test("a published event reaches its user's stream through Postgres", { skip }, async () => {
     const controller = new AbortController();
     const stream = await caller(userId).live.events(undefined, { signal: controller.signal });
     const next = stream[Symbol.asyncIterator]().next();
 
-    const created = await caller(userId).documents.create({ title: "Live PRD", kind: "prd" });
+    await db.transaction((tx) => publish(tx, { userIds: [userId], event }));
     const { value } = await Promise.race([
         next,
         new Promise((_, reject) => setTimeout(() => reject(new Error("no live event within 3 s")), 3000)),
     ]);
     controller.abort();
 
-    assert.deepEqual(value, { type: "document.created", id: created.id });
-    assert.deepEqual(
-        (await caller(userId).documents.list()).map((row) => row.title),
-        ["Live PRD"],
-    );
+    assert.deepEqual(value, event);
 });
 
-test("a user never sees another user's documents or events", { skip }, async () => {
+test("a user never sees another user's events", { skip }, async () => {
     const received = [];
-    const onEnvelope = (envelope) => envelope.userIds.includes(otherId) && received.push(envelope);
+    const controller = new AbortController();
+    const stream = await caller(otherId).live.events(undefined, { signal: controller.signal });
+    void (async () => {
+        for await (const value of stream) received.push(value);
+    })().catch(() => {});
+
+    const arrived = once(liveBus, "envelope");
+    await db.transaction((tx) => publish(tx, { userIds: [userId], event }));
+    await arrived;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    controller.abort();
+
+    assert.deepEqual(received, []);
+});
+
+test("a rolled back transaction announces nothing", { skip }, async () => {
+    const received = [];
+    const onEnvelope = (envelope) => received.push(envelope);
     liveBus.on("envelope", onEnvelope);
-    const created = await caller(userId).documents.create({ title: "Private", kind: "brd" });
-    await once(liveBus, "envelope");
+    await db
+        .transaction(async (tx) => {
+            await publish(tx, { userIds: [userId], event });
+            throw new Error("rollback");
+        })
+        .catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 300));
     liveBus.off("envelope", onEnvelope);
 
     assert.deepEqual(received, []);
-    assert.deepEqual(await caller(otherId).documents.list(), []);
-    await assert.rejects(caller(otherId).documents.remove({ id: created.id }), { code: "NOT_FOUND" });
 });
 
 test("the entities match the migrations", { skip }, async () => {

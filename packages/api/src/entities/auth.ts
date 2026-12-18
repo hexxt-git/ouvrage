@@ -53,6 +53,10 @@ export class Session {
     @Column({ type: "text", nullable: true })
     userAgent: string | null;
 
+    /** The workspace this session works in; set by the organization plugin. */
+    @Column({ type: "text", nullable: true })
+    activeOrganizationId: string | null;
+
     @Column({ type: "timestamptz", default: () => "now()" })
     createdAt: Date;
 

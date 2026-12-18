@@ -28,16 +28,32 @@ const fields = {
     S3_REGION: withDefault(z.string(), "us-east-1"),
     OPENROUTER_API_KEY: optional(z.string().startsWith("sk-or-", "must be an OpenRouter key")),
     AGENT_MODEL: optional(z.string()),
+    PLUNK_API_KEY: optional(z.string().startsWith("sk_", "must be a Plunk secret key")),
+    EMAIL_FROM: withDefault(z.email(), "noreply@ouvrage.hexxt.dev"),
+    EMAIL_FROM_NAME: withDefault(z.string().min(1), "Ouvrage"),
+    AUTH_DEV_CODE: optional(z.string().regex(/^\d{6}$/, "must be six digits")),
     TYPEORM_LOGGING: withDefault(z.enum(["true", "false"]), "false"),
 };
 
 const lenient = z.object(fields);
 export type Env = z.output<typeof lenient>;
 
-const serverEnv = z.object({
-    ...fields,
-    AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
-});
+const serverEnv = z
+    .object({
+        ...fields,
+        AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+    })
+    .superRefine((value, ctx) => {
+        if (value.NODE_ENV !== "production") return;
+        if (!value.PLUNK_API_KEY)
+            ctx.addIssue({ code: "custom", path: ["PLUNK_API_KEY"], message: "is required in production" });
+        if (value.AUTH_DEV_CODE)
+            ctx.addIssue({
+                code: "custom",
+                path: ["AUTH_DEV_CODE"],
+                message: "must not be set in production",
+            });
+    });
 
 export class EnvError extends Error {
     name = "EnvError";

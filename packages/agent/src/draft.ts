@@ -13,6 +13,8 @@ import { agentModel } from "./model.js";
 import { saveSectionTool, type DraftSection } from "./tools/save-section.js";
 
 const KIND_NAMES: Record<DocumentKind, string> = {
+    cdc: "cahier des charges",
+    tdr: "terms of reference (termes de référence)",
     prd: "product requirements document (PRD)",
     brd: "business requirements document (BRD)",
     srs: "software requirements specification (SRS)",

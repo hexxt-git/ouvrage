@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import pg from "pg";
 import type { LiveEnvelope } from "@ouvrage/shared";
 import type { Db } from "./store/db.js";
-import { logger } from "./log.js";
+import { logger } from "./logger.js";
 
 /**
  * Live updates go through Postgres: a write publishes with NOTIFY (delivered on commit, so a rolled
@@ -15,9 +15,14 @@ export const LIVE_CHANNEL = "ouvrage_live";
 export const liveBus = new EventEmitter();
 liveBus.setMaxListeners(0);
 
-/** NOTIFY payloads are capped at 8000 bytes: events carry ids, never rows. */
-export async function publish(db: Db, envelope: LiveEnvelope) {
-    await db.query("SELECT pg_notify($1, $2)", [LIVE_CHANNEL, JSON.stringify(envelope)]);
+const USERS_PER_NOTIFY = 100;
+
+/** NOTIFY payloads are capped at 8000 bytes: events carry ids, never rows, and a long list of users is split. */
+export async function publish(db: Db, { userIds, event }: LiveEnvelope) {
+    for (let at = 0; at < userIds.length; at += USERS_PER_NOTIFY) {
+        const envelope: LiveEnvelope = { userIds: userIds.slice(at, at + USERS_PER_NOTIFY), event };
+        await db.query("SELECT pg_notify($1, $2)", [LIVE_CHANNEL, JSON.stringify(envelope)]);
+    }
 }
 
 export type LiveListener = { stop(): Promise<void> };
