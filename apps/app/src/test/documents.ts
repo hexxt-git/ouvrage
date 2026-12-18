@@ -56,6 +56,11 @@ export function documentHandlers({
             store.setStatus(id, status);
             return { status };
         },
+        "documents.rename": (input: unknown) => {
+            const { id, title } = input as { id: string; title: string };
+            store.rename(id, title);
+        },
+        "documents.remove": () => {},
         "documents.restore": (input: unknown) => {
             const { id, versionId } = input as { id: string; versionId: string };
             return found(store.restore(id, versionId, ME));

@@ -37,7 +37,7 @@ export async function keepDocument(
     const document = { title, kind, markdown: markdownOf(title, draft) };
     const { name, email } = session.user;
     if (samples.project(project.id, { name, email }))
-        return { id: samples.addDocument(organizationId, project, document)!.id, title };
+        return { id: samples.addDocument(project, document)!.id, title };
     const { id } = await insertDocument(tx, userId, { projectId: project.id, ...document });
     await audit(tx, { organizationId, actor: session.user, action: "document.created", subject: title });
     await publish(tx, {

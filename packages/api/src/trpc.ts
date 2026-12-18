@@ -103,8 +103,16 @@ export const organizationProcedure = protectedProcedure.use(async ({ ctx, next }
     if (!organizationId) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "no active workspace" });
     const member = await membership(ctx.db, ctx.userId, organizationId);
     if (!member) throw new TRPCError({ code: "FORBIDDEN" });
-    return next({ ctx: { ...ctx, organizationId, member, samples: samplesFor(member.demo) } });
+    return next({
+        ctx: { ...ctx, organizationId, member, samples: samplesFor(member.demo, organizationId) },
+    });
 });
+
+/** Who may delete a project, or a document in one: whoever created the project, and admins. */
+export const mayRemove =
+    ({ userId, member }: { userId: string; member: { role: string } }) =>
+    (createdById: string | null) =>
+        member.role === "admin" || createdById === userId;
 
 export const adminProcedure = organizationProcedure.use(({ ctx, next }) => {
     if (ctx.member.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });

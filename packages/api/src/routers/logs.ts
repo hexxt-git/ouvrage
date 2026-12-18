@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LOG_AREAS } from "@ouvrage/shared";
+import { LOG_MODULES } from "@ouvrage/shared";
 import { logPage } from "../store/logs.js";
 import { organizationProcedure, router } from "../trpc.js";
 
@@ -7,7 +7,7 @@ export const logsRouter = router({
     list: organizationProcedure
         .input(
             z.object({
-                area: z.enum(LOG_AREAS).optional(),
+                module: z.enum(LOG_MODULES).optional(),
                 search: z.string().trim().max(200).optional(),
                 cursor: z
                     .string()

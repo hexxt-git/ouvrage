@@ -7,15 +7,21 @@ import {
     addImageSchema,
     askAssistantSchema,
     dismissIssueSchema,
+    DOCUMENT_STATUSES,
     documentStatusSchema,
     exportDocumentSchema,
+    listDocumentsSchema,
     RECENT_DOCUMENTS,
+    renameDocumentSchema,
     restoreVersionSchema,
     saveDocumentSchema,
     settleEditsSchema,
     type AssistantEvent,
     type AssistantMessage,
+    type DocumentColumn,
     type DocumentDetails,
+    type ListDocumentsInput,
+    type ListedDocument,
     type DocumentStatus,
     type LogAction,
     type PresetId,
@@ -37,20 +43,23 @@ import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
     addMessages,
+    deleteDocument,
+    documentPage,
     findDocument,
     findVersion,
     recentDocuments,
+    renameDocument,
     restoreText,
     saveText,
     setDocumentStatus,
     settleProposals,
 } from "../store/documents.js";
-import { documentIssues, setIssueDismissed } from "../store/issues.js";
+import { documentIssues, openIssues, setIssueDismissed } from "../store/issues.js";
 import { organizationDetails } from "../store/organizations.js";
-import { findProject } from "../store/projects.js";
+import { findProject, isCreator } from "../store/projects.js";
 import { streamed } from "../streamed.js";
 import { tellDocument, tellProjects } from "../tell.js";
-import { organizationProcedure, router } from "../trpc.js";
+import { mayRemove, organizationProcedure, router } from "../trpc.js";
 
 function found<T>(answer: T | null | undefined): T {
     if (!answer) throw new TRPCError({ code: "NOT_FOUND" });
@@ -58,24 +67,67 @@ function found<T>(answer: T | null | undefined): T {
 }
 
 /** Refuses what the store refused. */
-function allowed<T>(answer: T): Exclude<T, "notFound" | "locked"> {
+function allowed<T>(answer: T): Exclude<T, "notFound" | "locked" | "forbidden"> {
     if (answer === "notFound") throw new TRPCError({ code: "NOT_FOUND" });
+    if (answer === "forbidden") throw new TRPCError({ code: "FORBIDDEN" });
     if (answer === "locked")
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The document is approved." });
-    return answer as Exclude<T, "notFound" | "locked">;
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The document can't be changed." });
+    return answer as Exclude<T, "notFound" | "locked" | "forbidden">;
 }
 
 /** The samples' store, when it is one of its documents; every other one is in the database. */
-const sampleStore = (samples: Samples, organizationId: string, id: string) => {
-    const store = samples.documentStore(organizationId);
+const sampleStore = (samples: Samples, id: string) => {
+    const store = samples.documentStore();
     return store?.get(id) && store;
 };
 
+/** The samples under the same filters, in the same order. */
+function sampleList(
+    documents: ListedDocument[],
+    { search = "", status, kind, sort, order }: ListDocumentsInput,
+) {
+    const needle = search.toLowerCase();
+    const compare: Record<DocumentColumn, (a: ListedDocument, b: ListedDocument) => number> = {
+        title: (a, b) => a.title.localeCompare(b.title),
+        project: (a, b) => a.project.name.localeCompare(b.project.name),
+        status: (a, b) => DOCUMENT_STATUSES.indexOf(a.status) - DOCUMENT_STATUSES.indexOf(b.status),
+        issues: (a, b) => a.issues - b.issues,
+        edited: (a, b) => a.updatedAt.getTime() - b.updatedAt.getTime(),
+    };
+    return documents
+        .filter(
+            (document) =>
+                (!status || document.status === status) &&
+                (!kind || document.kind === kind) &&
+                `${document.title}\n${document.project.name}`.toLowerCase().includes(needle),
+        )
+        .sort(
+            (a, b) =>
+                (order === "asc" ? 1 : -1) * compare[sort](a, b) ||
+                b.updatedAt.getTime() - a.updatedAt.getTime(),
+        );
+}
+
+/** The same to change one: refused once its project is archived. */
+const writableSample = (samples: Samples, id: string) => {
+    if (samples.document(id)?.archived) allowed("locked");
+    return sampleStore(samples, id);
+};
+
 async function stored(
-    { db, organizationId, agent }: { db: Db; organizationId: string; agent: Agent },
+    {
+        db,
+        organizationId,
+        agent,
+        userId,
+        member,
+    }: { db: Db; organizationId: string; agent: Agent; userId: string; member: { role: string } },
     id: string,
 ): Promise<DocumentDetails> {
-    const document = found(await findDocument(db, organizationId, id));
+    const row = found(await findDocument(db, organizationId, id));
+    const canRemove =
+        !row.archived && (member.role === "admin" || (await isCreator(db, row.project.id, userId)));
+    const document = { ...row, canRemove };
     return agent.configured() ? document : { ...document, review: null };
 }
 
@@ -115,11 +167,30 @@ export const documentsRouter = router({
         ].slice(0, RECENT_DOCUMENTS),
     ),
 
+    /** A page of every document of the workspace, outside archived projects. The samples follow the stored ones. */
+    list: organizationProcedure.input(listDocumentsSchema).query(async ({ ctx, input }) => {
+        const { db, organizationId, userId, member } = ctx;
+        const { name, email } = ctx.session.user;
+        const issues = new Map<string, number>();
+        for (const { document } of await openIssues(db, organizationId))
+            issues.set(document.id, (issues.get(document.id) ?? 0) + 1);
+        const page = await documentPage(db, organizationId, input, issues, {
+            userId,
+            admin: member.role === "admin",
+        });
+        const samples = sampleList(ctx.samples.listed({ name, email }), input);
+        return {
+            entries: page.next === null ? [...page.entries, ...samples] : page.entries,
+            next: page.next,
+            total: page.total + samples.length,
+        };
+    }),
+
     get: organizationProcedure
         .input(z.object({ id: z.string().min(1).max(100) }))
         .query(
             async ({ ctx, input: { id } }): Promise<DocumentDetails> =>
-                ctx.samples.documentStore(ctx.organizationId)?.get(id) ?? (await stored(ctx, id)),
+                ctx.samples.document(id) ?? (await stored(ctx, id)),
         ),
 
     /** A person's edits are one entry in the log until a version is kept. */
@@ -127,7 +198,7 @@ export const documentsRouter = router({
         .meta({ audit: "document.edited" })
         .input(saveDocumentSchema)
         .mutation(async ({ ctx, input }): Promise<SavedDocument> => {
-            const sample = sampleStore(ctx.samples, ctx.organizationId, input.id);
+            const sample = writableSample(ctx.samples, input.id);
             if (sample) {
                 const { markdown, revision, updatedAt } = found(sample.save(input.id, input.markdown));
                 return { saved: true, markdown, revision, updatedAt };
@@ -165,7 +236,7 @@ export const documentsRouter = router({
         .meta({ audit: false })
         .input(dismissIssueSchema)
         .mutation(async ({ ctx, input }) => {
-            const sample = sampleStore(ctx.samples, ctx.organizationId, input.id);
+            const sample = writableSample(ctx.samples, input.id);
             if (sample) return void sample.dismissIssue(input.id, input.issueId, input.dismissed);
             await ctx.db.transaction(async (tx) => {
                 found(await setIssueDismissed(tx, ctx.organizationId, input));
@@ -179,7 +250,7 @@ export const documentsRouter = router({
         .meta({ audit: false })
         .input(settleEditsSchema)
         .mutation(async ({ ctx, input: { id, edits, state } }) => {
-            const sample = sampleStore(ctx.samples, ctx.organizationId, id);
+            const sample = writableSample(ctx.samples, id);
             if (sample) return void sample.settleEdits(id, edits, state);
             found(
                 await ctx.db.transaction((tx) => settleProposals(tx, ctx.organizationId, id, edits, state)),
@@ -191,7 +262,7 @@ export const documentsRouter = router({
         .input(documentStatusSchema)
         .mutation(async ({ ctx, input: { id, status } }) => {
             const { organizationId } = ctx;
-            const sample = sampleStore(ctx.samples, organizationId, id);
+            const sample = writableSample(ctx.samples, id);
             if (sample) {
                 sample.setStatus(id, status);
                 return { status };
@@ -212,13 +283,57 @@ export const documentsRouter = router({
             return { status };
         }),
 
+    /** Not once it is approved: it has to be reopened first, like its text. */
+    rename: organizationProcedure
+        .meta({ audit: "document.renamed" })
+        .input(renameDocumentSchema)
+        .mutation(async ({ ctx, input: { id, title } }) => {
+            const { organizationId } = ctx;
+            const sample = writableSample(ctx.samples, id);
+            if (sample) {
+                if (sample.get(id)?.status === "approved") allowed("locked");
+                return void sample.rename(id, title);
+            }
+            await ctx.db.transaction(async (tx) => {
+                const { changed } = allowed(await renameDocument(tx, organizationId, id, title));
+                if (!changed) return;
+                await audit(tx, {
+                    organizationId,
+                    actor: ctx.session.user,
+                    action: "document.renamed",
+                    subject: title,
+                });
+                await tellDocument(tx, organizationId, id);
+                await tellProjects(tx, organizationId);
+            });
+        }),
+
+    /** Deletes it for good, with its versions. A sample can't be. */
+    remove: organizationProcedure
+        .meta({ audit: "document.removed" })
+        .input(z.object({ id: z.string().min(1).max(100) }))
+        .mutation(async ({ ctx, input: { id } }) => {
+            const { organizationId } = ctx;
+            await ctx.db.transaction(async (tx) => {
+                const { title } = allowed(await deleteDocument(tx, organizationId, id, mayRemove(ctx)));
+                await audit(tx, {
+                    organizationId,
+                    actor: ctx.session.user,
+                    action: "document.removed",
+                    subject: title,
+                });
+                await tellDocument(tx, organizationId, id);
+                await tellProjects(tx, organizationId);
+            });
+        }),
+
     restore: organizationProcedure
         .meta({ audit: "document.restored" })
         .input(restoreVersionSchema)
         .mutation(async ({ ctx, input }): Promise<DocumentDetails> => {
             const { organizationId, userId } = ctx;
             const { name, email } = ctx.session.user;
-            const sample = sampleStore(ctx.samples, organizationId, input.id);
+            const sample = writableSample(ctx.samples, input.id);
             if (sample) return found(sample.restore(input.id, input.versionId, { name, email }));
             return ctx.db.transaction(async (tx) => {
                 const { title } = allowed(await restoreText(tx, organizationId, userId, input));
@@ -244,7 +359,7 @@ export const documentsRouter = router({
         input,
         signal,
     }): AsyncGenerator<AssistantEvent> {
-        const sample = sampleStore(ctx.samples, ctx.organizationId, input.id);
+        const sample = sampleStore(ctx.samples, input.id);
         if (sample) {
             const message = found(sample.ask(input));
             for (const text of inPieces(message.text)) {
@@ -294,7 +409,7 @@ export const documentsRouter = router({
                             request,
                             quote,
                             section,
-                            locked: document.status === "approved",
+                            locked: document.status === "approved" || Boolean(document.archived),
                             images: imageShelf(ctx.storage, ctx.organizationId),
                         },
                         {
@@ -329,7 +444,7 @@ export const documentsRouter = router({
         .mutation(async ({ ctx, input: { id, format, versionId, locale } }) => {
             const { db, organizationId, samples, storage, userId } = ctx;
             const { name, email } = ctx.session.user;
-            const sample = sampleStore(samples, organizationId, id)?.get(id);
+            const sample = sampleStore(samples, id)?.get(id);
             const document = sample ?? found(await findDocument(db, organizationId, id));
             const latest = sample ? versionOf(sample) : await findVersion(db, id);
             const older = !versionId

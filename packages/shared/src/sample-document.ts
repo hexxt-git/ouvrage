@@ -395,6 +395,8 @@ export function sampleDocumentStore(opened = openDocument) {
     }
     return {
         get,
+        /** Only if it was opened before. */
+        opened: (id: string) => documents.get(id),
         add(document: DocumentDetails) {
             documents.set(document.id, document);
             written.unshift(document.id);
@@ -420,6 +422,7 @@ export function sampleDocumentStore(opened = openDocument) {
                 })),
             })),
         setStatus: (id: string, status: DocumentStatus) => change(id, () => ({ status })),
+        rename: (id: string, title: string) => change(id, () => ({ title })),
         /** The text it replaces is kept as a version of its own. */
         restore(id: string, versionId: string, by: Person) {
             const version = get(id)?.versions.find((item) => item.id === versionId);

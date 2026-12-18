@@ -412,6 +412,40 @@ test("files at the start are read once and answer what they can in one go", { sk
     assert.ok(caller);
 });
 
+test("an entry of the knowledge base can be searched for the answer to a question", { skip }, async () => {
+    const {
+        projectId,
+        mine,
+        caller,
+        calls,
+        answer: reply,
+        asks,
+    } = await setUp({
+        answerFrom: async ({ files }) => ({ text: files[0].markdown, value: files[0].markdown }),
+    });
+    await reply("need", "Trucks");
+    await asks("q1");
+    const { id } = await caller(amina).knowledge.addNote({
+        title: "Fleet rules",
+        markdown: "Trucks last 8 years.",
+    });
+    const look = (entry) => mine.look({ projectId, questionId: "q1", entry });
+    const { answer } = await look({ origin: "company", id });
+    assert.equal(answer.text, "Trucks last 8 years.");
+    assert.equal(calls.readFile.length, 0);
+
+    const [own] = (await caller(amina).knowledge.entries({ locale })).entries;
+    await look({ origin: "ouvrage", id: own.id });
+    assert.equal(calls.answerFrom.at(-1).files[0].name, own.title);
+
+    await assert.rejects(look({ origin: "company", id: randomUUID() }), { code: "NOT_FOUND" });
+    const { id: theirs } = await caller(outsider, otherId).knowledge.addNote({
+        title: "Secret",
+        markdown: "Secret.",
+    });
+    await assert.rejects(look({ origin: "company", id: theirs }), { code: "NOT_FOUND" });
+});
+
 test("a file that can't be read is named, and the question is still there", { skip }, async () => {
     const { projectId, mine, upload, until, acts } = await setUp();
     acts.readFile = async () => {

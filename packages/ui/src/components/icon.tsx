@@ -95,6 +95,11 @@ const ICONS = {
     "even-columns": "icon-even-columns size-4.5",
     clear: "icon-clear size-4.5",
     "open-link": "icon-open-link size-4.5",
+    archive: "icon-archive size-4.5",
+    unarchive: "icon-unarchive size-4.5",
+    "file-pdf": "icon-file-pdf size-5.5",
+    "file-word": "icon-file-word size-5.5",
+    "file-markdown": "icon-file-markdown size-5.5",
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -19,7 +19,7 @@ export function AlertDialogBackdrop({ className, ...props }: WithClass<Component
     return (
         <BaseBackdrop
             className={cn(
-                "fixed inset-0 bg-black/40 transition-opacity duration-150",
+                "fixed inset-0 bg-black/40 transition-opacity duration-200",
                 "data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
                 className,
             )}
@@ -34,7 +34,7 @@ export function AlertDialogContent({ className, ...props }: WithClass<ComponentP
             className={cn(
                 "fixed top-1/2 left-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
                 "flex flex-col gap-3 rounded-card border border-line bg-surface p-6 text-ink shadow-xl",
-                "transition-[opacity,scale] duration-150 data-starting-style:scale-96 data-starting-style:opacity-0",
+                "transition-[opacity,scale] duration-250 ease-settle data-starting-style:scale-96 data-starting-style:opacity-0",
                 "data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none",
                 className,
             )}

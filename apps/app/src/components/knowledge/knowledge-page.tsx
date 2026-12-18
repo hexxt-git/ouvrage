@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { KNOWLEDGE_AREAS, type KnowledgeArea, type KnowledgeOrigin } from "@ouvrage/shared";
 import { buttonClass } from "@ouvrage/ui/button";
-import { FileInputTrigger } from "@ouvrage/ui/file-input";
 import { FilterTab, FilterTabs } from "@ouvrage/ui/filter-tabs";
 import { Icon } from "@ouvrage/ui/icon";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ouvrage/ui/tabs";
@@ -84,20 +83,14 @@ export function KnowledgePage({
                 title={t("nav.knowledgeBase")}
                 subtitle={t("knowledge.subtitle")}
                 actions={
-                    <>
-                        <Link
-                            to="/knowledge/note"
-                            search={{ project: view.project }}
-                            className={buttonClass("outline", "lg")}
-                        >
-                            <Icon name="pencil" />
-                            {t("knowledge.writeNote")}
-                        </Link>
-                        <FileInputTrigger variant="primary" size="lg">
-                            <Icon name="add" />
-                            {t("knowledge.addFiles")}
-                        </FileInputTrigger>
-                    </>
+                    <Link
+                        to="/knowledge/note"
+                        search={{ project: view.project }}
+                        className={buttonClass("primary", "lg")}
+                    >
+                        <Icon name="add" />
+                        {t("knowledge.add")}
+                    </Link>
                 }
             />
             <Card className="flex-1">

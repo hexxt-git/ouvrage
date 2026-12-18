@@ -1,12 +1,16 @@
 import {
+    DOCUMENTS_PAGE_SIZE,
     VERSION_AT_MOST_MS,
     VERSION_REST_MS,
     type AssistantMessage,
+    type DocumentColumn,
     type DocumentDetails,
     type DocumentKind,
     type DocumentStatus,
     type DocumentVersion,
     type EditState,
+    type ListDocumentsInput,
+    type ListedDocument,
     type Person,
     type RecentDocument,
     type SavedDocument,
@@ -27,6 +31,7 @@ type Row = {
     pendingSince: Date | null;
     pendingEditorIds: string[];
     updatedAt: Date;
+    archived: boolean;
 };
 
 /** Locks a document of the workspace until the transaction ends. */
@@ -34,7 +39,7 @@ async function lock(tx: Db, organizationId: string, id: string): Promise<Row | n
     if (!UUID.test(id)) return null;
     const [row]: Row[] = await tx.query(
         `SELECT d."id", d."title", d."status", d."markdown", d."revision", d."messages", d."pendingSince",
-                d."pendingEditorIds", d."updatedAt"
+                d."pendingEditorIds", d."updatedAt", p."archivedAt" IS NOT NULL AS "archived"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
          WHERE d."id" = $1 AND p."organizationId" = $2 FOR UPDATE OF d`,
         [id, organizationId],
@@ -111,6 +116,8 @@ export async function insertDocument(
 
 type Refused = "notFound" | "locked";
 
+const isLocked = ({ status, archived }: Row) => archived || status === "approved";
+
 /**
  * Saves the text someone wrote from `revision`. When the document has moved on since, nothing is saved and the
  * text as it stands comes back to be merged. `began` is true on a person's first edit since the last version, and
@@ -126,7 +133,7 @@ export async function saveText(
 > {
     const row = await lock(tx, organizationId, id);
     if (!row) return "notFound";
-    if (row.status === "approved") return "locked";
+    if (isLocked(row)) return "locked";
     const same = row.markdown === markdown;
     if (same || row.revision !== revision)
         return {
@@ -160,7 +167,7 @@ export async function restoreText(
 ): Promise<Refused | { title: string }> {
     const row = await lock(tx, organizationId, id);
     if (!row || !UUID.test(versionId)) return "notFound";
-    if (row.status === "approved") return "locked";
+    if (isLocked(row)) return "locked";
     const [version]: { markdown: string }[] = await tx.query(
         `SELECT "markdown" FROM "document_version" WHERE "id" = $1 AND "documentId" = $2`,
         [versionId, id],
@@ -175,8 +182,43 @@ export async function restoreText(
 export async function setDocumentStatus(tx: Db, organizationId: string, id: string, status: DocumentStatus) {
     const row = await lock(tx, organizationId, id);
     if (!row) return "notFound" as const;
+    if (row.archived) return "locked" as const;
     if (row.status === status) return null;
     await tx.query(`UPDATE "document" SET "status" = $2 WHERE "id" = $1`, [id, status]);
+    return { title: row.title };
+}
+
+/** `changed` is false when it already had this title. */
+export async function renameDocument(
+    tx: Db,
+    organizationId: string,
+    id: string,
+    title: string,
+): Promise<Refused | { changed: boolean }> {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return "notFound";
+    if (isLocked(row)) return "locked";
+    if (row.title === title) return { changed: false };
+    await tx.query(`UPDATE "document" SET "title" = $2 WHERE "id" = $1`, [id, title]);
+    return { changed: true };
+}
+
+/** Deletes a document with its versions and issues; not while its project is archived. */
+export async function deleteDocument(
+    tx: Db,
+    organizationId: string,
+    id: string,
+    mayRemove: (createdById: string | null) => boolean,
+): Promise<Refused | "forbidden" | { title: string }> {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return "notFound";
+    if (row.archived) return "locked";
+    const [project]: { createdById: string | null }[] = await tx.query(
+        `SELECT p."createdById" FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE d."id" = $1`,
+        [id],
+    );
+    if (!mayRemove(project!.createdById)) return "forbidden";
+    await tx.query(`DELETE FROM "document" WHERE "id" = $1`, [id]);
     return { title: row.title };
 }
 
@@ -226,8 +268,8 @@ export async function findDocument(
         await db.query(
             `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
                 d."suggestions", json_build_object('id', p."id", 'name', p."name") AS "project",
-                ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
-                CASE WHEN o."demo" OR d."status" = 'approved' THEN NULL
+                p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
+                CASE WHEN o."demo" OR p."archivedAt" IS NOT NULL OR d."status" = 'approved' THEN NULL
                      WHEN ${beingRead("$3")} THEN 'reading'
                      WHEN d."reviewedRevision" = d."revision" THEN 'done'
                      WHEN d."reviewDueAt" IS NOT NULL THEN 'waiting' END AS "review"
@@ -276,14 +318,15 @@ export async function findVersion(
     return row ?? null;
 }
 
-/** The text of every document, and whether the review ever read it. */
+/** The text of every document of the projects that aren't archived, and whether the review ever read it. */
 export async function readTexts(
     db: Db,
     organizationId: string,
 ): Promise<{ id: string; markdown: string; reviewed: boolean }[]> {
     return db.query(
         `SELECT d."id", d."markdown", d."reviewedRevision" IS NOT NULL AS "reviewed"
-         FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE p."organizationId" = $1`,
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL`,
         [organizationId],
     );
 }
@@ -299,12 +342,64 @@ export async function recentDocuments(
                 json_build_object('name', COALESCE(u."name", ''), 'email', COALESCE(u."email", '')) AS "editor"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
          LEFT JOIN "user" u ON u."id" = d."updatedById"
-         WHERE p."organizationId" = $1 ORDER BY d."updatedAt" DESC, d."id" LIMIT $2`,
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL ORDER BY d."updatedAt" DESC, d."id" LIMIT $2`,
         [organizationId, limit],
     );
 }
 
-/** Documents whose title holds `query`: those of one project first, then the last edited. */
+/** What each column sorts by; `$7` and `$8` are the documents with open issues and how many each has. */
+const SORTS: Record<DocumentColumn, string> = {
+    title: `lower(d."title")`,
+    project: `lower(p."name")`,
+    status: `array_position(ARRAY['draft', 'review', 'approved'], d."status")`,
+    issues: `COALESCE(($8::int[])[array_position($7::uuid[], d."id")], 0)`,
+    edited: `d."updatedAt"`,
+};
+
+/** A page of the documents outside archived projects, and how many there are under the same filters. */
+export async function documentPage(
+    db: Db,
+    organizationId: string,
+    { search, status, kind, sort, order, cursor }: ListDocumentsInput,
+    /** How many open issues each document has; those without any are left out. */
+    issues: Map<string, number>,
+    { userId, admin }: { userId: string; admin: boolean },
+): Promise<{ entries: ListedDocument[]; next: number | null; total: number }> {
+    const from = cursor ?? 0;
+    const rows: (ListedDocument & { total: number })[] = await db.query(
+        `SELECT d."id", d."title", d."kind", d."status", d."updatedAt",
+                json_build_object('id', p."id", 'name', p."name") AS "project",
+                json_build_object('name', COALESCE(u."name", ''), 'email', COALESCE(u."email", '')) AS "editor",
+                ${SORTS.issues} AS "issues", ($9 OR p."createdById" IS NOT DISTINCT FROM $10) AS "canRemove",
+                (count(*) OVER ())::int AS "total"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         LEFT JOIN "user" u ON u."id" = d."updatedById"
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL
+           AND ($2::text IS NULL OR strpos(lower(d."title"), lower($2)) > 0 OR strpos(lower(p."name"), lower($2)) > 0)
+           AND ($3::text IS NULL OR d."status" = $3) AND ($4::text IS NULL OR d."kind" = $4)
+         ORDER BY ${SORTS[sort]} ${order === "asc" ? "ASC" : "DESC"}, d."updatedAt" DESC, d."id"
+         LIMIT $5 OFFSET $6`,
+        [
+            organizationId,
+            search || null,
+            status ?? null,
+            kind ?? null,
+            DOCUMENTS_PAGE_SIZE + 1,
+            from,
+            [...issues.keys()],
+            [...issues.values()],
+            admin,
+            userId,
+        ],
+    );
+    return {
+        entries: rows.slice(0, DOCUMENTS_PAGE_SIZE).map(({ total: _, ...document }) => document),
+        next: rows.length > DOCUMENTS_PAGE_SIZE ? from + DOCUMENTS_PAGE_SIZE : null,
+        total: rows[0]?.total ?? 0,
+    };
+}
+
+/** Documents whose title holds `query`, outside archived projects: those of one project first, then the last edited. */
 export async function searchDocuments(
     db: Db,
     organizationId: string,
@@ -313,7 +408,7 @@ export async function searchDocuments(
     return db.query(
         `SELECT d."id", d."title", d."kind", json_build_object('id', p."id", 'name', p."name") AS "project"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
-         WHERE p."organizationId" = $1 AND strpos(lower(d."title"), lower($2)) > 0
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL AND strpos(lower(d."title"), lower($2)) > 0
          ORDER BY (p."id"::text = $3) DESC NULLS LAST, d."updatedAt" DESC, d."id" LIMIT $4`,
         [organizationId, query, projectId ?? null, limit],
     );
@@ -347,7 +442,8 @@ export async function documentCounts(db: Db, organizationId: string) {
         `SELECT count(*)::int AS "documents",
                 count(*) FILTER (WHERE d."status" = 'approved')::int AS "approved",
                 count(*) FILTER (WHERE d."status" = 'review')::int AS "awaiting"
-         FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE p."organizationId" = $1`,
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL`,
         [organizationId],
     );
     return counts;

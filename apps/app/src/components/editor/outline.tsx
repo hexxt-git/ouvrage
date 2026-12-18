@@ -94,7 +94,7 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
     return (
         <nav
             aria-label={t("editor.outline")}
-            className="relative w-62 shrink-0 overflow-y-auto rounded-bl-panel border-e border-table-line bg-raised px-2 pt-2.5 pb-4 max-xl:hidden"
+            className="relative w-62 shrink-0 overflow-y-auto ps-4 pe-1 pt-3.5 pb-6 max-xl:hidden"
         >
             {foldable && (
                 <div className="flex items-center justify-between ps-3 pb-1 font-display text-[13px] font-semibold text-muted">
@@ -108,7 +108,7 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                     />
                 </div>
             )}
-            <ul ref={list} className="flex flex-col font-display">
+            <ul ref={list} className="rise-each flex flex-col font-display">
                 {rows.map(({ id, level, text, shut, foldable, left, blocks }) => {
                     const name = text || t("editor.untitled");
                     return (
@@ -162,7 +162,7 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                                 </BaseButton>
                             </div>
                             {blocks.length > 0 && (
-                                <ul className="ps-5 pb-1.5">
+                                <ul className="rise ps-5 pb-1.5">
                                     {blocks.map(({ at, kind, text }) => (
                                         <li key={at}>
                                             <BaseButton

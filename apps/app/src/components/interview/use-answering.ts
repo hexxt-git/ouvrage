@@ -10,6 +10,7 @@ import {
     type TypedAnswer,
 } from "@ouvrage/shared";
 import { toast } from "@ouvrage/ui/toast";
+import type { PickedEntry } from "./answer-source";
 import { isReady, startingValue, toAnswer } from "./answers";
 import type { InterviewMoves } from "./use-interview";
 import { useKeeping } from "./use-keeping";
@@ -22,7 +23,7 @@ const nameAndSize = ({ name, size }: Attachment): Attachment => ({ name, size })
 /** `failed` never got there and can be sent again; `unread` did, and couldn't be read. */
 type FileState = "filled" | "nothing" | "failed" | "unread";
 /** What became of the last files given for a question, and what was typed before. */
-type FromFile = { name: string; state: FileState; files: File[]; before: TypedAnswer };
+type FromFile = { name: string; state: FileState; given: File[] | PickedEntry; before: TypedAnswer };
 
 /** What the interview's page needs: the question that is up, what is typed, and where it goes. */
 export function useAnswering({
@@ -182,14 +183,14 @@ export function useAnswering({
         const { name } = files[0]!;
         const tell = (state: FileState) => {
             const before = { value, source };
-            if (asked) setFromFile((all) => ({ ...all, [asked.id]: { name, state, files, before } }));
+            if (asked) setFromFile((all) => ({ ...all, [asked.id]: { name, state, given: files, before } }));
         };
         try {
             const given = interview.scripted ? files.map(nameAndSize) : await uploads.send(files);
             if (asked?.input.type === "files" && !interview.scripted)
                 put(asked, { value: [...(latest.current as Attachment[]), ...given], source: null });
             else if (asked && steps.length && asked.input.type !== "files") {
-                const { answer } = await moves.look(asked.id, given);
+                const { answer } = await moves.look(asked.id, name, { files: given });
                 tell(answer ? "filled" : "nothing");
                 if (answer) put(asked, { value: answer.value, source: name });
             } else {
@@ -201,6 +202,26 @@ export function useAnswering({
             }
         } catch (error) {
             tell(codeOf(error) === "UNPROCESSABLE_CONTENT" ? "unread" : "failed");
+        }
+    }
+
+    /** Looks for the answer to the question on screen in something the knowledge base has. */
+    async function readEntry(given: PickedEntry) {
+        if (!asked || waiting) return;
+        moves.clearError();
+        setTried(null);
+        forgetFile(asked.id);
+        const { origin, id, title: name } = given;
+        const tell = (state: FileState) => {
+            const before = { value, source };
+            setFromFile((all) => ({ ...all, [asked.id]: { name, state, given, before } }));
+        };
+        try {
+            const { answer } = await moves.look(asked.id, name, { entry: { origin, id } });
+            tell(answer ? "filled" : "nothing");
+            if (answer) put(asked, { value: answer.value, source: name });
+        } catch {
+            tell("failed");
         }
     }
 
@@ -253,8 +274,11 @@ export function useAnswering({
             if (!fromFile[asked.id]) setSeenUnread(unread);
             forgetFile(asked.id);
         },
-        /** Sends the files that didn't get there again. */
-        retryFile: () => asked && void read(fromFile[asked.id]?.files ?? []),
+        /** Sends what didn't get there again. */
+        retryFile() {
+            const given = asked && fromFile[asked.id]?.given;
+            if (given) void (Array.isArray(given) ? read(given) : readEntry(given));
+        },
         uploading: uploads.sending,
         /** The file being read for its answers, before there is a question. */
         reading,
@@ -275,6 +299,7 @@ export function useAnswering({
         headingId,
         submit,
         read,
+        readEntry,
         reopen(questionId: string | undefined) {
             moves.clearError();
             setTried(null);

@@ -282,3 +282,18 @@
 @utility icon-open-link {
     mask: url("../assets/icons/open-link.svg") center / contain no-repeat;
 }
+@utility icon-archive {
+    mask: url("../assets/icons/archive.svg") center / contain no-repeat;
+}
+@utility icon-unarchive {
+    mask: url("../assets/icons/unarchive.svg") center / contain no-repeat;
+}
+@utility icon-file-pdf {
+    mask: url("../assets/icons/file-pdf.svg") center / contain no-repeat;
+}
+@utility icon-file-word {
+    mask: url("../assets/icons/file-word.svg") center / contain no-repeat;
+}
+@utility icon-file-markdown {
+    mask: url("../assets/icons/file-markdown.svg") center / contain no-repeat;
+}

@@ -86,7 +86,7 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                 >
                     <TabsList
                         aria-label={t("editor.sides")}
-                        className="h-11.5 px-4"
+                        className="h-11.5 pe-4"
                         end={
                             !wide && (
                                 <BaseButton
@@ -99,11 +99,11 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                             )
                         }
                     >
-                        <TabsTab value="issues" className="h-10 px-4 pb-1">
+                        <TabsTab value="issues" className="px-4">
                             {t("editor.issuesTab")}{" "}
                             <span className="ms-1 text-[13px] tabular-nums">{open.length}</span>
                         </TabsTab>
-                        <TabsTab value="assistant" className="h-10 px-4 pb-1">
+                        <TabsTab value="assistant" className="px-4">
                             {t("editor.assistant")}
                         </TabsTab>
                     </TabsList>
@@ -203,7 +203,7 @@ function IssueRow({
                 <span className="text-[15px] leading-5 font-semibold text-pretty text-ink">{summary}</span>
             </BaseButton>
             {active && (
-                <div className="flex flex-col gap-3 px-5 pb-4">
+                <div className="rise flex flex-col gap-3 px-5 pb-4">
                     <RichTextView
                         markdown={explanation}
                         className="-mt-2 text-sm leading-5 text-pretty text-ink-soft"

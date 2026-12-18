@@ -13,7 +13,7 @@ export function StoredImage({ src, alt, width }: { src: string; alt: string; wid
     if (src.startsWith(PENDING_IMAGE))
         return (
             <span className="flex flex-col">
-                <span className="flex aspect-3/2 w-full items-center justify-center rounded-md border border-line bg-raised px-4">
+                <span className="flex aspect-3/2 w-full items-center justify-center border border-line bg-raised px-4">
                     <Musing about="draw" label={t("editor.drawing")} />
                 </span>
                 {caption}
@@ -27,7 +27,7 @@ export function StoredImage({ src, alt, width }: { src: string; alt: string; wid
                     alt={alt}
                     width={width ?? undefined}
                     loading="lazy"
-                    className="max-w-full rounded-md"
+                    className="max-w-full border border-line"
                     onError={() => setFailed(true)}
                 />
                 {caption && (

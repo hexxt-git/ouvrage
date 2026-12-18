@@ -9,19 +9,21 @@ import { PeopleTable, withEmails, type Person } from "./people-table";
 /** Invites each person to the active workspace; Better Auth checks the caller may and sends the emails. */
 export function InviteForm({
     onSent,
+    onDone,
     actions,
     submitLabel,
 }: {
     onSent?: (count: number) => void;
-    /** Extra buttons beside the submit one; `done` once everyone listed has been invited. */
-    actions?: (done: boolean) => ReactNode;
+    /** Everyone listed has been invited. */
+    onDone?: () => void;
+    /** Extra buttons beside the submit one. */
+    actions?: ReactNode;
     submitLabel?: string;
 }) {
     const { t } = useTranslation();
     const [people, setPeople] = useState<Person[]>([]);
     const [draft, setDraft] = useState("");
     const [pending, setPending] = useState(false);
-    const done = people.length > 0 && people.every((person) => person.sent) && !draft.trim();
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -46,13 +48,14 @@ export function InviteForm({
             });
         else toast.success(t("inviteDialog.sent", { count: sent }));
         if (sent) onSent?.(sent);
+        if (sent === invited.length) onDone?.();
     }
 
     return (
         <form onSubmit={submit} className="flex flex-col gap-5">
             <PeopleTable people={people} onPeopleChange={setPeople} draft={draft} onDraftChange={setDraft} />
             <div data-enter className="grid gap-3 max-sm:*:first:order-last sm:grid-cols-2">
-                {actions?.(done)}
+                {actions}
                 <Button type="submit" size="lg" disabled={pending}>
                     {submitLabel ?? t("inviteDialog.send")}
                 </Button>

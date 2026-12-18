@@ -11,7 +11,7 @@ import { deleteInterview, lockInterview } from "../store/interviews.js";
 import { unknownQuestion, type HeldInterview } from "./desk.js";
 import { keepDocument } from "./document.js";
 import { draftSoon, resumeDraft, soFar, writeDraft } from "./drafting.js";
-import { checkAnswerFiles, checkFiles, readUploads, textsOf } from "./files.js";
+import { checkAnswerFiles, checkFiles, entryText, readUploads, textsOf } from "./files.js";
 import {
     hasChanged,
     isSettled,
@@ -24,6 +24,7 @@ import {
     speak,
     stepOf,
     toRead,
+    type GivenUpload,
     type State,
     type StoredStep,
 } from "./state.js";
@@ -89,6 +90,16 @@ export function heldByAgent(desk: Desk, project: ProjectDetails): HeldInterview 
         );
         think(desk, key);
         return { again: false, interview: read(state) };
+    }
+
+    /** Has them read, and answers with what they say. */
+    async function readFiles(uploads: GivenUpload[], locale: Locale) {
+        const sources = await readUploads(desk, project.id, uploads, locale);
+        const found = uploads.flatMap(({ key, name }) => {
+            const source = sources.get(key);
+            return source ? [{ key, name, source, answers: null }] : [];
+        });
+        return { found, given: await textsOf(desk, found) };
     }
 
     return {
@@ -167,17 +178,15 @@ export function heldByAgent(desk: Desk, project: ProjectDetails): HeldInterview 
             return after;
         },
 
-        async look(questionId, files) {
-            const uploads = await checkFiles(desk, files);
+        async look(questionId, where) {
+            const uploads = Array.isArray(where) ? await checkFiles(desk, where) : [];
             const before = (await loadState(db, key)) ?? newState("fr");
             const question = questionOf(before, questionId);
             if (!question) throw unknownQuestion();
-            const sources = await readUploads(desk, project.id, uploads, before.locale);
-            const found = uploads.flatMap(({ key, name }) => {
-                const source = sources.get(key);
-                return source ? [{ key, name, source, answers: null }] : [];
-            });
-            if (!found.length)
+            const { given, found } = Array.isArray(where)
+                ? await readFiles(uploads, before.locale)
+                : await entryText(desk, where, before.locale);
+            if (!given.length)
                 throw new TRPCError({
                     code: "UNPROCESSABLE_CONTENT",
                     message: "The file couldn't be read.",
@@ -193,7 +202,6 @@ export function heldByAgent(desk: Desk, project: ProjectDetails): HeldInterview 
                 true,
             );
             const input = await soFar(desk, key, state);
-            const given = await textsOf(desk, found);
             try {
                 const answer = await runAgent(desk, "answerFrom", (agent, options) =>
                     agent.answerFrom(

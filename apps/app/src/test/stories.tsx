@@ -85,6 +85,7 @@ export const LOADING: Handlers = Object.fromEntries(
         "projects.recent",
         "projects.get",
         "documents.recent",
+        "documents.list",
         "documents.get",
         "overview.get",
         "logs.list",

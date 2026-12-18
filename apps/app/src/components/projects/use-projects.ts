@@ -6,17 +6,20 @@ import { useTRPC } from "@/trpc";
 export function useProjects({
     status,
     running,
+    archived,
     search,
 }: {
     status?: ProjectStatus;
     /** Leaves out the complete ones. */
     running?: boolean;
+    /** Those put away, and only those. */
+    archived?: boolean;
     search?: string;
 }) {
     const trpc = useTRPC();
     const query = useInfiniteQuery(
         trpc.projects.list.infiniteQueryOptions(
-            { status, running, search: search?.trim() || undefined },
+            { status, running, archived, search: search?.trim() || undefined },
             { getNextPageParam: (page) => page.next, placeholderData: keepPreviousData },
         ),
     );
@@ -24,6 +27,7 @@ export function useProjects({
     return {
         projects: query.data?.pages.flatMap((page) => page.entries),
         counts: first?.counts,
+        archivedCount: first?.archived,
         total: first?.total,
         failed: query.isError,
         hasMore: query.hasNextPage,

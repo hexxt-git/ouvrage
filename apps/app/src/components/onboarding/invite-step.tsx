@@ -24,11 +24,11 @@ export function InviteStep({ workspace, onDone }: { workspace: string; onDone: (
                     lede={t("onboarding.invite.lede", { name: workspace })}
                 />
                 <InviteForm
-                    actions={() => (
+                    actions={
                         <Button variant="outline" size="lg" onClick={() => void leave()}>
                             {t("onboarding.invite.done")}
                         </Button>
-                    )}
+                    }
                 />
             </div>
         </StaggeredPage>

@@ -48,7 +48,7 @@ export async function projectTasks(
     const approved = documents.filter(({ status }) => status === "approved");
     const [asked, issues, approvals] = await Promise.all([
         answers(db, organizationId, id, me),
-        openIssues(db, organizationId, id),
+        openIssues(db, organizationId, { projectId: id }),
         lastDoneTo(
             db,
             organizationId,

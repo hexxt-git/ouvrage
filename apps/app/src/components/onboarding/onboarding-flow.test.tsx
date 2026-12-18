@@ -279,20 +279,23 @@ test("each person is invited with their own role, and the list says how each wen
     expect(auth.invite).toHaveBeenLastCalledWith({ email: "bad@example.com", role: "member" });
 });
 
-test("the dialog's Cancel turns into Close while everyone listed has been invited", async () => {
+test("the dialog closes once everyone is invited, and stays while someone couldn't be", async () => {
     const { wrapper } = testTrpc({});
     render(withToasts(<InviteDialog />), { wrapper });
-    await userEvent.click(screen.getByRole("button", { name: "Invite members" }));
-    const field = await screen.findByLabelText("Email addresses");
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
-
-    await userEvent.type(field, "amina@example.com");
+    const open = () => userEvent.click(screen.getByRole("button", { name: "Invite members" }));
+    await open();
+    await userEvent.type(await screen.findByLabelText("Email addresses"), "bad@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Send invitations" }));
-    expect(await screen.findByRole("button", { name: "Close" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(await screen.findByText("bad@example.com is already invited.")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
 
-    await userEvent.type(field, "karim@example.com");
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Remove bad@example.com" }));
+    await userEvent.type(screen.getByLabelText("Email addresses"), "amina@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Send invitations" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await open();
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("amina@example.com")).toBeNull();
 });
 
 test("a pasted list becomes one row per address, names and repeats dropped", async () => {

@@ -166,26 +166,38 @@ const FieldKeys = Extension.create<Keys>({
     },
 });
 
-/** What a field can hold: a document's text without headings and tables, or a single line. */
-export const fieldContent = ({ single, max, onEnter }: { single: boolean; max?: number } & Keys) => [
-    ...(single
-        ? [
-              OneLine,
-              StarterKit.configure({
-                  ...plainBlocks,
-                  link,
-                  document: false,
-                  blockquote: false,
-                  bulletList: false,
-                  orderedList: false,
-                  listItem: false,
-                  listKeymap: false,
-                  codeBlock: false,
-                  hardBreak: false,
-                  trailingNode: false,
-              }),
-          ]
-        : [StarterKit.configure({ ...plainBlocks, link, trailingNode: false }), ...checklists]),
+/** A document's text without its images, which are stored with documents. */
+const pageContent = documentContent.filter(
+    (extension) => extension !== Image && extension !== TagKeys && extension !== LinkPress,
+);
+
+/** What a field can hold: a document's text without headings and tables, all of it on a `page`, or a single line. */
+export const fieldContent = ({
+    single,
+    page = false,
+    max,
+    onEnter,
+}: { single: boolean; page?: boolean; max?: number } & Keys) => [
+    ...(page
+        ? pageContent
+        : single
+          ? [
+                OneLine,
+                StarterKit.configure({
+                    ...plainBlocks,
+                    link,
+                    document: false,
+                    blockquote: false,
+                    bulletList: false,
+                    orderedList: false,
+                    listItem: false,
+                    listKeymap: false,
+                    codeBlock: false,
+                    hardBreak: false,
+                    trailingNode: false,
+                }),
+            ]
+          : [StarterKit.configure({ ...plainBlocks, link, trailingNode: false }), ...checklists]),
     TagKeys,
     LinkPress,
     FieldKeys.configure({ onEnter }),

@@ -1,16 +1,30 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
     SegmentedControl as BaseSegmentedControl,
+    SegmentedControlIndicator,
     SegmentedControlItem as BaseSegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { cn } from "../libs/cn";
+import { slidingClass } from "./segmented-control";
 import { Skeleton } from "./skeleton";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-/** Separate buttons that pick which part of a list is shown; the picked one is dark. Needs an `aria-label`. */
-export function FilterTabs({ className, ...props }: WithClass<ComponentProps<typeof BaseSegmentedControl>>) {
-    return <BaseSegmentedControl className={cn("flex flex-wrap gap-2.5", className)} {...props} />;
+/**
+ * Separate buttons that pick which part of a list is shown; a dark block slides to the picked one. Needs an
+ * `aria-label`.
+ */
+export function FilterTabs({
+    className,
+    children,
+    ...props
+}: Omit<WithClass<ComponentProps<typeof BaseSegmentedControl>>, "children"> & { children: ReactNode }) {
+    return (
+        <BaseSegmentedControl className={cn("relative flex flex-wrap gap-2.5", className)} {...props}>
+            <SegmentedControlIndicator className={cn(slidingClass, "rounded-button bg-ink duration-350")} />
+            {children}
+        </BaseSegmentedControl>
+    );
 }
 
 export function FilterTab({
@@ -26,10 +40,10 @@ export function FilterTab({
     return (
         <BaseSegmentedControlItem
             className={cn(
-                "group/tab inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-button border border-edge bg-surface px-5",
-                "font-display text-[15px] font-semibold whitespace-nowrap text-ink-soft transition-colors hover:bg-hover",
+                "group/tab relative inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-button border border-edge px-5",
+                "font-display text-[15px] font-semibold whitespace-nowrap text-ink-soft transition-colors duration-200 not-data-checked:hover:bg-hover",
                 "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
-                "data-checked:border-ink data-checked:bg-ink data-checked:text-surface",
+                "data-checked:border-transparent data-checked:text-surface",
                 className,
             )}
             {...props}
@@ -37,7 +51,7 @@ export function FilterTab({
             {children}
             {count === null && <Skeleton className="h-3 w-2.5 bg-current/20" />}
             {typeof count === "number" && (
-                <span className="text-[13px] text-muted tabular-nums group-data-checked/tab:text-surface/65">
+                <span className="text-[13px] text-muted tabular-nums transition-colors duration-200 group-data-checked/tab:text-surface/65">
                     {count}
                 </span>
             )}

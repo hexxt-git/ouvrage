@@ -27,8 +27,15 @@ export async function documentIssues(db: Db, documentId: string): Promise<Review
 /** The most pressing first; documents waiting for approval come before that. */
 const PRESSING: ReviewCategory[] = ["contradiction", "missing", "ambiguity", "repetition"];
 
-/** The open issues of a workspace, or of one of its projects; `owner` is who edited the document last. */
-export async function openIssues(db: Db, organizationId: string, projectId?: string): Promise<Issue[]> {
+/**
+ * The open issues of one project, or of all those of a workspace that aren't archived, or that are; `owner` is who
+ * edited the document last.
+ */
+export async function openIssues(
+    db: Db,
+    organizationId: string,
+    { projectId, archived = false }: { projectId?: string; archived?: boolean } = {},
+): Promise<Issue[]> {
     const rows: {
         id: string;
         title: string;
@@ -46,10 +53,11 @@ export async function openIssues(db: Db, organizationId: string, projectId?: str
                  WHERE i."documentId" = d."id" AND NOT i."dismissed") AS "issues"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
          LEFT JOIN "user" u ON u."id" = COALESCE(d."updatedById", p."createdById")
-         WHERE p."organizationId" = $1 AND ($2::uuid IS NULL OR p."id" = $2)
+         WHERE p."organizationId" = $1
+           AND CASE WHEN $2::uuid IS NULL THEN (p."archivedAt" IS NOT NULL) = $3 ELSE p."id" = $2 END
            AND EXISTS (SELECT 1 FROM "document_issue" i WHERE i."documentId" = d."id" AND NOT i."dismissed")
          ORDER BY (d."status" = 'review') DESC, d."updatedAt" DESC, d."id"`,
-        [organizationId, projectId ?? null],
+        [organizationId, projectId ?? null, archived],
     );
     const urgency = (status: DocumentStatus, category: ReviewCategory) =>
         (status === "review" ? 0 : PRESSING.length) + PRESSING.indexOf(category);

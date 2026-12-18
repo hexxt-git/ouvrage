@@ -5,35 +5,42 @@ import { localeOf } from "@/i18n";
 import { upload } from "@/libs/upload";
 import { useTRPC, useTRPCClient } from "@/trpc";
 
-const uploadsOf = (projectId: string | null) => ["knowledge", "upload", projectId];
+const UPLOADS = ["knowledge", "upload"];
+
+type Upload = { file: File; projectIds: string[] };
 
 /**
- * Stores files and adds them to the knowledge base, tagged with a project when there is one. `uploading` names those on their way,
- * also after leaving the page and coming back.
+ * Stores files and adds them to the knowledge base, tagged with some projects. `uploading` names those on their way,
+ * also after leaving the page: all of them, or with `projectId` those tagged with it.
  */
-export function useAdding(projectId: string | null) {
+export function useAdding(projectId: string | null = null) {
     const { t, i18n } = useTranslation();
     const trpc = useTRPC();
     const client = useTRPCClient();
     const queryClient = useQueryClient();
     const locale = localeOf(i18n.resolvedLanguage);
     const add = useMutation({
-        mutationKey: uploadsOf(projectId),
-        mutationFn: async (file: File) => {
+        mutationKey: UPLOADS,
+        mutationFn: async ({ file, projectIds }: Upload) => {
             const { key, name } = await upload(client, file);
-            await client.knowledge.addFile.mutate({
-                file: { key, name },
-                projectIds: projectId ? [projectId] : [],
-                locale,
-            });
+            await client.knowledge.addFile.mutate({ file: { key, name }, projectIds, locale });
             await queryClient.invalidateQueries({ queryKey: trpc.knowledge.pathKey() });
         },
-        onError: (_, { name }) =>
+        onError: (_, { file: { name } }) =>
             toast.error(t("knowledge.notAdded", { name }), { description: t("common.tryAgain") }),
     });
     const uploading = useMutationState({
-        filters: { mutationKey: uploadsOf(projectId), status: "pending" },
-        select: ({ state, mutationId }) => ({ id: mutationId, name: (state.variables as File).name }),
+        filters: {
+            mutationKey: UPLOADS,
+            status: "pending",
+            predicate: ({ state }) =>
+                projectId === null || (state.variables as Upload).projectIds.includes(projectId),
+        },
+        select: ({ state, mutationId }) => ({ id: mutationId, name: (state.variables as Upload).file.name }),
     });
-    return { uploading, add: (files: File[]) => files.forEach((file) => add.mutate(file)) };
+    return {
+        uploading,
+        add: (files: File[], projectIds = projectId ? [projectId] : []) =>
+            files.forEach((file) => add.mutate({ file, projectIds })),
+    };
 }

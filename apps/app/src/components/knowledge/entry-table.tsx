@@ -51,7 +51,7 @@ export function EntryTable({
                         <TableHeader className="w-64">{t("knowledge.columns.area")}</TableHeader>
                     </tr>
                 </TableHead>
-                <tbody>
+                <tbody className="rise-each">
                     {entries?.map(({ item: { id, title, area }, excerpt }) => (
                         <TableRow key={id} className="relative">
                             <TableCell>

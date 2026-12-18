@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { ProjectTag } from "@ouvrage/shared";
 import { Button } from "@ouvrage/ui/button";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Avatar } from "@ouvrage/ui/table";
@@ -9,7 +9,7 @@ import { toast } from "@ouvrage/ui/toast";
 import { Musing } from "@/components/common/musing";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { useTRPC } from "@/trpc";
-import { ProjectTags, TagDialog } from "./project-tags";
+import { ProjectTags, SourceTags } from "./project-tags";
 import { KnowledgeCrumbs } from "./knowledge-crumbs";
 import { NotePage } from "./note-page";
 import { Fact, Lede, Notice, Reading, ReadingSkeleton } from "./reading";
@@ -30,7 +30,6 @@ export function SourcePage({
     const { t, i18n } = useTranslation();
     const trpc = useTRPC();
     const navigate = useNavigate();
-    const [tagging, setTagging] = useState(false);
     const { data: source, isError } = useQuery(trpc.knowledge.source.queryOptions({ id }));
     if (!source)
         return (
@@ -48,6 +47,8 @@ export function SourcePage({
     const { title, file, projects, canTag, status, canChange, createdAt, addedBy } = source;
     if (edit && !file && canChange) return <NotePage note={source} onDone={() => onEditChange(false)} />;
     const leave = () => void navigate({ to: "/knowledge" });
+    const showProject = (project: ProjectTag) =>
+        void navigate({ to: "/knowledge", search: { project: project.id } });
     const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "long" });
     return (
         <>
@@ -90,20 +91,13 @@ export function SourcePage({
                             </span>
                         </Fact>
                         <Fact name={t("projects.title")}>
-                            <span className="flex flex-col items-start gap-2.5 pt-0.5">
-                                <ProjectTags
-                                    projects={projects}
-                                    onPick={({ id }) =>
-                                        void navigate({ to: "/knowledge", search: { project: id } })
-                                    }
-                                />
-                                {canTag && (
-                                    <Button variant="outline" onClick={() => setTagging(true)}>
-                                        {t("knowledge.tag")}
-                                    </Button>
+                            <div className="pt-0.5">
+                                {canTag ? (
+                                    <SourceTags source={source} onPick={showProject} />
+                                ) : (
+                                    <ProjectTags projects={projects} onPick={showProject} />
                                 )}
-                            </span>
-                            {tagging && <TagDialog source={source} open onOpenChange={setTagging} />}
+                            </div>
                         </Fact>
                     </>
                 }

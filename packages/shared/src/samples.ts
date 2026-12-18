@@ -159,10 +159,10 @@ export function sampleProject(id: string, me: Person): ProjectDetails | undefine
         add({ type: "answer", list: "done", person: people.at(-1)!, document, count: 12 });
     }
     const edited = editedDocuments().filter((document) => document.project.id === id);
-    return { ...project, documents: edited, brief: "", tasks };
+    return { ...project, documents: edited, brief: "", tasks, archivedAt: null };
 }
 
-export const sampleDocuments = () => editedDocuments().slice(0, 10);
+export const sampleDocuments = (limit = 10) => editedDocuments().slice(0, limit);
 
 /** All of them, the last edited first. Dated from now, so they always read as recent. */
 const editedDocuments = (): RecentDocument[] =>

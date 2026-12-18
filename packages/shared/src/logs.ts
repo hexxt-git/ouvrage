@@ -1,6 +1,6 @@
 /**
- * Every action the workspace log records, as `area.action`. Each one needs a `logs.actions` string
- * in both languages, and each area a `logs.areas` one.
+ * Every action the workspace log records, as `module.action`. Each one needs a `logs.actions` string
+ * in both languages, and each module a `logs.modules` one.
  */
 export const LOG_ACTIONS = [
     "account.signedIn",
@@ -11,13 +11,20 @@ export const LOG_ACTIONS = [
     "workspace.demoOn",
     "workspace.demoOff",
     "project.created",
+    "project.edited",
+    "project.peopleChanged",
+    "project.archived",
+    "project.restored",
+    "project.removed",
     "document.created",
     "document.edited",
+    "document.renamed",
     "document.submitted",
     "document.approved",
     "document.reopened",
     "document.restored",
     "document.exported",
+    "document.removed",
     "knowledge.added",
     "knowledge.edited",
     "knowledge.removed",
@@ -33,10 +40,10 @@ export const LOG_ACTIONS = [
 ] as const;
 export type LogAction = (typeof LOG_ACTIONS)[number];
 
-type AreaOf<Action extends string> = Action extends `${infer Area}.${string}` ? Area : never;
-export type LogArea = AreaOf<LogAction>;
+type ModuleOf<Action extends string> = Action extends `${infer Module}.${string}` ? Module : never;
+export type LogModule = ModuleOf<LogAction>;
 
-export const logAreaOf = (action: LogAction) => action.split(".")[0] as LogArea;
-export const LOG_AREAS = [...new Set(LOG_ACTIONS.map(logAreaOf))];
+export const logModuleOf = (action: LogAction) => action.split(".")[0] as LogModule;
+export const LOG_MODULES = [...new Set(LOG_ACTIONS.map(logModuleOf))];
 
 export const LOG_PAGE_SIZE = 50;

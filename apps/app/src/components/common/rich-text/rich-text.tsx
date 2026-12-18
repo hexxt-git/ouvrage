@@ -21,6 +21,7 @@ export function RichText({
     onValueChange,
     placeholder,
     single = false,
+    page = false,
     maxLength,
     onEnter,
     autoFocus = false,
@@ -35,6 +36,8 @@ export function RichText({
     placeholder?: string;
     /** One line, whose Enter submits the form around it. */
     single?: boolean;
+    /** A text of its own rather than an answer: with titles and tables, like a document. */
+    page?: boolean;
     maxLength?: number;
     /** What Enter does instead of starting a line; Shift and Enter still does. */
     onEnter?: () => void;
@@ -60,6 +63,7 @@ export function RichText({
     const [extensions] = useState(() =>
         fieldContent({
             single,
+            page,
             max: maxLength,
             onEnter: single || onEnter ? () => enter.current?.() : undefined,
         }),
@@ -111,6 +115,7 @@ export function RichText({
             className={cn(
                 !bare && controlClass,
                 "rich-text relative cursor-text overflow-y-auto",
+                page && "rich-page",
                 !bare &&
                     "border-edge py-3.5 text-base leading-6.5 tracking-normal focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/15",
                 className,
@@ -127,7 +132,7 @@ export function RichText({
             <EditorContent editor={editor} />
             {!single && <SlashMenu editor={editor} />}
             {tags && <TagMenu editor={editor} />}
-            <SelectionMenu editor={editor} blocks={false} />
+            <SelectionMenu editor={editor} blocks={page} />
         </RichTextRoot>
     );
 }

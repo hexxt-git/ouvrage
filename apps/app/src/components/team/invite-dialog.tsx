@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { INVITATION_DAYS } from "@ouvrage/shared";
 import { buttonClass } from "@ouvrage/ui/button";
@@ -13,11 +14,12 @@ import {
 import { Icon } from "@ouvrage/ui/icon";
 import { InviteForm } from "./invite-form";
 
-/** The Team page's "Invite members" button and the form it opens. */
+/** The Team page's "Invite members" button and the form it opens, which closes once everyone listed is invited. */
 export function InviteDialog({ onSent }: { onSent?: () => void }) {
     const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
             <DialogTrigger className={buttonClass("primary", "lg")}>
                 <Icon name="add" />
                 {t("team.invite")}
@@ -32,11 +34,8 @@ export function InviteDialog({ onSent }: { onSent?: () => void }) {
                 </div>
                 <InviteForm
                     onSent={onSent}
-                    actions={(done) => (
-                        <DialogClose className="h-12">
-                            {t(done ? "common.close" : "common.cancel")}
-                        </DialogClose>
-                    )}
+                    onDone={() => setOpen(false)}
+                    actions={<DialogClose className="h-12">{t("common.cancel")}</DialogClose>}
                 />
             </DialogContent>
         </Dialog>

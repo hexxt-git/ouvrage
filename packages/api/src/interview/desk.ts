@@ -4,6 +4,7 @@ import type {
     Attachment,
     FoundAnswer,
     Interview,
+    KnowledgeRef,
     Locale,
     Person,
     ProjectDetails,
@@ -29,8 +30,8 @@ export type HeldInterview = {
     answer(questionId: string, answer: Answer, source: string | null, locale: Locale): Promise<Interview>;
     skip(questionId: string): Promise<Interview>;
     assign(questionId: string, people: Person[]): Promise<Interview>;
-    /** What files answer to one question, which is left to the person to send. */
-    look(questionId: string, files: Attachment[]): Promise<FoundAnswer>;
+    /** What files, or one entry of the knowledge base, answer to one question, which is left to the person to send. */
+    look(questionId: string, where: Attachment[] | KnowledgeRef): Promise<FoundAnswer>;
     /** Answers what it can from files. */
     attach(files: Attachment[], locale: Locale): Promise<Interview>;
     resume(): Promise<Interview>;

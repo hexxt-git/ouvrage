@@ -1,26 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { SOURCE_TITLE_MAX } from "@ouvrage/shared";
-import {
-    AlertDialog,
-    AlertDialogBackdrop,
-    AlertDialogClose,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogTitle,
-} from "@ouvrage/ui/alert-dialog";
-import { Button, buttonClass } from "@ouvrage/ui/button";
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ouvrage/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
+import { buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
-import { Input } from "@ouvrage/ui/input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ouvrage/ui/menu";
 import { toast } from "@ouvrage/ui/toast";
-import { FormError } from "@/components/common/form-error";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { RenameDialog } from "@/components/common/rename-dialog";
 import { localeOf } from "@/i18n";
-import { useTRPC } from "@/trpc";
+import { useTRPC, useTRPCClient } from "@/trpc";
 import { TagDialog } from "./project-tags";
 import type { ListedSource } from "./source-parts";
 
@@ -106,10 +96,10 @@ export function SourceMenu({ source, onRemoved }: { source: ListedSource; onRemo
                     )}
                 </MenuContent>
             </Menu>
-            {asked === "rename" && <RenameDialog source={source} open={open} onOpenChange={setOpen} />}
+            {asked === "rename" && <Rename source={source} open={open} onOpenChange={setOpen} />}
             {asked === "tag" && open && <TagDialog source={source} open onOpenChange={setOpen} />}
             {asked === "remove" && (
-                <RemoveDialog source={source} open={open} onOpenChange={setOpen} onRemoved={onRemoved} />
+                <Remove source={source} open={open} onOpenChange={setOpen} onRemoved={onRemoved} />
             )}
         </>
     );
@@ -117,56 +107,30 @@ export function SourceMenu({ source, onRemoved }: { source: ListedSource; onRemo
 
 type DialogProps = { source: ListedSource; open: boolean; onOpenChange: (open: boolean) => void };
 
-function RenameDialog({ source: { id, title }, open, onOpenChange }: DialogProps) {
+function Rename({ source: { id, title }, ...props }: DialogProps) {
     const { t } = useTranslation();
     const trpc = useTRPC();
+    const client = useTRPCClient();
     const queryClient = useQueryClient();
-    const rename = useMutation(
-        trpc.knowledge.update.mutationOptions({
-            onSuccess: async () => {
-                await queryClient.invalidateQueries({ queryKey: trpc.knowledge.pathKey() });
-                onOpenChange(false);
-            },
-        }),
-    );
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        rename.mutate({ id, title: String(new FormData(event.currentTarget).get("title")).trim() });
-    }
     return (
-        <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
-            <DialogBackdrop />
-            <DialogContent>
-                <DialogTitle>{t("knowledge.renameTitle")}</DialogTitle>
-                <form onSubmit={submit} className="flex flex-col gap-5">
-                    <Field name="title" check={(value) => (value.trim() ? undefined : t("errors.blank"))}>
-                        <FieldLabel>{t("knowledge.name")}</FieldLabel>
-                        <Input
-                            required
-                            maxLength={SOURCE_TITLE_MAX}
-                            defaultValue={title}
-                            onValueChange={() => rename.reset()}
-                        />
-                        <FieldError />
-                    </Field>
-                    <FormError error={rename.error} />
-                    <div className="grid grid-cols-2 gap-3">
-                        <DialogClose className="h-12">{t("common.cancel")}</DialogClose>
-                        <Button type="submit" size="lg" disabled={rename.isPending}>
-                            {t("common.save")}
-                        </Button>
-                    </div>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <RenameDialog
+            {...props}
+            title={t("knowledge.renameTitle")}
+            label={t("knowledge.name")}
+            value={title}
+            maxLength={SOURCE_TITLE_MAX}
+            onRename={async (next) => {
+                await client.knowledge.update.mutate({ id, title: next });
+                await queryClient.invalidateQueries({ queryKey: trpc.knowledge.pathKey() });
+            }}
+        />
     );
 }
 
-function RemoveDialog({
+function Remove({
     source: { id, title, file },
-    open,
-    onOpenChange,
     onRemoved,
+    ...props
 }: DialogProps & { onRemoved?: () => void }) {
     const { t } = useTranslation();
     const trpc = useTRPC();
@@ -182,30 +146,12 @@ function RemoveDialog({
         }),
     );
     return (
-        <AlertDialog
-            open={open}
-            onOpenChange={(next, details) => {
-                onOpenChange(next);
-                if (!next && details.returnValue === "confirm") remove.mutate({ id });
-            }}
-        >
-            <AlertDialogBackdrop />
-            <AlertDialogContent>
-                <AlertDialogTitle>{t("knowledge.removeTitle", { title })}</AlertDialogTitle>
-                <AlertDialogDescription>
-                    {t(file ? "knowledge.removeFileBody" : "knowledge.removeNoteBody")}
-                </AlertDialogDescription>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                    <AlertDialogClose value="cancel">{t("common.cancel")}</AlertDialogClose>
-                    <AlertDialogClose
-                        value="confirm"
-                        variant="danger"
-                        data-agent-confirm={t("knowledge.removeTitle", { title })}
-                    >
-                        {t("knowledge.removeConfirm")}
-                    </AlertDialogClose>
-                </div>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            {...props}
+            title={t("knowledge.removeTitle", { title })}
+            body={t(file ? "knowledge.removeFileBody" : "knowledge.removeNoteBody")}
+            confirm={t("knowledge.removeConfirm")}
+            onConfirm={() => remove.mutate({ id })}
+        />
     );
 }

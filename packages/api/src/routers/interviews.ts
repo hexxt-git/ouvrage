@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
     answerSchema,
     attachmentSchema,
+    KNOWLEDGE_ORIGINS,
     LOCALES,
     type FoundAnswer,
     type Interview,
@@ -18,6 +19,7 @@ const id = z.string().min(1).max(100);
 const locale = z.enum(LOCALES);
 const source = attachmentSchema.shape.name.nullish();
 const files = z.array(attachmentSchema).min(1).max(20);
+const entry = z.object({ origin: z.enum(KNOWLEDGE_ORIGINS), id: z.string().min(1).max(200) });
 const value = z.json().refine((value) => JSON.stringify(value).length <= TYPED_MAX);
 
 const projectProcedure = organizationProcedure
@@ -32,6 +34,8 @@ const projectProcedure = organizationProcedure
             ctx.samples,
         );
         if (!project) throw new TRPCError({ code: "NOT_FOUND" });
+        if (project.archivedAt)
+            throw new TRPCError({ code: "CONFLICT", message: "The project is archived." });
         return next({ ctx: { ...ctx, project } });
     });
 
@@ -86,12 +90,15 @@ export const interviewsRouter = router({
             return ctx.interview.assign(questionId, people);
         }),
 
-    /** Looks for the answer to one question in the person's files, and leaves it to them to send it. */
+    /**
+     * Looks for the answer to one question in the person's files, or in one entry of the knowledge base, and leaves it
+     * to them to send it.
+     */
     look: questionProcedure
         .meta({ audit: false })
-        .input(z.object({ files }))
+        .input(z.union([z.object({ files }), z.object({ entry })]))
         .mutation(({ ctx, input }): Promise<FoundAnswer> =>
-            ctx.interview.look(input.questionId, input.files),
+            ctx.interview.look(input.questionId, "entry" in input ? input.entry : input.files),
         ),
 
     /** Answers what it can from the person's files. */

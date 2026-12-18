@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { buttonClass } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
-import { FileInputTrigger } from "@ouvrage/ui/file-input";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Badge } from "@ouvrage/ui/table";
@@ -20,67 +19,75 @@ const linkClass =
     "transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 /** The files and notes tagged with a project, and the way to the rest of the knowledge base. */
-export function ProjectKnowledge({ projectId }: { projectId: string }) {
+export function ProjectKnowledge({
+    projectId,
+    readOnly = false,
+}: {
+    projectId: string;
+    /** Nothing can be added while the project is archived. */
+    readOnly?: boolean;
+}) {
     const { t } = useTranslation();
     const trpc = useTRPC();
     const { uploading, add } = useAdding(projectId);
     const { data, isError } = useQuery(trpc.knowledge.ofProject.queryOptions({ projectId }));
     const empty = data?.sources.length === 0 && !uploading.length;
+    const card = (
+        <Card
+            title={t("nav.knowledgeBase")}
+            action={
+                !readOnly && (
+                    <Link
+                        to="/knowledge/note"
+                        search={{ project: projectId }}
+                        className={buttonClass("ghost", "md", "-me-2.5 shrink-0 px-3 text-sm")}
+                    >
+                        {t("knowledge.add")}
+                    </Link>
+                )
+            }
+            className="flex-1"
+        >
+            <div className="relative min-h-0 flex-1 overflow-y-auto border-t border-table-line">
+                {isError && <Message>{t("knowledge.failed")}</Message>}
+                {!data && !isError && <Rows />}
+                {empty && <Message>{t("knowledge.emptyProject")}</Message>}
+                <ul className="rise-each">
+                    {uploading.map(({ id, name }) => (
+                        <li key={`uploading-${id}`} className={rowClass}>
+                            <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-ink">
+                                {name}
+                            </span>
+                            <Badge tone="waiting" dot>
+                                {t("knowledge.uploading")}
+                            </Badge>
+                        </li>
+                    ))}
+                    {data?.sources.map((source) => (
+                        <li key={source.id}>
+                            <SourceRow source={source} />
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            {data && (
+                <Link
+                    to="/knowledge"
+                    className={cn(
+                        "flex h-12 shrink-0 items-center justify-between border-t border-table-line px-5.5 font-display text-sm font-semibold text-ink-soft tabular-nums",
+                        linkClass,
+                    )}
+                >
+                    {t("knowledge.andLibrary", { count: data.others })}
+                    <Icon name="chevron-down" className="-rotate-90 text-muted rtl:rotate-90" />
+                </Link>
+            )}
+        </Card>
+    );
+    if (readOnly) return card;
     return (
         <SourceDrop hint={t("knowledge.dropHere")} onFiles={add} className="flex min-h-0 flex-1 flex-col">
-            <Card
-                title={t("nav.knowledgeBase")}
-                action={
-                    <span className="flex shrink-0 items-center gap-1 max-sm:hidden">
-                        <Link
-                            to="/knowledge/note"
-                            search={{ project: projectId }}
-                            className={buttonClass("ghost", "md", "px-3 text-sm")}
-                        >
-                            {t("knowledge.writeNote")}
-                        </Link>
-                        <FileInputTrigger variant="ghost" className="-me-2.5 px-3 text-sm">
-                            {t("knowledge.addFiles")}
-                        </FileInputTrigger>
-                    </span>
-                }
-                className="flex-1"
-            >
-                <div className="relative min-h-0 flex-1 overflow-y-auto border-t border-table-line">
-                    {isError && <Message>{t("knowledge.failed")}</Message>}
-                    {!data && !isError && <Rows />}
-                    {empty && <Message>{t("knowledge.emptyProject")}</Message>}
-                    <ul>
-                        {uploading.map(({ id, name }) => (
-                            <li key={`uploading-${id}`} className={rowClass}>
-                                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-ink">
-                                    {name}
-                                </span>
-                                <Badge tone="waiting" dot>
-                                    {t("knowledge.uploading")}
-                                </Badge>
-                            </li>
-                        ))}
-                        {data?.sources.map((source) => (
-                            <li key={source.id}>
-                                <SourceRow source={source} />
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-                {data && (
-                    <Link
-                        to="/knowledge"
-                        className={cn(
-                            "flex h-12 shrink-0 items-center justify-between border-t border-table-line px-5.5 font-display text-sm font-semibold text-ink-soft tabular-nums",
-                            linkClass,
-                        )}
-                    >
-                        {t("knowledge.andLibrary", { count: data.others })}
-                        <Icon name="chevron-down" className="-rotate-90 text-muted rtl:rotate-90" />
-                    </Link>
-                )}
-            </Card>
+            {card}
         </SourceDrop>
     );
 }

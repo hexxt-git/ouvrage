@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { Editor } from "@tiptap/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { expect, test, vi } from "vitest";
 import type { Tag } from "@ouvrage/shared";
@@ -65,6 +66,33 @@ test("an agent can read and fill it, and Markdown shows as what it says", async 
     expect(result.ok, result.error?.message).toBe(true);
     await waitFor(() => expect(field.querySelector("strong")?.textContent).toBe("300"));
     expect(field.querySelectorAll("li")).toHaveLength(2);
+});
+
+test("a text of its own takes titles as they are typed, and a field doesn't", async () => {
+    const heading = async (page: boolean) => {
+        let editor: Editor | undefined;
+        const { unmount } = render(
+            withApp("/")(
+                () => <RichText page={page} aria-label="Text" value="" onValueChange={() => {}} />,
+                {} as never,
+            ),
+        );
+        const field = await screen.findByRole("textbox", { name: "Text" });
+        editor = (field as unknown as { editor: Editor }).editor;
+        // What a key does: the rules that turn Markdown into blocks only run from here.
+        for (const char of "## Title") {
+            const { view } = editor;
+            const { from, to } = view.state.selection;
+            const insert = () => view.state.tr.insertText(char, from, to);
+            if (!view.someProp("handleTextInput", (handle) => handle(view, from, to, char, insert)))
+                view.dispatch(insert());
+        }
+        const found = field.querySelector("h2")?.textContent;
+        unmount();
+        return found;
+    };
+    expect(await heading(true)).toBe("Title");
+    expect(await heading(false)).toBeUndefined();
 });
 
 test.each([

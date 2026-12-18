@@ -58,6 +58,13 @@ export const OneEmpty: StoryObj = {
     decorators: [withApp("/projects/sahara")],
     render: () => <Single id="sahara" />,
 };
+const archivedKora = projectHandlers();
+archivedKora["projects.archive"]({ id: "kora", archived: true });
+export const OneArchived: StoryObj = {
+    name: "One project, archived",
+    decorators: [withApp("/projects/kora", archivedKora)],
+    render: One.render,
+};
 const SARA = { name: "Sara Amrani", email: "sara@example.com" };
 export const OneAsked: StoryObj = {
     name: "One project, a question from a colleague",

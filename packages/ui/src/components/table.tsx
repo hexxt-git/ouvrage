@@ -57,7 +57,7 @@ export function Table({
 }
 
 export function TableHead({ className, ...props }: ComponentProps<"thead">) {
-    return <thead className={cn("sticky top-0 z-[1] bg-band", className)} {...props} />;
+    return <thead className={cn("sticky top-0 z-[2] bg-band", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {

@@ -154,7 +154,7 @@ test("an agent can write a note, and what is typed survives leaving the page", a
     const result = await agent.act({
         steps: [
             { ref: "Title", action: "setValue", args: ["Words we use"] },
-            { ref: "Note", action: "setValue", args: ["**Client**, never customer."] },
+            { ref: "Note", action: "setValue", args: ["# Words\n\n**Client**, never customer."] },
         ],
     });
     expect(result.ok, result.error?.message).toBe(true);
@@ -164,14 +164,53 @@ test("an agent can write a note, and what is typed survives leaving the page", a
     expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Title" })).value).toBe(
         "Words we use",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add the note" }));
+    expect(screen.getByRole("heading", { name: "Words" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Add note" }));
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(added.mock.calls[0]![0]).toEqual({
         projectIds: [],
         title: "Words we use",
-        markdown: "**Client**, never customer.",
+        markdown: "# Words\n\n**Client**, never customer.",
     });
     expect(localStorage.length).toBe(0);
+});
+
+test("several files are added without a note, with the tags chosen", async () => {
+    const handlers = knowledgeHandlers([]);
+    const file = vi.fn(handlers["knowledge.addFile"]);
+    const note = vi.fn(handlers["knowledge.addNote"]);
+    const done = vi.fn();
+    show(<NotePage project={{ id: "kora", name: "Kora Hospital Network" }} onDone={done} />, {
+        "knowledge.addFile": file,
+        "knowledge.addNote": note,
+    });
+    await screen.findByRole("button", { name: /^Upload files/ });
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const pdf = (name: string) => new File(["x"], name, { type: "application/pdf" });
+    await user.upload(input, [pdf("Rules.pdf"), pdf("Plan.pdf")]);
+    await user.upload(input, pdf("Brief.pdf"));
+    expect(within(screen.getByRole("list", { name: "Files to add" })).getAllByRole("listitem")).toHaveLength(
+        3,
+    );
+    await user.click(screen.getByRole("button", { name: "Remove the tag Kora Hospital Network" }));
+    await user.click(screen.getByRole("button", { name: "Tag projects" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Atlas Digital Bank" }));
+    await user.keyboard("{Escape}");
+
+    const title = screen.getByRole("textbox", { name: "Title" });
+    await user.type(title, "Half a note");
+    await user.click(screen.getByRole("button", { name: "Add note and 3 files" }));
+    expect(await screen.findByText("This can't be blank.")).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
+    await user.clear(title);
+    await user.click(screen.getByRole("button", { name: "Add 3 files" }));
+    await waitFor(() => expect(file).toHaveBeenCalledTimes(3));
+    expect(file.mock.calls.map(([input]) => input)).toMatchObject(
+        ["Rules.pdf", "Plan.pdf", "Brief.pdf"].map((name) => ({ file: { name }, projectIds: ["atlas"] })),
+    );
+    expect(done).toHaveBeenCalledOnce();
+    expect(note).not.toHaveBeenCalled();
 });
 
 test("a file shows its summary, its text with its tables, and a way to the original", async () => {
@@ -233,11 +272,12 @@ test("an agent can tag something with several projects", async () => {
         steps: [
             { ref: "Kora Hospital Network", action: "setChecked", args: [true] },
             { ref: "Atlas Digital Bank", action: "setChecked", args: [true] },
-            { ref: "Save", action: "press" },
         ],
     });
     expect(result.ok, result.error?.message).toBe(true);
-    await waitFor(() => expect(tagged).toHaveBeenCalled());
+    expect(tagged).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(tagged).toHaveBeenCalledOnce());
     expect(tagged.mock.calls[0]![0]).toEqual({ id: "src-unread", projectIds: ["kora", "atlas"] });
     expect(await screen.findByText("Kora Hospital Network")).toBeTruthy();
 });
@@ -247,7 +287,7 @@ test("a project shows what was given to it, and the way to the rest", async () =
     const given = await screen.findByRole("link", { name: /Notes from the visit/ });
     expect(given.getAttribute("href")).toBe("/knowledge/company/sample-kora-brief");
     expect(screen.getByRole("link", { name: /And 4 other items/ }).getAttribute("href")).toBe("/knowledge");
-    expect(screen.getByRole("link", { name: "Write a note" }).getAttribute("href")).toContain("project=kora");
+    expect(screen.getByRole("link", { name: "Add" }).getAttribute("href")).toContain("project=kora");
 });
 
 test("tags of knowledge lead to their page", async () => {

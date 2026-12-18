@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { LOG_AREAS, logAreaOf, type LogArea } from "@ouvrage/shared";
+import { LOG_MODULES, logModuleOf, type LogModule } from "@ouvrage/shared";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ouvrage/ui/select";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import {
@@ -48,12 +48,12 @@ export function LogsTable({
     const trpc = useTRPC();
     const [query, setQuery] = useState("");
     const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-    const { area } = view;
+    const { module } = view;
     const search = query.trim();
 
     const logs = useInfiniteQuery(
         trpc.logs.list.infiniteQueryOptions(
-            { area, search },
+            { module, search },
             { getNextPageParam: (page) => page.next, placeholderData: keepPreviousData },
         ),
     );
@@ -86,24 +86,24 @@ export function LogsTable({
                     inputClassName="h-11 border-table-line"
                 />
                 <Select
-                    value={area ?? "all"}
+                    value={module ?? "all"}
                     onValueChange={(value) => {
                         if (!value) return;
-                        onViewChange({ area: value === "all" ? undefined : (value as LogArea) });
+                        onViewChange({ module: value === "all" ? undefined : (value as LogModule) });
                         toTop();
                     }}
                 >
                     <SelectTrigger
-                        aria-label={t("logs.filterArea")}
+                        aria-label={t("logs.filterModule")}
                         className="h-11 w-auto min-w-44 border-table-line text-sm"
                     >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent sideOffset={6}>
-                        <SelectItem value="all">{t("logs.allAreas")}</SelectItem>
-                        {LOG_AREAS.map((item) => (
+                        <SelectItem value="all">{t("logs.allModules")}</SelectItem>
+                        {LOG_MODULES.map((item) => (
                             <SelectItem key={item} value={item}>
-                                {t(`logs.areas.${item}`)}
+                                {t(`logs.modules.${item}`)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -120,7 +120,7 @@ export function LogsTable({
                     <tr aria-rowindex={1}>
                         <TableHeader className="w-[28%]">{t("logs.columns.person")}</TableHeader>
                         <TableHeader>{t("logs.columns.activity")}</TableHeader>
-                        <TableHeader className="w-44">{t("logs.columns.area")}</TableHeader>
+                        <TableHeader className="w-44">{t("logs.columns.module")}</TableHeader>
                         <TableHeader className="w-52">{t("logs.columns.date")}</TableHeader>
                     </tr>
                 </TableHead>
@@ -160,7 +160,7 @@ export function LogsTable({
                                     </TableCell>
                                     <TableCell className={cellClass}>
                                         <Badge className="h-6">
-                                            {t(`logs.areas.${logAreaOf(entry.action)}`)}
+                                            {t(`logs.modules.${logModuleOf(entry.action)}`)}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="h-12 text-sm font-medium whitespace-nowrap text-ink-soft">
@@ -182,7 +182,7 @@ export function LogsTable({
                                 {t(
                                     logs.isError
                                         ? "logs.failed"
-                                        : area || search
+                                        : module || search
                                           ? "logs.empty"
                                           : "logs.none",
                                 )}

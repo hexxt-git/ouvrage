@@ -88,9 +88,9 @@ test.each(Object.keys(PAGES))("%s shows to someone signed out", async (path) => 
 });
 
 test("someone signed in goes on to where they were heading", async () => {
-    const { router } = open(`/sign-in?redirect=${encodeURIComponent("/logs?area=team")}`, signedIn);
+    const { router } = open(`/sign-in?redirect=${encodeURIComponent("/logs?module=team")}`, signedIn);
     expect(await screen.findByText("App at /logs")).toBeTruthy();
-    expect(router.state.location.search).toEqual({ area: "team" });
+    expect(router.state.location.search).toEqual({ module: "team" });
 });
 
 test("a session that ends lands on the form, not in a loop, and signing in again leaves it", async () => {
@@ -111,6 +111,6 @@ test("a session that ends lands on the form, not in a loop, and signing in again
 test("a signed-out page is never where to go next", () => {
     expect(safeRedirect("/sign-in")).toBeUndefined();
     expect(safeRedirect("/x/../sign-up?redirect=/sign-in")).toBeUndefined();
-    expect(safeRedirect("/logs?area=team")).toBe("/logs?area=team");
+    expect(safeRedirect("/logs?module=team")).toBe("/logs?module=team");
     expect(safeRedirect("/invite/inv_1")).toBe("/invite/inv_1");
 });

@@ -24,7 +24,7 @@ export function useDesk(document: DocumentDetails) {
         editorProps: { attributes: { class: "document", "aria-label": label } },
     });
     const { id, issues, messages, status } = document;
-    const editable = status !== "approved";
+    const editable = status !== "approved" && !document.archived;
     useRememberedFolds(editor, id);
     useImageUploads();
     const saving = useSync(editor, document);

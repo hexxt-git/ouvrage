@@ -1,8 +1,8 @@
-import { LOG_AREAS, type LogArea } from "@ouvrage/shared";
+import { LOG_MODULES, type LogModule } from "@ouvrage/shared";
 
 /** What the log shows, kept in the URL. A missing value means everything. */
-export type LogsView = { area?: LogArea };
+export type LogsView = { module?: LogModule };
 
 export const validateLogsView = (search: Record<string, unknown>): LogsView => ({
-    area: LOG_AREAS.find((area) => area === search.area),
+    module: LOG_MODULES.find((module) => module === search.module),
 });

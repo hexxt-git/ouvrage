@@ -8,6 +8,13 @@ import { cn } from "../libs/cn";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
+/** What stands behind the checked item and slides to the next one. */
+export const slidingClass = cn(
+    "absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left)",
+    "h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) not-data-visible:hidden",
+    "transition-[left,top,width,height] duration-300 ease-settle data-[activation-direction=none]:transition-none motion-reduce:transition-none",
+);
+
 export function SegmentedControl({
     className,
     children,
@@ -18,7 +25,12 @@ export function SegmentedControl({
             className={cn("relative inline-flex gap-0.5 rounded-button bg-hover p-0.5", className)}
             {...props}
         >
-            <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-button)-2px)] bg-surface shadow-[0_1px_0_0] shadow-brand transition-all duration-150 motion-reduce:transition-none" />
+            <SegmentedControlIndicator
+                className={cn(
+                    slidingClass,
+                    "rounded-[calc(var(--radius-button)-2px)] bg-surface shadow-[0_1px_0_0] shadow-brand",
+                )}
+            />
             {children}
         </BaseSegmentedControl>
     );

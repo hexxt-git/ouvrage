@@ -1,4 +1,4 @@
-import { LOG_ACTIONS, LOG_PAGE_SIZE, logAreaOf, type LogAction, type LogArea } from "@ouvrage/shared";
+import { LOG_ACTIONS, LOG_PAGE_SIZE, logModuleOf, type LogAction, type LogModule } from "@ouvrage/shared";
 
 /** A long made-up log, answering `logs.list` in stories and tests. */
 
@@ -58,12 +58,16 @@ function generate() {
 let all: ReturnType<typeof generate> | undefined;
 
 export function sampleLogPage(input: unknown) {
-    const { area, search, cursor } = input as { area?: LogArea; search?: string; cursor?: string | null };
+    const { module, search, cursor } = input as {
+        module?: LogModule;
+        search?: string;
+        cursor?: string | null;
+    };
     all ??= generate();
     const needle = search?.toLowerCase() ?? "";
     const matching = all.filter(
         (entry) =>
-            (!area || logAreaOf(entry.action) === area) &&
+            (!module || logModuleOf(entry.action) === module) &&
             `${entry.actorName}\n${entry.subject ?? ""}`.toLowerCase().includes(needle),
     );
     const rest = matching.filter((entry) => !cursor || Number(entry.id) < Number(cursor));

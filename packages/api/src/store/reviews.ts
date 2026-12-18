@@ -28,7 +28,7 @@ export async function setReviewDue(db: Db, documentId: string, soon: boolean) {
     );
 }
 
-const CLAIMABLE = `d."reviewDueAt" IS NOT NULL AND ${DUE} <= $1 AND d."status" <> 'approved'
+const CLAIMABLE = `d."reviewDueAt" IS NOT NULL AND ${DUE} <= $1 AND d."status" <> 'approved' AND p."archivedAt" IS NULL
     AND NOT EXISTS (SELECT 1 FROM "organization_profile" o
                     WHERE o."organizationId" = p."organizationId" AND o."demo")`;
 

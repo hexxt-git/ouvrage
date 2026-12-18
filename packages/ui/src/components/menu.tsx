@@ -25,7 +25,7 @@ export { createMenuController, Menu, MenuGroup, MenuRadioGroup, MenuSub, MenuTri
 
 const contentClass = cn(
     "max-h-(--available-height) min-w-56 overflow-y-auto rounded-card border border-edge bg-surface p-1.5 font-display text-ink outline-none",
-    "origin-(--transform-origin) transition-[opacity,scale] duration-150",
+    "origin-(--transform-origin) transition-[opacity,scale] duration-200 ease-settle",
     "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
     "motion-reduce:transition-none",
 );

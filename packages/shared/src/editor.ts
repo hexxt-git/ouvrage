@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LOCALES } from "./config.js";
-import { DOCUMENT_STATUSES, type ProjectDocument } from "./documents.js";
+import { DOCUMENT_STATUSES, documentTitleSchema, type ProjectDocument } from "./documents.js";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, type ImageExtension } from "./markdown.js";
 import { ISSUE_CATEGORIES, type IssueCategory } from "./overview.js";
 import type { Person, Project } from "./projects.js";
@@ -81,6 +81,10 @@ export type DocumentVersion = {
 
 export type DocumentDetails = ProjectDocument & {
     project: Pick<Project, "id" | "name">;
+    /** Its project is archived: it can only be read. */
+    archived?: boolean;
+    /** The reader may delete it: they created its project, or are an admin. */
+    canRemove?: boolean;
     people: Person[];
     /** Who else has it open right now. */
     here: Person[];
@@ -125,6 +129,7 @@ export const settleEditsSchema = z.object({
     state: z.enum(EDIT_STATES),
 });
 export const documentStatusSchema = z.object({ id, status: z.enum(DOCUMENT_STATUSES) });
+export const renameDocumentSchema = z.object({ id, title: documentTitleSchema });
 export const restoreVersionSchema = z.object({ id, versionId: id });
 export const addImageSchema = z.object({
     extension: z.enum(Object.keys(IMAGE_TYPES) as [ImageExtension, ...ImageExtension[]]),

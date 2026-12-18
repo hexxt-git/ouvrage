@@ -20,7 +20,9 @@
         "recentProjects": "Recent projects",
         "breadcrumb": "Breadcrumb",
         "fold": "Fold the menu",
-        "unfold": "Unfold the menu"
+        "unfold": "Unfold the menu",
+        "documents": "Documents",
+        "skip": "Skip to the page"
     },
     "account": {
         "menu": "Account menu for {{email}}",
@@ -48,7 +50,8 @@
         "tryAgain": "Something went wrong. Try again.",
         "notifications": "Notifications",
         "dismiss": "Dismiss",
-        "loading": "Loading…"
+        "loading": "Loading…",
+        "undo": "Undo"
     },
     "auth": {
         "signInTitle": "Get started",
@@ -540,7 +543,54 @@
             "fix_other": "{{count}} points to settle",
             "askedBy": "{{name}} asks"
         },
-        "noneRunning": "No project is running."
+        "noneRunning": "No project is running.",
+        "actions": "Actions for {{name}}",
+        "archived": "Archived",
+        "archive": {
+            "open": "Archive",
+            "restore": "Restore",
+            "done": "{{name}} archived",
+            "restored": "{{name}} restored",
+            "badge": "Archived",
+            "note": "Archived {{time}}. Everything in it can be read, and nothing can be changed until it is restored.",
+            "empty": "Nothing is archived. A project you archive leaves the lists and waits here, with all its documents.",
+            "locked": "This project is archived. Restore it to write a new document.",
+            "back": "Back to the project"
+        },
+        "more": "More",
+        "less": "Less",
+        "people": {
+            "open_one": "{{count}} person on this project, add others",
+            "open_other": "{{count}} people on this project, add or remove",
+            "title": "People on this project",
+            "lede": "Questions can be sent to them, and documents wait for their review. Everyone in the workspace sees the project.",
+            "team": "Invite someone new on the Team page"
+        },
+        "edit": {
+            "open": "Edit details",
+            "title": "Project details",
+            "saved": "Project saved",
+            "briefHint": "The agent reads it before every question and every draft."
+        },
+        "remove": {
+            "open": "Delete project",
+            "title": "Delete “{{name}}”?",
+            "body_one": "Its document and every version of it are deleted for good. To keep it out of the way instead, archive it.",
+            "body_other": "Its {{count}} documents and all their versions are deleted for good. To keep them out of the way instead, archive it.",
+            "bodyEmpty": "It has no documents. This can't be undone.",
+            "confirm": "Delete it",
+            "done": "{{name}} deleted"
+        },
+        "document": {
+            "rename": "Rename",
+            "renameTitle": "Rename the document",
+            "name": "Title",
+            "remove": "Delete",
+            "removeTitle": "Delete “{{title}}”?",
+            "removeBody": "Its text, its versions and its issues are deleted for good.",
+            "removeConfirm": "Delete it",
+            "removed": "{{title}} deleted"
+        }
     },
     "musing": {
         "think": [
@@ -789,6 +839,10 @@
             "withdrawnBody": "{{name}} answered or no longer needs it.",
             "failed": "The question couldn't be opened",
             "failedBody": "Reload the page to try again."
+        },
+        "source": {
+            "upload": "Upload a file",
+            "here": "This project"
         }
     },
     "team": {
@@ -853,22 +907,11 @@
         "title": "Logs",
         "subtitle": "Everything that happened in this workspace, newest first.",
         "search": "Search by person or item",
-        "filterArea": "Filter by area",
-        "allAreas": "All areas",
         "columns": {
             "person": "Person",
             "activity": "Activity",
-            "area": "Area",
-            "date": "Date"
-        },
-        "areas": {
-            "account": "Account",
-            "document": "Documents",
-            "project": "Projects",
-            "template": "Templates",
-            "team": "Team",
-            "workspace": "Workspace",
-            "knowledge": "Knowledge base"
+            "date": "Date",
+            "module": "Module"
         },
         "actions": {
             "account": {
@@ -884,11 +927,17 @@
                 "rejected": "Rejected a document",
                 "exported": "Exported a document",
                 "reopened": "Reopened a document",
-                "restored": "Restored a version of a document"
+                "restored": "Restored a version of a document",
+                "renamed": "Renamed a document",
+                "removed": "Deleted a document"
             },
             "project": {
                 "created": "Created a project",
-                "archived": "Archived a project"
+                "archived": "Archived a project",
+                "restored": "Restored a project",
+                "edited": "Edited a project",
+                "peopleChanged": "Changed who works on a project",
+                "removed": "Deleted a project"
             },
             "template": {
                 "uploaded": "Uploaded a template",
@@ -922,7 +971,18 @@
         "loadingMore": "Loading more…",
         "empty": "Nothing matches these filters.",
         "none": "Nothing has been recorded yet.",
-        "failed": "The log could not be loaded. Try again in a moment."
+        "failed": "The log could not be loaded. Try again in a moment.",
+        "filterModule": "Filter by module",
+        "allModules": "All modules",
+        "modules": {
+            "account": "Account",
+            "document": "Documents",
+            "project": "Projects",
+            "template": "Templates",
+            "team": "Team",
+            "workspace": "Workspace",
+            "knowledge": "Knowledge base"
+        }
     },
     "inviteDialog": {
         "title": "Invite members",
@@ -1260,8 +1320,9 @@
         "company": "Company",
         "ouvrage": "Ouvrage",
         "search": "Search the knowledge base",
-        "addFiles": "Add files",
-        "writeNote": "Write a note",
+        "add": "Add",
+        "upload": "Upload files",
+        "files": "Files to add",
         "dropHint": "Drop to add to the company's knowledge base",
         "dropProjectHint": "Drop to add, tagged {{project}}",
         "rejected": "Only these can be added: {{types}}, up to {{size}} each.",
@@ -1317,12 +1378,10 @@
         "nothingRead": "There is no text in this file.",
         "openOriginal": "Open the file",
         "notFound": "This file or note doesn't exist any more.",
-        "newNote": "New note",
+        "addTitle": "Add a note or files",
         "noteTitle": "Title",
-        "noteTitlePlaceholder": "Words we use",
         "noteText": "Note",
         "noteTextPlaceholder": "A rule to follow, a figure to keep, how something is done here…",
-        "addNote": "Add the note",
         "noteAdded": "Note added",
         "noteSaved": "Note saved",
         "discard": "Discard",
@@ -1337,12 +1396,42 @@
         },
         "andLibrary_one": "And {{count}} other item in the knowledge base",
         "andLibrary_other": "And {{count}} other items in the knowledge base",
+        "untag": "Remove the tag {{project}}",
         "tag": "Tag projects",
         "tagTitle": "Tag projects",
         "tagBody": "Say which projects this is about. Every document can still draw on it.",
         "noProject": "No project by that name.",
         "showProject": "Show what is tagged {{project}}",
         "showAll": "Show everything",
-        "dropHere": "Drop to add, tagged with this project"
+        "dropHere": "Drop to add, tagged with this project",
+        "addNote": "Add note",
+        "addFiles_one": "Add {{count}} file",
+        "addFiles_other": "Add {{count}} files",
+        "addBoth_one": "Add note and {{count}} file",
+        "addBoth_other": "Add note and {{count}} files",
+        "filesTitle": "Files",
+        "filesHint": "Each one becomes its own entry. A note isn't needed with them.",
+        "uploadHint": "Or drop them anywhere on this page. {{types}}"
+    },
+    "documents": {
+        "title": "Documents",
+        "subtitle": "Every document of your workspace, whatever its project.",
+        "search": "Search by title or project",
+        "filterKind": "Filter by type",
+        "allKinds": "All types",
+        "inProject": "In which project?",
+        "columns": {
+            "title": "Document",
+            "project": "Project",
+            "status": "Status",
+            "issues": "Issues",
+            "edited": "Last edited"
+        },
+        "noIssues": "None",
+        "total_one": "{{count}} document",
+        "total_other": "{{count}} documents",
+        "noMatch": "No document matches.",
+        "empty": "No documents yet. Start one in a project.",
+        "failed": "The documents couldn't be loaded. Reload the page to try again."
     }
 }

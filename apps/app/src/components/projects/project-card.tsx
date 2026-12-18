@@ -1,26 +1,34 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Project } from "@ouvrage/shared";
+import { cn } from "@ouvrage/ui/cn";
 import { Skeleton } from "@ouvrage/ui/skeleton";
-import { AvatarStack } from "@ouvrage/ui/table";
+import { AvatarStack, Badge } from "@ouvrage/ui/table";
 import sheets from "@/assets/sheets.avif";
+import { ProjectMenu } from "./project-menu";
 import { ProjectBadge, ProjectProgress } from "./project-status";
 
 /** A project as a cover over its name, how many of its documents are approved, and its people. */
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, archived = false }: { project: Project; archived?: boolean }) {
     const { t } = useTranslation();
     const { id, name, client, people } = project;
     return (
-        <li className="flex min-w-0">
+        <li className="group/item relative flex min-w-0">
             <Link
                 to="/projects/$id"
                 params={{ id }}
                 className="group flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-table-line font-display transition-colors outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring"
             >
-                <div aria-hidden="true" className="relative h-36 shrink-0 overflow-hidden bg-brand">
-                    <span className="absolute top-[30%] left-0 h-[26%] w-[38%] bg-graphite/7" />
-                    <span className="absolute top-0 left-[38%] h-[30%] w-[30%] bg-graphite/7" />
-                    <span className="absolute top-[56%] left-[22%] h-[22%] w-[46%] bg-graphite/7" />
+                <div
+                    aria-hidden="true"
+                    className={cn(
+                        "relative h-36 shrink-0 overflow-hidden bg-brand",
+                        archived && "opacity-55 grayscale",
+                    )}
+                >
+                    <span className="absolute top-[30%] left-0 h-[26%] w-[38%] bg-block" />
+                    <span className="absolute top-0 left-[38%] h-[30%] w-[30%] bg-block" />
+                    <span className="absolute top-[56%] left-[22%] h-[22%] w-[46%] bg-block" />
                     <img
                         src={sheets}
                         alt=""
@@ -43,10 +51,20 @@ export function ProjectCard({ project }: { project: Project }) {
                     <ProjectProgress project={project} className="text-[13px] text-ink-soft" />
                     <div className="flex items-center justify-between gap-3">
                         <AvatarStack people={people} />
-                        <ProjectBadge project={project} />
+                        {archived ? (
+                            <Badge>{t("projects.archive.badge")}</Badge>
+                        ) : (
+                            <ProjectBadge project={project} />
+                        )}
                     </div>
                 </div>
             </Link>
+            {/* Beside the link, not in it, and after it in the order of the Tab key. */}
+            <ProjectMenu
+                project={project}
+                archived={archived}
+                className="absolute end-2.5 top-2.5 bg-surface opacity-0 transition-[opacity,background-color] group-hover/item:opacity-100 focus-visible:opacity-100 data-open:opacity-100 pointer-coarse:opacity-100"
+            />
         </li>
     );
 }

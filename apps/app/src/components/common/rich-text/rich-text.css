@@ -21,6 +21,55 @@
     .rich-text :is(.ProseMirror, .shown) > * + * {
         margin-top: 0.5rem;
     }
+    .rich-page .ProseMirror :is(h1, h2, h3, h4) {
+        @apply font-display text-[1.0625rem] leading-6.5 font-bold text-ink;
+        text-wrap: balance;
+    }
+    .rich-page .ProseMirror h1 {
+        @apply text-[1.625rem] leading-8.5 font-extrabold tracking-[-0.02em];
+    }
+    .rich-page .ProseMirror h2 {
+        @apply text-[1.3125rem] leading-7.5 tracking-[-0.015em];
+    }
+    .rich-page .ProseMirror h4 {
+        @apply font-semibold text-ink-soft;
+    }
+    .rich-page .ProseMirror > * + * {
+        margin-top: 0.75rem;
+    }
+    .rich-page .ProseMirror > * + :is(h1, h2) {
+        margin-top: 1.75rem;
+    }
+    .rich-page .ProseMirror > * + :is(h3, h4) {
+        margin-top: 1.25rem;
+    }
+    .rich-page hr {
+        margin-block: 1.5rem;
+        border: 0;
+        border-top: 1px solid var(--color-fold);
+    }
+    .rich-page .tableWrapper {
+        overflow-x: auto;
+    }
+    .rich-page table {
+        @apply font-display text-[15px] leading-5.5 tabular-nums;
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+    .rich-page :is(th, td) {
+        padding: 0.5rem 0.875rem;
+        border: 1px solid var(--color-table-line);
+        text-align: start;
+        vertical-align: top;
+    }
+    .rich-page th {
+        background: var(--color-band);
+        font-weight: 600;
+    }
+    .rich-page .selectedCell {
+        background: color-mix(in srgb, var(--color-brand) 45%, transparent);
+    }
     .rich-text a:not(.tag, [href^="person:"], [href^="project:"], [href^="document:"], [href^="knowledge:"]) {
         color: var(--color-link);
         text-decoration: underline;

@@ -39,6 +39,7 @@
     --color-band: #f2f4f7;
     --color-raised: #f8f9fb;
     --color-brand: #c9d0da;
+    --color-block: rgb(255 255 255 / 0.24);
     --color-brand-hover: #dfe3e9;
     --color-brand-ink: #4a5359;
     --color-graphite: #42474c;
@@ -95,6 +96,15 @@
         }
     }
 
+    /* How things move: they arrive fast and settle slowly. */
+    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
     --radius-button: 0.5rem;
     --radius-control: 0.5rem;
     --radius-card: 0.75rem;
@@ -145,6 +155,7 @@
     --color-band: #17181b;
     --color-raised: #24272b;
     --color-brand: #383c42;
+    --color-block: rgb(201 208 218 / 0.07);
     --color-brand-hover: #42474c;
     --color-brand-ink: #e0e4ea;
     --color-graphite: #c9d0da;
@@ -173,6 +184,42 @@
     --color-tile-edge: #42474c;
     --color-tile-ink: #f1f2f4;
     --color-tile-ink-deep: #c9d0da;
+}
+
+/* Rises into place when it comes on the page, after `--rise-delay`. */
+@utility rise {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: rise 420ms var(--ease-settle) var(--rise-delay, 0ms) backwards;
+    }
+}
+/* The same for each child, one after the other. Those far down a long list are there at once. */
+@utility rise-each {
+    @media (prefers-reduced-motion: no-preference) {
+        & > :nth-child(-n + 12) {
+            animation: rise 420ms var(--ease-settle) var(--rise-delay, 0ms) backwards;
+        }
+        & > :nth-child(2) {
+            --rise-delay: 35ms;
+        }
+        & > :nth-child(3) {
+            --rise-delay: 70ms;
+        }
+        & > :nth-child(4) {
+            --rise-delay: 105ms;
+        }
+        & > :nth-child(5) {
+            --rise-delay: 140ms;
+        }
+        & > :nth-child(6) {
+            --rise-delay: 175ms;
+        }
+        & > :nth-child(7) {
+            --rise-delay: 210ms;
+        }
+        & > :nth-child(n + 8) {
+            --rise-delay: 245ms;
+        }
+    }
 }
 
 @layer base {

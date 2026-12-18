@@ -1,7 +1,15 @@
 import { setTimeout } from "node:timers/promises";
 import { TRPCError } from "@trpc/server";
 import type { GivenFile } from "@ouvrage/agent";
-import { SOURCE_TITLE_MAX, type Answer, type Attachment, type Locale, type Question } from "@ouvrage/shared";
+import { entry } from "@ouvrage/knowledge";
+import {
+    SOURCE_TITLE_MAX,
+    type Answer,
+    type Attachment,
+    type KnowledgeRef,
+    type Locale,
+    type Question,
+} from "@ouvrage/shared";
 import { logger } from "../logger.js";
 import { checkUpload, readSource, sourcesChanged } from "../reading.js";
 import { findSource, insertSource, projectSources, sourceText } from "../store/sources.js";
@@ -103,6 +111,27 @@ export async function readUploads(
         outcomes.push((read?.().catch(failed) ?? Promise.resolve(null)).then((id) => [file.key, id]));
     }
     return new Map(await Promise.all(outcomes));
+}
+
+/**
+ * What an entry of the knowledge base says. `found` is what the interview keeps of it: nothing for one of Ouvrage's,
+ * which the agent always has at hand.
+ */
+export async function entryText(
+    desk: Desk,
+    { origin, id }: KnowledgeRef,
+    locale: Locale,
+): Promise<{ given: GivenFile[]; found: State["files"] }> {
+    if (origin === "ouvrage") {
+        const own = entry(locale, id);
+        if (!own) throw new TRPCError({ code: "NOT_FOUND" });
+        return { given: [{ name: own.title, markdown: own.markdown }], found: [] };
+    }
+    const source = await findSource(desk.db, desk.organizationId, id);
+    if (!source) throw new TRPCError({ code: "NOT_FOUND" });
+    const found = [{ key: source.key ?? `note/${id}`, name: source.title, source: id, answers: null }];
+    const given = await textsOf(desk, found);
+    return { given, found: given.length ? found : [] };
 }
 
 /** What was read in them. One removed since is left out. */

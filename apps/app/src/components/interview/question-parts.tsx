@@ -29,6 +29,7 @@ import { toast } from "@ouvrage/ui/toast";
 import { Musing } from "@/components/common/musing";
 import { namesOf } from "@/libs/names";
 import { timeAgo } from "@/libs/time-ago";
+import { AnswerSource } from "./answer-source";
 import { fileTypes } from "./inputs/files-input";
 import { QuestionInput } from "./inputs/question-input";
 import type { Answering } from "./use-answering";
@@ -36,7 +37,7 @@ import type { Answering } from "./use-answering";
 export const inkButton = "border-ink bg-ink text-surface shadow-none hover:bg-ink/85";
 export const quietButton = "h-12 px-3 text-sm tracking-normal";
 export const headingClass = "text-2xl leading-8 font-bold tracking-[-0.015em] text-balance text-ink";
-export const riseClass = "animate-rise motion-reduce:animate-none";
+export const riseClass = "rise";
 
 /** The form around the interview. A file dropped anywhere on it is read. */
 export function AnswerForm({
@@ -52,6 +53,7 @@ export function AnswerForm({
     return (
         <FileInput
             multiple
+            aria-label={t("interview.files.choose")}
             accept={READABLE_FILES}
             value={[]}
             onValueChange={(files) => void read(files)}
@@ -136,7 +138,7 @@ export function UsedFile({
     };
 }) {
     const { t, i18n } = useTranslation();
-    const name = uploading?.name ?? moves.looking?.[0]?.name ?? file?.name;
+    const name = uploading?.name ?? moves.looking ?? file?.name;
     if (!name) return null;
     const state = uploading ? "uploading" : moves.looking ? "looking" : file!.state;
     const busy = state === "uploading" || state === "looking";
@@ -215,7 +217,8 @@ function StepNote({ step: { status, assignees, source, declined } }: { step: Int
 /** The way on, always in the same place, and what to do with a question one can't answer. */
 export function AnswerBar({ answering, className }: { answering: Answering; className?: string }) {
     const { t } = useTranslation();
-    const { interview, moves, open, opening, thinking, waiting, unreached, close, skip, assign } = answering;
+    const { interview, moves, open, opening, thinking, waiting, unreached, close, skip, assign, readEntry } =
+        answering;
     const { question, stalled, project } = interview;
     const next = !open && !thinking ? question : null;
     return (
@@ -250,9 +253,12 @@ export function AnswerBar({ answering, className }: { answering: Answering; clas
                     </>
                 )}
                 {next && !opening && next.input.type !== "files" && (
-                    <FileInputTrigger variant="ghost" className={quietButton} disabled={waiting}>
-                        {t("interview.useFile")}
-                    </FileInputTrigger>
+                    <AnswerSource
+                        projectId={project.id}
+                        disabled={waiting}
+                        onPick={(entry) => void readEntry(entry)}
+                        className={quietButton}
+                    />
                 )}
                 <div className="ms-auto flex gap-3">
                     {open && !open.answer && (

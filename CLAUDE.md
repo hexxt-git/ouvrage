@@ -82,7 +82,7 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
   made.
 - Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
   `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `raised`, `band`, `brand`, `brand-hover`,
-  `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`, `issue-*`, `removed*`, `added*`); check both themes. Light values are Figma's
+  `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `block` (the blocks on a steel panel), `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`, `issue-*`, `removed*`, `added*`); check both themes. Light values are Figma's
   Graphite palette; dark is derived and keeps borders one step off the surface (the user disliked
   visible dark borders), except in tables, whose lines must show: `table-line`. Light grays are tinted towards the steel ground, never pure
   neutral (the user's call over Figma's `#f1f1f1`/`#e8e8e8`): `band` fills a resting strip (table header, tab
@@ -275,7 +275,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   mounts; `AuthPage` does that on every navigation away. Step buttons go in `StepActions`: Back and the main button, each one chip column wide, Skip below.
 - A dialog's buttons fill its width in two equal columns: Cancel on the left, the main button on the right.
 - Inviting people: `PeopleTable` (email field over a table, a Member/Admin switch per row) in onboarding and
-  the Team dialog; its height is fixed so the page doesn't move as rows are added.
+  the Team dialog, which closes once everyone is invited; its height is fixed so the page doesn't move as rows are added.
 - Tables: `@ouvrage/ui/table` (striped rows, 72px tall with two lines of text; 48px and one line only in Logs, toolbar, footer, `TableSortHeader`: sorting is
   on the column names, never a separate select); `TeamTable` is the model to follow. Long lists use
   `VirtualRows` (`@ouvrage/ui/virtual-rows`) with `useInfiniteQuery`, as `LogsTable` does. Code that
@@ -283,6 +283,15 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Anything that scrolls is `relative`: `sr-only` text is absolutely positioned, escapes a static scroller and makes
   the whole document scroll.
 - `/overview` reads `overview.get`; its recent activity is the top of the workspace log.
+- `/documents` (`components/documents`): every document outside archived projects, in a table like Team's
+  (`documents.list`). Gotcha: tRPC's infinite queries send an input of their own called `direction`; never name one that.
+- A project's page manages it: people (`ProjectPeople`, saved as its list closes; questions can only be sent to them),
+  details, archive, delete (its creator or an admin: `canRemove`, `mayRemove`). Documents are renamed (not once approved)
+  and deleted from `DocumentMenu`. An archived project (`project.archivedAt`) leaves every list, search and figure and can
+  only be read: writes to its documents and interviews are refused. Samples keep such changes in the server's memory.
+- `ConfirmDialog`, `RenameDialog` and `TickRow` (`components/common`) are for any delete, rename and list to tick.
+- Motion: `rise` (delayed with `--rise-delay`) and `rise-each` (its children in turn) from `theme.css` for what appears;
+  `ease-settle` for what moves. What marks the selected tab slides. Never on skeletons or `VirtualRows`.
 - `/` opens `/overview`: sign-in, sign-up and onboarding all end there, unless a `redirect` was asked for.
 - A project holds many documents (PRDs, cahiers des charges…). Kinds and draft/review/approved belong to a document,
   never to a project: a project's progress is "2 of 4 approved" (never a percentage) and its status follows from its
@@ -316,6 +325,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   finds it from any project, what is tagged with the one at hand a little before the rest (the user's call). An uploaded file goes through
   `checkUpload` and `readSource` (`packages/api/src/reading.ts`); a reading beats every 30 s and `startReading` takes over the
   silent ones after a restart. Status `unread`: only stored, as in a demo. A whole text is shown with `<RichTextView page>`.
+  One "Add" button leads to one page (`NotePage`) for a note, files or both: the note on a sheet, files and projects beside it. Tags are chips with a × and a list to tick
+  (`ProjectTagger`), saved as that list closes; only a row's menu uses a dialog.
 - A dialog opened from a table cell inherits its `text-align`: align with flex.
 - The document wizard (`/projects/$id/new?edit=&panel=`, `components/interview`) asks one question at a time; each answer
   folds into a line above the next question and reopens when pressed. The app only
@@ -326,14 +337,14 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   the model in a transaction: change the state, then `think()`. `moves` goes up when the person moves on and voids a
   thought under way. A colleague asked a question answers it on `/projects/$id/answer/$askId`.
   Files dropped on the first question answer several (`interviews.attach`); later, a file only fills in the question on
-  screen (`interviews.look`) and the person sends it. Readable types: `READABLE_FILES`.
+  screen (`interviews.look`, which also takes an entry of the knowledge base: `AnswerSource`) and the person sends it. Readable types: `READABLE_FILES`.
   An interview is one row per person and project (`interview.state`). Nothing typed is ever lost and nothing has a Save
   button (the user's rule): `useKeeping` sends every change to `interviews.keep`, retries until the server has it, and a
   reopened answer counts as it is changed. A question can go to several people, never to oneself; the first answer settles it.
   Finishing stores the draft as a document and opens it in the editor.
 - Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
   `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
-  `Input`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
+  `Input`. With `page` (notes) it also takes titles and tables. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
   `RichTextLine` inside something that is pressed. The document editor uses the same menus. Its tests fill it with the agent's
   `setValue` or a paste: jsdom can't type into ProseMirror.
 - A sheet of paper is white in both themes: `paper` on it resets the colour tokens to their light values.

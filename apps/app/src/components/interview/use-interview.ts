@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { Answer, Attachment, Interview } from "@ouvrage/shared";
+import type { Answer, Attachment, Interview, KnowledgeRef } from "@ouvrage/shared";
 import { toast } from "@ouvrage/ui/toast";
 import { localeOf } from "@/i18n";
 import { isUnreached, untilReached } from "@/libs/unsent";
@@ -88,6 +88,7 @@ export function useInterview(projectId: string) {
     const skip = useMutation(trpc.interviews.skip.mutationOptions(move));
     const assign = useMutation(trpc.interviews.assign.mutationOptions(move));
     const attach = useMutation(trpc.interviews.attach.mutationOptions(move));
+    const [lookingIn, setLookingIn] = useState("");
     const look = useMutation(trpc.interviews.look.mutationOptions(untilReached));
     const resume = useMutation(trpc.interviews.resume.mutationOptions(move));
     const rethink = useMutation(trpc.interviews.rethink.mutationOptions(move));
@@ -129,12 +130,13 @@ export function useInterview(projectId: string) {
     return {
         interview: query.data,
         notFound: query.isError,
+        archived: query.error?.data?.code === "CONFLICT",
         /** The agent isn't configured. */
         unavailable: query.error?.data?.code === "PRECONDITION_FAILED",
         sending,
         reading,
-        /** The files being searched for the answer to the question on screen. */
-        looking: look.isPending ? look.variables.files : null,
+        /** What is being searched for the answer to the question on screen. */
+        looking: look.isPending ? lookingIn : null,
         /** The server can't be reached. What was asked of it goes through once it can. */
         unreached: !online || moves.some(({ isPending, failureCount }) => isPending && failureCount > 0),
         busy: moves.some(({ isPending }) => isPending),
@@ -157,7 +159,11 @@ export function useInterview(projectId: string) {
         skip: (questionId: string) => skip.mutateAsync({ projectId, questionId }),
         assign: (questionId: string, emails: string[]) =>
             assign.mutateAsync({ projectId, questionId, emails }),
-        look: (questionId: string, files: Attachment[]) => look.mutateAsync({ projectId, questionId, files }),
+        /** In files, or in an entry of the knowledge base, called `name`. */
+        look(questionId: string, name: string, where: { files: Attachment[] } | { entry: KnowledgeRef }) {
+            setLookingIn(name);
+            return look.mutateAsync({ projectId, questionId, ...where });
+        },
         attach: (files: Attachment[]) => attach.mutateAsync({ projectId, files, locale }),
         resume: () => resume.mutateAsync({ projectId }),
         rethink: () => rethink.mutateAsync({ projectId }),

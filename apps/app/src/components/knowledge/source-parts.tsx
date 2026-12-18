@@ -44,12 +44,15 @@ export function SourceBadge({ status }: { status: SourceStatus }) {
 /** Takes files dropped anywhere on the page, and those of a `FileInputTrigger` among its children. */
 export function SourceDrop({
     hint,
+    files: held,
     onFiles,
     className,
     children,
 }: {
     /** Where a dropped file goes. */
     hint: string;
+    /** Those held until they are sent: `onFiles` then gets the whole list, also when one is taken back. */
+    files?: File[];
     onFiles: (files: File[]) => void;
     className?: string;
     children: ReactNode;
@@ -58,12 +61,13 @@ export function SourceDrop({
     return (
         <FileInput
             multiple
+            aria-label={t("knowledge.upload")}
             accept={READABLE_FILES}
             minSize={1}
             maxSize={SOURCE_BYTES_MAX}
-            value={[]}
+            value={held ?? []}
             onValueChange={(files, details) => {
-                details.cancel();
+                if (!held) details.cancel();
                 onFiles(files);
             }}
             onReject={() =>

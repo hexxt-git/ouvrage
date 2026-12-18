@@ -85,7 +85,7 @@ function NextTask({ project, task }: { project: string; task: ProjectTask }) {
     return (
         <section className="relative mx-5.5 my-4.5 flex shrink-0 items-center gap-5 overflow-hidden rounded-card bg-brand px-6.5 py-6 font-display text-brand-ink">
             {BLOCKS.map((block) => (
-                <span key={block} aria-hidden="true" className={cn("absolute bg-graphite/7", block)} />
+                <span key={block} aria-hidden="true" className={cn("absolute bg-block", block)} />
             ))}
             <DocumentIcon kind={task.document.kind} size="lg" tone="onBrand" />
             <div className="relative flex min-w-0 flex-1 flex-col gap-0.5">

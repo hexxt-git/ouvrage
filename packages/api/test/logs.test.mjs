@@ -141,8 +141,8 @@ test("signing in and out and every change to the workspace are logged", { skip }
     assert.equal(page.next, null);
 
     const search = (input) => boss.api(id).logs.list(input);
-    assert.equal((await search({ area: "account" })).total, 2);
-    assert.equal((await search({ area: "team", search: "KARIM" })).total, 7);
+    assert.equal((await search({ module: "account" })).total, 2);
+    assert.equal((await search({ module: "team", search: "KARIM" })).total, 7);
     assert.equal((await search({ search: "%" })).total, 0);
 
     await assert.rejects(karim.api(id).logs.list({}), { code: "FORBIDDEN" });

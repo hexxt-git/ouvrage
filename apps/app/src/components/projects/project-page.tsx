@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -9,19 +9,24 @@ import {
     type ProjectTask,
     type TaskList,
 } from "@ouvrage/shared";
-import { buttonClass } from "@ouvrage/ui/button";
+import { Button, buttonClass } from "@ouvrage/ui/button";
+import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
-import { AvatarStack } from "@ouvrage/ui/table";
+import { AvatarStack, Badge } from "@ouvrage/ui/table";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ouvrage/ui/tabs";
 import { SteelBlocks } from "@/components/brand/steel-blocks";
 import { Card, CardEmpty, CardList, CardRowSkeletons } from "@/components/common/card";
 import { Loading } from "@/components/common/loading";
+import { RichTextLine, RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { ProjectKnowledge, ProjectKnowledgeSkeleton } from "@/components/knowledge/project-knowledge";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
 import { DocumentIcon } from "./document-icon";
+import { DocumentMenu } from "./document-menu";
+import { ProjectMenu, useArchive } from "./project-menu";
+import { ProjectPeople } from "./project-people";
 import { DocumentBadge } from "./project-status";
 import { ProjectTasks } from "./project-tasks";
 import type { ProjectView } from "./project-view";
@@ -55,23 +60,37 @@ export function ProjectPage({
             </>
         );
     }
-    const { interview } = project;
+    const { interview, archivedAt } = project;
     const started = project.documents.length > 0 || project.tasks.length > 0;
     return (
         <>
             {crumbs(
-                <span className="flex items-baseline gap-3">
+                <span className="flex items-center gap-3">
                     <h1 className="truncate">{project.name}</h1>
                     {project.client && (
                         <span className="truncate text-sm font-medium text-muted">{project.client}</span>
                     )}
+                    {archivedAt && <Badge>{t("projects.archive.badge")}</Badge>}
                 </span>,
-                <span className="flex shrink-0 items-center gap-3">
-                    <AvatarStack people={project.people} />
-                    {started && <NewDocumentLink project={project} />}
+                <span className="flex shrink-0 items-center gap-2.5">
+                    {archivedAt ? (
+                        <AvatarStack people={project.people} />
+                    ) : (
+                        <ProjectPeople project={project} />
+                    )}
+                    {started && !archivedAt && <NewDocumentLink project={project} />}
+                    <ProjectMenu
+                        project={project}
+                        details={project}
+                        archived={Boolean(archivedAt)}
+                        className="-me-2"
+                    />
                 </span>,
             )}
-            {started ? (
+            {project.brief && <About brief={project.brief} />}
+            {archivedAt ? (
+                <ArchivedProject project={project} at={archivedAt} />
+            ) : started ? (
                 <div className={columnsClass}>
                     <div className="flex min-h-0 min-w-0 flex-col gap-4">
                         <TasksCard
@@ -84,7 +103,7 @@ export function ProjectPage({
                         />
                         <ProjectKnowledge projectId={project.id} />
                     </div>
-                    <DocumentsCard project={project.id} documents={project.documents} />
+                    <DocumentsCard project={project} />
                 </div>
             ) : (
                 <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -110,6 +129,72 @@ export function ProjectPage({
                     <ProjectKnowledge projectId={project.id} />
                 </div>
             )}
+        </>
+    );
+}
+
+/** What the project is about, on two lines at most until it is opened. */
+function About({ brief }: { brief: string }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    const text = useRef<HTMLDivElement>(null);
+    const [long, setLong] = useState(false);
+    useEffect(() => {
+        const box = text.current!;
+        const measure = () => !open && setLong(box.scrollHeight > box.clientHeight + 1);
+        const watcher = new ResizeObserver(measure);
+        watcher.observe(box);
+        return () => watcher.disconnect();
+    }, [open, brief]);
+    return (
+        <section aria-label={t("projects.brief")} className="rise flex shrink-0 items-end gap-3">
+            <div
+                ref={text}
+                className={cn(
+                    "relative max-w-200 min-w-0 text-[15px] leading-6 text-pretty text-ink-soft",
+                    open ? "max-h-60 overflow-y-auto" : "line-clamp-2",
+                )}
+            >
+                {open ? <RichTextView markdown={brief} /> : <RichTextLine markdown={brief} />}
+            </div>
+            {(long || open) && (
+                <Button
+                    variant="ghost"
+                    aria-expanded={open}
+                    className="-my-1.5 h-9 shrink-0 px-2.5 text-sm tracking-normal"
+                    onClick={() => setOpen(!open)}
+                >
+                    {t(open ? "projects.less" : "projects.more")}
+                </Button>
+            )}
+        </section>
+    );
+}
+
+/** A project put away: what it holds, to be read, and the way to bring it back. */
+function ArchivedProject({ project, at }: { project: ProjectDetails; at: Date }) {
+    const { t, i18n } = useTranslation();
+    const { archive, pending } = useArchive();
+    return (
+        <>
+            <section className="rise flex shrink-0 items-center gap-4 rounded-card bg-band py-3 ps-5 pe-3 font-display">
+                <Icon name="archive" className="size-5 text-ink-soft" />
+                <p className="min-w-0 flex-1 text-sm font-medium text-pretty text-ink-soft">
+                    {t("projects.archive.note", { time: timeAgo(at, i18n.resolvedLanguage) })}
+                </p>
+                <Button
+                    variant="outline"
+                    className="shrink-0 bg-surface"
+                    disabled={pending}
+                    onClick={() => archive(project, false)}
+                >
+                    {t("projects.archive.restore")}
+                </Button>
+            </section>
+            <div className={columnsClass}>
+                <DocumentsCard project={project} />
+                <ProjectKnowledge projectId={project.id} readOnly />
+            </div>
         </>
     );
 }
@@ -177,7 +262,11 @@ function TasksCard({
     );
 }
 
-function DocumentsCard({ project, documents }: { project: string; documents: EditedDocument[] }) {
+function DocumentsCard({
+    project: { id: project, documents, canRemove = false, archivedAt },
+}: {
+    project: ProjectDetails;
+}) {
     const { t } = useTranslation();
     const approved = documents.filter(({ status }) => status === "approved").length;
     return (
@@ -194,8 +283,12 @@ function DocumentsCard({ project, documents }: { project: string; documents: Edi
             {documents.length ? (
                 <CardList>
                     {documents.map((document) => (
-                        <li key={document.id}>
+                        <li
+                            key={document.id}
+                            className="relative flex items-center pe-3 transition-colors hover:bg-hover"
+                        >
                             <DocumentRow project={project} document={document} />
+                            {!archivedAt && <DocumentMenu document={document} canRemove={canRemove} />}
                         </li>
                     ))}
                 </CardList>
@@ -219,7 +312,7 @@ function DocumentRow({
             to="/projects/$id/documents/$documentId"
             params={{ id: project, documentId: id }}
             title={`${title}\n${t(`documentKinds.${kind}`)}`}
-            className="flex w-full items-center gap-3.5 px-5.5 py-3 text-start transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex min-w-0 flex-1 items-center gap-3.5 py-3 ps-5.5 pe-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
             <DocumentIcon kind={kind} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -12,6 +12,9 @@ export type KnowledgeArea = (typeof KNOWLEDGE_AREAS)[number];
 
 export const KNOWLEDGE_CONFIDENCE = ["confirmed", "secondary", "check"] as const;
 
+/** One entry of the knowledge base, whichever part it is in. */
+export type KnowledgeRef = { origin: KnowledgeOrigin; id: string };
+
 /** A built-in entry as a list shows it. Its id is `area/slug`, the same in both languages. */
 export type KnowledgeEntrySummary = {
     id: string;

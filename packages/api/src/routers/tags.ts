@@ -50,7 +50,7 @@ export const tagsRouter = router({
                 ...samples
                     .projects()
                     .flatMap(({ id, name, documents }) =>
-                        [...samples.written(organizationId, id), ...documents]
+                        [...samples.written(id), ...documents]
                             .filter(({ title }) => title.toLowerCase().includes(needle))
                             .map((document) => ({ ...document, project: { id, name } })),
                     ),

@@ -1,4 +1,4 @@
-import { LOG_PAGE_SIZE, type LogAction, type LogArea, type Person } from "@ouvrage/shared";
+import { LOG_PAGE_SIZE, type LogAction, type LogModule, type Person } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 
 export type NewLog = {
@@ -54,14 +54,14 @@ type LogRow = {
 export async function logPage(
     db: Db,
     organizationId: string,
-    { area, search, cursor }: { area?: LogArea; search?: string; cursor?: string | null },
+    { module, search, cursor }: { module?: LogModule; search?: string; cursor?: string | null },
 ) {
     const matching = `
         "organizationId" = $1
         AND ($2::text IS NULL OR split_part("action", '.', 1) = $2)
         AND ($3::text IS NULL OR strpos(lower("actorName"), lower($3)) > 0
             OR strpos(lower("subject"), lower($3)) > 0)`;
-    const filters = [organizationId, area ?? null, search || null];
+    const filters = [organizationId, module ?? null, search || null];
     const rows: LogRow[] = await db.query(
         `SELECT "id", "actorName", "action", "subject", "createdAt",
                 (SELECT u."email" FROM "user" u WHERE u."id" = "actorId") AS "actorEmail"

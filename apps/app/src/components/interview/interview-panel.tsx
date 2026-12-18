@@ -7,7 +7,6 @@ import { DocumentIcon } from "@/components/projects/document-icon";
 import type { InterviewPanelName } from "./interview-view";
 import { Draft, heldBy, Mark, Sheet, SteelGround, useWhy } from "./sheet";
 
-const tabClass = "h-10 pb-1 data-selected:bg-brand before:bg-brand after:bg-brand";
 const groundClass = "justify-center px-8 pt-9 lg:rounded-br-panel";
 
 /**
@@ -37,18 +36,17 @@ export function InterviewPanel({
             onValueChange={(value) => onPanelChange(value as InterviewPanelName)}
             className={cn("flex min-h-0 min-w-0 flex-col", className)}
         >
-            <TabsList aria-label={t("interview.panel.label")} className="h-11.5">
-                <TabsTab value="needs" className={tabClass}>
+            <TabsList
+                aria-label={t("interview.panel.label")}
+                className="h-11.5 [--tab-ground:var(--color-brand)]"
+            >
+                <TabsTab value="needs">
                     {t("interview.panel.needs")}{" "}
                     <span className="ms-2 text-[13px] tabular-nums">
                         {t("interview.panel.covered", { covered, count: needs.length })}
                     </span>
                 </TabsTab>
-                {draft && (
-                    <TabsTab value="draft" className={tabClass}>
-                        {t("interview.panel.draft")}
-                    </TabsTab>
-                )}
+                {draft && <TabsTab value="draft">{t("interview.panel.draft")}</TabsTab>}
             </TabsList>
             <TabsPanel value="needs" className="flex min-h-0 flex-1 flex-col">
                 <SteelGround className={groundClass}>

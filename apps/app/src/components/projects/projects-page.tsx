@@ -27,8 +27,10 @@ export function ProjectsPage({
 }) {
     const { t } = useTranslation();
     const [query, setQuery] = useState("");
-    const { projects, counts, total, failed, hasMore, loadingMore, loadMore } = useProjects({
+    const archived = view.archived ?? false;
+    const { projects, counts, archivedCount, total, failed, hasMore, loadingMore, loadMore } = useProjects({
         status: view.status,
+        archived,
         search: query,
     });
 
@@ -63,18 +65,35 @@ export function ProjectsPage({
                 status={view.status}
                 counts={counts}
                 onStatusChange={(status) => onViewChange({ status })}
+                archive={{
+                    shown: archived,
+                    count: archivedCount,
+                    onShow: () => onViewChange({ archived: true }),
+                }}
+                className="rise [--rise-delay:50ms]"
             />
             {projects?.length ? (
-                <ul className={cn(gridClass, "relative overflow-y-auto")}>
+                <ul
+                    key={archived ? "archived" : view.status}
+                    className={cn(gridClass, "rise-each relative overflow-y-auto")}
+                >
                     {projects.map((project) => (
-                        <ProjectCard key={project.id} project={project} />
+                        <ProjectCard key={project.id} project={project} archived={archived} />
                     ))}
                     {loadingMore && <ProjectCardSkeletons count={4} />}
                     {hasMore && <LoadMore loaded={projects.length} onReach={loadMore} />}
                 </ul>
             ) : projects || failed ? (
-                <p className="rounded-panel border border-table-line px-5 py-16 text-center font-display text-subtitle font-medium text-muted">
-                    {t(failed ? "projects.failed" : total ? "projects.noMatch" : "projects.empty")}
+                <p className="rise rounded-panel border border-table-line px-5 py-16 text-center font-display text-subtitle font-medium text-balance text-muted">
+                    {t(
+                        failed
+                            ? "projects.failed"
+                            : archived && !query.trim()
+                              ? "projects.archive.empty"
+                              : total || archived
+                                ? "projects.noMatch"
+                                : "projects.empty",
+                    )}
                 </p>
             ) : (
                 <Loading className={cn(gridClass, "overflow-hidden")}>

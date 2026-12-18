@@ -21,7 +21,7 @@ export function SteelBlocks() {
             {BLOCKS.map(([left, top, width, height]) => (
                 <span
                     key={`${left}-${top}`}
-                    className="absolute bg-graphite/7"
+                    className="absolute bg-block"
                     style={{
                         left: `${left}%`,
                         top: `${top}%`,

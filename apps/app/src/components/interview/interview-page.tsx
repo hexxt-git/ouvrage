@@ -26,7 +26,7 @@ export function InterviewPage({
 }) {
     const { t } = useTranslation();
     const moves = useInterview(projectId);
-    const { interview, notFound, unavailable } = moves;
+    const { interview, notFound, unavailable, archived } = moves;
 
     const page = (name: ReactNode, body: ReactNode, actions?: ReactNode) => (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -37,7 +37,7 @@ export function InterviewPage({
                 actions={actions}
             >
                 <h1 className="truncate">
-                    {t(notFound && !unavailable ? "projects.notFound" : "projects.newDocument")}
+                    {t(notFound && !unavailable && !archived ? "projects.notFound" : "projects.newDocument")}
                 </h1>
             </BreadcrumbBar>
             {body}
@@ -50,6 +50,18 @@ export function InterviewPage({
             <p className="m-auto max-w-100 text-center font-display text-[15px] font-medium text-balance text-muted">
                 {t("interview.unavailable")}
             </p>,
+        );
+    if (archived)
+        return page(
+            null,
+            <div className="m-auto flex max-w-100 flex-col items-center gap-5">
+                <p className="text-center font-display text-[15px] font-medium text-balance text-muted">
+                    {t("projects.archive.locked")}
+                </p>
+                <Link to="/projects/$id" params={{ id: projectId }} className={buttonClass("outline", "md")}>
+                    {t("projects.archive.back")}
+                </Link>
+            </div>,
         );
     if (notFound) return page(null, null);
     if (!interview) return page(<Skeleton className="w-36" />, <InterviewSkeleton />);

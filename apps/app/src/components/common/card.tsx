@@ -50,7 +50,7 @@ export function Card({
  */
 export function CardList({ children }: { children: ReactNode }) {
     return (
-        <ul className="relative max-h-96 min-h-0 flex-1 overflow-y-auto border-t border-table-line font-display xl:max-h-none">
+        <ul className="rise-each relative max-h-96 min-h-0 flex-1 overflow-y-auto border-t border-table-line font-display xl:max-h-none">
             {children}
         </ul>
     );

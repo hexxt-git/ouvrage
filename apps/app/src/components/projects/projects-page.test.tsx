@@ -2,9 +2,10 @@ import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Person, ProjectTask } from "@ouvrage/shared";
 import { sampleProject } from "@ouvrage/shared/samples";
+import { AppToaster } from "@/components/shell/app-toaster";
 import { projectHandlers } from "@/test/projects";
 import { LOADING, ME, withApp } from "@/test/stories";
 import { ProjectPage } from "./project-page";
@@ -24,12 +25,15 @@ function Single({ id }: { id: string }) {
     return <ProjectPage id={id} view={view} onViewChange={setView} />;
 }
 
-const showProject = (id: string) =>
+const showProject = (id: string, handlers = {}) =>
     render(
         <>
-            {withApp(`/projects/${id}`)(
+            {withApp(`/projects/${id}`, handlers)(
                 () => (
-                    <Single id={id} />
+                    <>
+                        <Single id={id} />
+                        <AppToaster />
+                    </>
                 ),
                 {} as never,
             )}
@@ -41,7 +45,10 @@ const show = (initial: ProjectsView = {}, handlers = projectHandlers()) =>
         <>
             {withApp("/projects", handlers)(
                 () => (
-                    <Projects initial={initial} />
+                    <>
+                        <Projects initial={initial} />
+                        <AppToaster />
+                    </>
                 ),
                 {} as never,
             )}
@@ -112,6 +119,80 @@ test("a project without documents asks for the first one, with no empty lists", 
     const links = screen.getAllByRole("link", { name: "New document" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/projects/sahara/new"]);
     expect(screen.queryByRole("tab")).toBeNull();
+});
+
+test("archiving takes a project out of the list, with a way back from what says so", async () => {
+    show();
+    await waitFor(() => expect(names()).toHaveLength(5));
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Kora Hospital Network" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+    await waitFor(() => expect(names()).not.toContain("Kora Hospital Network"));
+    await userEvent.click(screen.getByRole("radio", { name: /Archived/ }));
+    await waitFor(() => expect(names()).toEqual(["Kora Hospital Network"]));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/^Nothing is archived/)).toBeTruthy();
+});
+
+test("an archived project can only be read and restored", async () => {
+    const handlers = projectHandlers();
+    handlers["projects.archive"]({ id: "kora", archived: true });
+    showProject("kora", handlers);
+    await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
+    expect(await screen.findByRole("link", { name: "New document" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+});
+
+test("an agent can change a project's details", async () => {
+    showProject("kora");
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Kora Hospital Network" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit details" }));
+    await screen.findByRole("dialog", { name: "Project details" });
+    const result = await agent.act({
+        steps: [
+            { ref: "Project name", action: "setValue", args: ["Kora Clinics"] },
+            { ref: "Save", action: "press" },
+        ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(await screen.findByRole("heading", { level: 1, name: "Kora Clinics" })).toBeTruthy();
+});
+
+test("people are ticked on and off a project, and saved once the list closes", async () => {
+    const handlers = projectHandlers();
+    const setPeople = vi.fn(handlers["projects.setPeople"]);
+    showProject("kora", { ...handlers, "projects.setPeople": setPeople });
+    await userEvent.click(await screen.findByRole("button", { name: /people on this project/ }));
+    const list = await screen.findByRole("list", { name: "People on this project" });
+    await within(list).findByRole("checkbox", { name: "Nadir Saïdi" });
+    const result = await agent.act({
+        steps: [{ ref: "Nadir Saïdi", action: "setChecked", args: [true] }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(setPeople).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(setPeople).toHaveBeenCalledOnce());
+    expect(setPeople.mock.calls[0]![0]).toEqual({ id: "kora", add: ["member10@example.com"], remove: [] });
+});
+
+test("deleting a project or a document waits for a person", async () => {
+    const handlers = projectHandlers();
+    const [project, document] = [vi.fn(handlers["projects.remove"]), vi.fn()];
+    showProject("kora", { ...handlers, "projects.remove": project, "documents.remove": document });
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Patient records system" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+    const refused = await agent.act({
+        steps: [{ ref: "Delete “Patient records system”?", action: "press", args: ["Delete it"] }],
+    });
+    expect(refused.ok).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Delete it" }));
+    await waitFor(() => expect(document).toHaveBeenCalledOnce());
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Kora Hospital Network" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete project" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete it" }));
+    await waitFor(() => expect(project).toHaveBeenCalledOnce());
+    expect(project.mock.calls[0]![0]).toEqual({ id: "kora" });
 });
 
 test("questions sent to people lead to where each side answers them, with no document yet", async () => {

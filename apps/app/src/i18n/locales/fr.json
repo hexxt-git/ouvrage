@@ -20,7 +20,9 @@
         "recentProjects": "Projets récents",
         "breadcrumb": "Fil d'Ariane",
         "fold": "Réduire le menu",
-        "unfold": "Déplier le menu"
+        "unfold": "Déplier le menu",
+        "documents": "Documents",
+        "skip": "Aller au contenu"
     },
     "account": {
         "menu": "Menu du compte {{email}}",
@@ -48,7 +50,8 @@
         "tryAgain": "Un problème est survenu. Réessayez.",
         "notifications": "Notifications",
         "dismiss": "Fermer",
-        "loading": "Chargement…"
+        "loading": "Chargement…",
+        "undo": "Annuler"
     },
     "auth": {
         "signInTitle": "Commencer",
@@ -544,7 +547,54 @@
             "fix_other": "{{count}} points à régler",
             "askedBy": "{{name}} demande"
         },
-        "noneRunning": "Aucun projet en cours."
+        "noneRunning": "Aucun projet en cours.",
+        "actions": "Actions pour {{name}}",
+        "archived": "Archivés",
+        "archive": {
+            "open": "Archiver",
+            "restore": "Restaurer",
+            "done": "{{name}} archivé",
+            "restored": "{{name}} restauré",
+            "badge": "Archivé",
+            "note": "Archivé {{time}}. Tout reste lisible, mais rien ne peut être modifié tant qu'il n'est pas restauré.",
+            "empty": "Rien n'est archivé. Un projet archivé quitte les listes et vous attend ici, avec tous ses cahiers.",
+            "locked": "Ce projet est archivé. Restaurez-le pour écrire un nouveau cahier.",
+            "back": "Retour au projet"
+        },
+        "more": "Plus",
+        "less": "Moins",
+        "people": {
+            "open_one": "{{count}} personne sur ce projet, en ajouter",
+            "open_other": "{{count}} personnes sur ce projet, en ajouter ou en retirer",
+            "title": "Personnes sur ce projet",
+            "lede": "Vous pouvez leur envoyer des questions, et les cahiers attendent leur relecture. Tout l'espace de travail voit le projet.",
+            "team": "Inviter quelqu'un depuis la page Équipe"
+        },
+        "edit": {
+            "open": "Modifier les détails",
+            "title": "Détails du projet",
+            "saved": "Projet enregistré",
+            "briefHint": "L'agent le lit avant chaque question et chaque rédaction."
+        },
+        "remove": {
+            "open": "Supprimer le projet",
+            "title": "Supprimer « {{name}} » ?",
+            "body_one": "Son cahier et toutes ses versions seront supprimés définitivement. Pour simplement le ranger, archivez-le.",
+            "body_other": "Ses {{count}} cahiers et toutes leurs versions seront supprimés définitivement. Pour simplement le ranger, archivez-le.",
+            "bodyEmpty": "Il n'a aucun cahier. Cette action est définitive.",
+            "confirm": "Supprimer",
+            "done": "{{name}} supprimé"
+        },
+        "document": {
+            "rename": "Renommer",
+            "renameTitle": "Renommer le cahier",
+            "name": "Titre",
+            "remove": "Supprimer",
+            "removeTitle": "Supprimer « {{title}} » ?",
+            "removeBody": "Son texte, ses versions et ses problèmes relevés seront supprimés définitivement.",
+            "removeConfirm": "Supprimer",
+            "removed": "{{title}} supprimé"
+        }
     },
     "musing": {
         "think": [
@@ -793,6 +843,10 @@
             "withdrawnBody": "{{name}} a répondu ou n'en a plus besoin.",
             "failed": "La question n'a pas pu s'ouvrir",
             "failedBody": "Rechargez la page pour réessayer."
+        },
+        "source": {
+            "upload": "Importer un fichier",
+            "here": "Ce projet"
         }
     },
     "team": {
@@ -857,22 +911,11 @@
         "title": "Journal",
         "subtitle": "Tout ce qui s'est passé dans cet espace, du plus récent au plus ancien.",
         "search": "Rechercher par personne ou élément",
-        "filterArea": "Filtrer par domaine",
-        "allAreas": "Tous les domaines",
         "columns": {
             "person": "Personne",
             "activity": "Activité",
-            "area": "Domaine",
-            "date": "Date"
-        },
-        "areas": {
-            "account": "Compte",
-            "document": "Documents",
-            "project": "Projets",
-            "template": "Modèles",
-            "team": "Équipe",
-            "workspace": "Espace de travail",
-            "knowledge": "Base documentaire"
+            "date": "Date",
+            "module": "Module"
         },
         "actions": {
             "account": {
@@ -888,11 +931,17 @@
                 "rejected": "A rejeté un document",
                 "exported": "A exporté un document",
                 "reopened": "A rouvert un document",
-                "restored": "A rétabli une version d'un document"
+                "restored": "A rétabli une version d'un document",
+                "renamed": "A renommé un document",
+                "removed": "A supprimé un document"
             },
             "project": {
                 "created": "A créé un projet",
-                "archived": "A archivé un projet"
+                "archived": "A archivé un projet",
+                "restored": "A restauré un projet",
+                "edited": "A modifié un projet",
+                "peopleChanged": "A modifié l'équipe d'un projet",
+                "removed": "A supprimé un projet"
             },
             "template": {
                 "uploaded": "A importé un modèle",
@@ -926,7 +975,18 @@
         "loadingMore": "Chargement de la suite…",
         "empty": "Rien ne correspond à ces filtres.",
         "none": "Rien n'a encore été enregistré.",
-        "failed": "Impossible de charger le journal. Réessayez dans un instant."
+        "failed": "Impossible de charger le journal. Réessayez dans un instant.",
+        "filterModule": "Filtrer par module",
+        "allModules": "Tous les modules",
+        "modules": {
+            "account": "Compte",
+            "document": "Documents",
+            "project": "Projets",
+            "template": "Modèles",
+            "team": "Équipe",
+            "workspace": "Espace de travail",
+            "knowledge": "Base documentaire"
+        }
     },
     "inviteDialog": {
         "title": "Inviter des membres",
@@ -1264,8 +1324,9 @@
         "company": "Entreprise",
         "ouvrage": "Ouvrage",
         "search": "Rechercher dans la base",
-        "addFiles": "Ajouter des fichiers",
-        "writeNote": "Écrire une note",
+        "add": "Ajouter",
+        "upload": "Importer des fichiers",
+        "files": "Fichiers à ajouter",
         "dropHint": "Déposez pour ajouter à la base de l'entreprise",
         "dropProjectHint": "Déposez pour ajouter, lié à {{project}}",
         "rejected": "Seuls ces fichiers sont acceptés : {{types}}, {{size}} au plus chacun.",
@@ -1321,12 +1382,10 @@
         "nothingRead": "Ce fichier ne contient pas de texte.",
         "openOriginal": "Ouvrir le fichier",
         "notFound": "Ce fichier ou cette note n'existe plus.",
-        "newNote": "Nouvelle note",
+        "addTitle": "Ajouter une note ou des fichiers",
         "noteTitle": "Titre",
-        "noteTitlePlaceholder": "Nos termes habituels",
         "noteText": "Note",
         "noteTextPlaceholder": "Une règle à suivre, un chiffre à retenir, une façon de faire…",
-        "addNote": "Ajouter la note",
         "noteAdded": "Note ajoutée",
         "noteSaved": "Note enregistrée",
         "discard": "Abandonner",
@@ -1341,12 +1400,42 @@
         },
         "andLibrary_one": "Et {{count}} autre élément dans la base documentaire",
         "andLibrary_other": "Et {{count}} autres éléments dans la base documentaire",
+        "untag": "Retirer le lien avec {{project}}",
         "tag": "Lier à des projets",
         "tagTitle": "Lier à des projets",
         "tagBody": "Indiquez les projets concernés. Tous les documents peuvent quand même s'en servir.",
         "noProject": "Aucun projet de ce nom.",
         "showProject": "Afficher ce qui est lié à {{project}}",
         "showAll": "Tout afficher",
-        "dropHere": "Déposez pour ajouter, lié à ce projet"
+        "dropHere": "Déposez pour ajouter, lié à ce projet",
+        "addNote": "Ajouter la note",
+        "addFiles_one": "Ajouter {{count}} fichier",
+        "addFiles_other": "Ajouter {{count}} fichiers",
+        "addBoth_one": "Ajouter la note et {{count}} fichier",
+        "addBoth_other": "Ajouter la note et {{count}} fichiers",
+        "filesTitle": "Fichiers",
+        "filesHint": "Chacun devient une entrée à part. La note est facultative.",
+        "uploadHint": "Ou déposez-les n'importe où sur la page. {{types}}"
+    },
+    "documents": {
+        "title": "Documents",
+        "subtitle": "Tous les cahiers de votre espace, quel que soit leur projet.",
+        "search": "Rechercher par titre ou projet",
+        "filterKind": "Filtrer par type",
+        "allKinds": "Tous les types",
+        "inProject": "Dans quel projet ?",
+        "columns": {
+            "title": "Document",
+            "project": "Projet",
+            "status": "Statut",
+            "issues": "Problèmes",
+            "edited": "Dernière modification"
+        },
+        "noIssues": "Aucun",
+        "total_one": "{{count}} document",
+        "total_other": "{{count}} documents",
+        "noMatch": "Aucun document ne correspond.",
+        "empty": "Aucun document pour le moment. Commencez-en un dans un projet.",
+        "failed": "Impossible de charger les documents. Rechargez la page pour réessayer."
     }
 }

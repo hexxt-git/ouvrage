@@ -38,7 +38,12 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
     const others = texts.filter(({ project }) => project.id === projectId);
     const known = await documentIssues(db, id);
     const about = await background(
-        { db, organizationId, samples: samplesFor(false), session: { user: { name: "", email: "" } } },
+        {
+            db,
+            organizationId,
+            samples: samplesFor(false, organizationId),
+            session: { user: { name: "", email: "" } },
+        },
         projectId,
         languageOf(markdown),
         id,

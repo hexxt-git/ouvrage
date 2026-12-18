@@ -41,6 +41,10 @@ export class Project {
 
     @Column({ type: "timestamptz", default: () => "now()" })
     createdAt: Date;
+
+    /** Set while it is put away. */
+    @Column({ type: "timestamptz", nullable: true })
+    archivedAt: Date | null;
 }
 
 /** Who works on a project, its creator included. */

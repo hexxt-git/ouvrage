@@ -18,6 +18,7 @@ import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/_workspace'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/_workspace/index'
+import { Route as AuthedWorkspaceDocumentsRouteImport } from './routes/_authed/_workspace/documents'
 import { Route as AuthedWorkspaceKnowledgeRouteImport } from './routes/_authed/_workspace/knowledge'
 import { Route as AuthedWorkspaceLogsRouteImport } from './routes/_authed/_workspace/logs'
 import { Route as AuthedWorkspaceOverviewRouteImport } from './routes/_authed/_workspace/overview'
@@ -77,6 +78,12 @@ const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any)
+const AuthedWorkspaceDocumentsRoute =
+  AuthedWorkspaceDocumentsRouteImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 const AuthedWorkspaceKnowledgeRoute =
   AuthedWorkspaceKnowledgeRouteImport.update({
     id: '/knowledge',
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/documents': typeof AuthedWorkspaceDocumentsRoute
   '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
   '/overview': typeof AuthedWorkspaceOverviewRoute
@@ -194,6 +202,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/documents': typeof AuthedWorkspaceDocumentsRoute
   '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
   '/overview': typeof AuthedWorkspaceOverviewRoute
@@ -220,6 +229,7 @@ export interface FileRoutesById {
   '/verify': typeof VerifyRoute
   '/_authed/_workspace': typeof AuthedWorkspaceRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/_authed/_workspace/documents': typeof AuthedWorkspaceDocumentsRoute
   '/_authed/_workspace/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/_authed/_workspace/logs': typeof AuthedWorkspaceLogsRoute
   '/_authed/_workspace/overview': typeof AuthedWorkspaceOverviewRoute
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/documents'
     | '/knowledge'
     | '/logs'
     | '/overview'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/documents'
     | '/knowledge'
     | '/logs'
     | '/overview'
@@ -296,6 +308,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/_authed/_workspace'
     | '/invite/$id'
+    | '/_authed/_workspace/documents'
     | '/_authed/_workspace/knowledge'
     | '/_authed/_workspace/logs'
     | '/_authed/_workspace/overview'
@@ -387,6 +400,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/documents': {
+      id: '/_authed/_workspace/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AuthedWorkspaceDocumentsRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
     '/_authed/_workspace/knowledge': {
@@ -498,6 +518,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedWorkspaceRouteChildren {
+  AuthedWorkspaceDocumentsRoute: typeof AuthedWorkspaceDocumentsRoute
   AuthedWorkspaceKnowledgeRoute: typeof AuthedWorkspaceKnowledgeRoute
   AuthedWorkspaceLogsRoute: typeof AuthedWorkspaceLogsRoute
   AuthedWorkspaceOverviewRoute: typeof AuthedWorkspaceOverviewRoute
@@ -515,6 +536,7 @@ interface AuthedWorkspaceRouteChildren {
 }
 
 const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
+  AuthedWorkspaceDocumentsRoute: AuthedWorkspaceDocumentsRoute,
   AuthedWorkspaceKnowledgeRoute: AuthedWorkspaceKnowledgeRoute,
   AuthedWorkspaceLogsRoute: AuthedWorkspaceLogsRoute,
   AuthedWorkspaceOverviewRoute: AuthedWorkspaceOverviewRoute,

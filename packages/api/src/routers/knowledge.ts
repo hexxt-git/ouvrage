@@ -75,9 +75,9 @@ const listed = (caller: Caller, source: ListedSource): Listed => ({
     ...summaryOf(source),
     projects: [
         ...source.projects,
-        ...caller.samples
-            .projects()
-            .flatMap(({ id, name }) => (source.projectIds.includes(id) ? { id, name } : [])),
+        ...[...caller.samples.projects(), ...caller.samples.projects(true)].flatMap(({ id, name }) =>
+            source.projectIds.includes(id) ? { id, name } : [],
+        ),
     ],
     canChange: mayChange(caller, source.createdById),
     canRead: !caller.member.demo && UNREAD.includes(source.status),

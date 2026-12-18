@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { DocumentDetails, DocumentStatus, ExportFormat } from "@ouvrage/shared";
 import {
@@ -13,7 +14,8 @@ import { Button, buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { IconButton } from "@ouvrage/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ouvrage/ui/menu";
-import { AvatarStack } from "@ouvrage/ui/table";
+import { AvatarStack, Badge } from "@ouvrage/ui/table";
+import { DocumentMenu } from "@/components/projects/document-menu";
 import { DocumentBadge } from "@/components/projects/project-status";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { timeAgo } from "@/libs/time-ago";
@@ -27,9 +29,9 @@ const NEXT: Record<DocumentStatus, { step: "submit" | "approve" | "reopen"; to: 
 };
 
 const EXPORTS = [
-    ["word", "docx"],
-    ["pdf", "pdf"],
-    ["markdown", "md"],
+    ["word", "docx", "file-word", "text-link"],
+    ["pdf", "pdf", "file-pdf", "text-danger"],
+    ["markdown", "md", "file-markdown", "text-graphite"],
 ] as const;
 
 const buttonSize = "px-3.5 text-sm tracking-normal";
@@ -60,8 +62,9 @@ function ExportMenu({
                     <Icon name="chevron-down" />
                 </MenuTrigger>
                 <MenuContent align="end" sideOffset={6} className="min-w-44">
-                    {EXPORTS.map(([name, format]) => (
+                    {EXPORTS.map(([name, format, icon, colour]) => (
                         <MenuItem key={format} value={format} onSelect={() => onExport(format)}>
+                            <Icon name={icon} className={colour} />
                             {t(`editor.exports.${name}`)}
                         </MenuItem>
                     ))}
@@ -99,8 +102,9 @@ export function DocumentHeader({
     history: { onClose: () => void; onRestore: (() => void) | undefined } | null;
 }) {
     const { t, i18n } = useTranslation();
+    const navigate = useNavigate();
     const [asking, setAsking] = useState(false);
-    const { title, status, project, here, updatedAt } = document;
+    const { title, status, project, here, updatedAt, archived } = document;
     const { step, to } = NEXT[status];
     const actions = history ? (
         <div className="flex shrink-0 items-center gap-2.5">
@@ -137,14 +141,26 @@ export function DocumentHeader({
                 onClick={onHistory}
             />
             <ExportMenu exporting={exporting} onExport={onExport} />
-            <Button
-                variant={step === "reopen" ? "outline" : "primary"}
-                className={buttonSize}
-                disabled={busy}
-                onClick={() => (step !== "reopen" && openIssues ? setAsking(true) : onStatus(to))}
-            >
-                {t(`editor.steps.${step}`)}
-            </Button>
+            {!archived && (
+                <Button
+                    variant={step === "reopen" ? "outline" : "primary"}
+                    className={buttonSize}
+                    disabled={busy}
+                    onClick={() => (step !== "reopen" && openIssues ? setAsking(true) : onStatus(to))}
+                >
+                    {t(`editor.steps.${step}`)}
+                </Button>
+            )}
+            {!archived && (
+                <DocumentMenu
+                    document={document}
+                    canRemove={document.canRemove ?? false}
+                    onRemoved={() =>
+                        navigate({ to: "/projects/$id", params: { id: project.id }, replace: true })
+                    }
+                    className="-me-2"
+                />
+            )}
         </div>
     );
     return (
@@ -160,6 +176,7 @@ export function DocumentHeader({
                         {title}
                     </span>
                     {!history && <DocumentBadge status={status} />}
+                    {archived && <Badge>{t("projects.archive.badge")}</Badge>}
                 </span>
             </BreadcrumbBar>
             <AlertDialog open={asking} onOpenChange={setAsking}>

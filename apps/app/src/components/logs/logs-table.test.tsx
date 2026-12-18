@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { LOG_ACTIONS, LOG_AREAS } from "@ouvrage/shared";
+import { LOG_ACTIONS, LOG_MODULES } from "@ouvrage/shared";
 import { i18n } from "@/i18n";
 import { sampleLogPage } from "@/test/logs";
 import { testTrpc } from "@/test/trpc";
@@ -34,12 +34,13 @@ const scrollTo = (top: number) => {
     fireEvent.scroll(scroller);
 };
 
-test("every action and area is worded in both languages", () => {
+test("every action and module is worded in both languages", () => {
     for (const lng of ["en", "fr"]) {
         const exists = (key: string) => i18n.exists(key, { lng, fallbackLng: [] });
         for (const action of LOG_ACTIONS)
             expect(exists(`logs.actions.${action}`), `${lng} ${action}`).toBe(true);
-        for (const area of LOG_AREAS) expect(exists(`logs.areas.${area}`), `${lng} ${area}`).toBe(true);
+        for (const module of LOG_MODULES)
+            expect(exists(`logs.modules.${module}`), `${lng} ${module}`).toBe(true);
     }
 });
 
@@ -56,7 +57,7 @@ test("keeps only the rows in view in the page, and loads more near the end", asy
     expect(rows().length).toBeLessThan(30);
 });
 
-test("an agent can search, and the area filter narrows the log", async () => {
+test("an agent can search, and the module filter narrows the log", async () => {
     renderLogs();
     await screen.findByText("Showing 50 of 5,000 entries");
     for (const entry of agent.snapshot().filter((item) => !item.offPage))
@@ -71,7 +72,7 @@ test("an agent can search, and the area filter narrows the log", async () => {
         for (const row of rows()) expect(row.textContent).toContain("Amina Haddad");
     });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by area" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by module" }));
     await userEvent.click(await screen.findByRole("option", { name: "Workspace" }));
     await waitFor(() => {
         expect(rows().length).toBeGreaterThan(0);

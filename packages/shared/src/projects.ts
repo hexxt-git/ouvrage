@@ -21,6 +21,19 @@ export const createProjectSchema = z.object({
 });
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
+const projectId = z.string().min(1).max(100);
+export const updateProjectSchema = createProjectSchema
+    .pick({ name: true, client: true })
+    .extend({ id: projectId, brief: z.string().trim().max(PROJECT_BRIEF_MAX) });
+export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
+
+/** Who joins a project and who leaves it, by email: what others changed meanwhile stays. */
+export const projectPeopleSchema = z.object({
+    id: projectId,
+    add: z.array(z.string().max(320)).max(200),
+    remove: z.array(z.string().max(320)).max(200),
+});
+
 export type Person = { name: string; email: string };
 
 export type Project = {
@@ -65,6 +78,10 @@ export type ProjectDetails = Omit<Project, "documents"> &
         /** The last edited first. */
         documents: EditedDocument[];
         tasks: ProjectTask[];
+        /** When it was put away: it is then out of the lists, and nothing in it can be changed until it is restored. */
+        archivedAt: Date | null;
+        /** The reader may delete it and its documents: they created it, or are an admin. */
+        canRemove?: boolean;
         /** The new document the reader has started and not finished. */
         interview?: OpenInterview | null;
     };

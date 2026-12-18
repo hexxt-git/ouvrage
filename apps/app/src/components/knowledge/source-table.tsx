@@ -82,7 +82,7 @@ export function SourceTable({
                     </TableHeader>
                 </tr>
             </TableHead>
-            <tbody>
+            <tbody className="rise-each">
                 {uploading.map(({ id, name }) => (
                     <TableRow key={`uploading-${id}`}>
                         <TableCell className="truncate font-semibold">{name}</TableCell>
