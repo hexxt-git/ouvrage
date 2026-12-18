@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { expect, test } from "vitest";
@@ -55,6 +55,29 @@ test("a status narrows the list, and one without documents says so", async () =>
     await waitFor(() => expect(titles()).toHaveLength(3));
     await userEvent.type(screen.getByRole("searchbox"), "nothing like it");
     expect(await screen.findByText("No document matches.")).toBeTruthy();
+});
+
+test("those being prepared come first, and have a status of their own", async () => {
+    const open = [
+        {
+            id: "a",
+            title: "Supply of 500 trucks",
+            kind: "cdc",
+            answers: 3,
+            updatedAt: new Date(),
+            project: { id: "sahara", name: "Sahara Logistics", people: [] },
+        },
+    ];
+    show({}, { "interviews.open": () => open });
+    const link = await screen.findByRole("link", { name: "Supply of 500 trucks" });
+    expect(link.getAttribute("href")).toBe("/projects/sahara/new?interview=a");
+    await waitFor(() => expect(titles()).toHaveLength(12));
+    expect(screen.getByText("13 documents")).toBeTruthy();
+    cleanup();
+    show({ status: "preparing" }, { "interviews.open": () => open });
+    await screen.findByRole("link", { name: "Supply of 500 trucks" });
+    expect(titles()).toHaveLength(0);
+    expect(screen.getByText("1 document")).toBeTruthy();
 });
 
 test("while they load the page doesn't call itself empty", async () => {

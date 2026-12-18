@@ -56,6 +56,8 @@ export type SeedProject = Moment & {
     /** An image is written as `seed:<file>`, a file of the `seed` folder. */
     documents: SeedDocument[];
     interview?: SeedInterview;
+    /** Put away once its documents were done. */
+    archived?: Moment;
 };
 
 /** One story: schools are built, opened to pupils and inspected. */

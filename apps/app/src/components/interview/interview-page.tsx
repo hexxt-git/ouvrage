@@ -15,17 +15,19 @@ import { useInterview, type InterviewMoves } from "./use-interview";
 /** A new document of a project, found out one question at a time. Everything is saved as it is typed. */
 export function InterviewPage({
     projectId,
+    interviewId,
     view,
     onViewChange,
     onFinished,
 }: {
     projectId: string;
+    interviewId: string;
     view: InterviewView;
     onViewChange: (view: InterviewView) => void;
     onFinished: (documentId: string) => void;
 }) {
     const { t } = useTranslation();
-    const moves = useInterview(projectId);
+    const moves = useInterview(projectId, interviewId);
     const { interview, notFound, unavailable, archived } = moves;
 
     const page = (name: ReactNode, body: ReactNode, actions?: ReactNode) => (

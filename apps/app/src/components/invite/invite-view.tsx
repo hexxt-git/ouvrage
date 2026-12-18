@@ -7,6 +7,7 @@ import type { IconName } from "@ouvrage/ui/icon";
 import { Input } from "@ouvrage/ui/input";
 import { Avatar, Badge } from "@ouvrage/ui/table";
 import { NewPasswordFields } from "@/components/auth/new-password-fields";
+import { LawCheck } from "@/components/common/law";
 import { StepHeader } from "@/components/onboarding/step-header";
 
 export type InviteDetails = {
@@ -256,6 +257,7 @@ export function InviteView(props: Props) {
                     <FieldError />
                 </Field>
                 <NewPasswordFields label={t("auth.password")} onEdit={() => setError(null)} />
+                <LawCheck />
                 <Failure message={error} />
                 <Button data-enter type="submit" size="lg" disabled={pending}>
                     {t("invite.join")}

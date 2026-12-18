@@ -121,6 +121,42 @@ test("a project without documents asks for the first one, with no empty lists", 
     expect(screen.queryByRole("tab")).toBeNull();
 });
 
+test("documents being prepared are listed with the others, each opened or deleted on its own", async () => {
+    const discard = vi.fn();
+    const prepared = (id: string, title: string | null) => ({
+        id,
+        title,
+        kind: null,
+        answers: 2,
+        updatedAt: new Date(),
+    });
+    const interviews = [prepared("a", "Supply of 500 trucks"), prepared("b", null)];
+    showProject("sahara", {
+        ...projectHandlers(),
+        "projects.get": () => ({ ...sampleProject("sahara", ME)!, interviews }),
+        "interviews.discard": discard,
+    } as ReturnType<typeof projectHandlers>);
+    const trucks = await screen.findByRole("link", { name: /Supply of 500 trucks.*Preparing/ });
+    expect(trucks.getAttribute("href")).toBe("/projects/sahara/new?interview=a");
+    expect(screen.getByRole("link", { name: /New document.*Preparing/ }).getAttribute("href")).toBe(
+        "/projects/sahara/new?interview=b",
+    );
+    expect(screen.getByRole("link", { name: "New document" }).getAttribute("href")).toBe(
+        "/projects/sahara/new",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Supply of 500 trucks" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+    const refused = await agent.act({
+        steps: [{ ref: "Delete “Supply of 500 trucks”?", action: "press", args: ["Delete it"] }],
+    });
+    expect(refused.ok).toBe(false);
+    expect(discard).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Delete it" }));
+    await waitFor(() => expect(discard).toHaveBeenCalledOnce());
+    expect(discard.mock.calls[0]![0]).toEqual({ projectId: "sahara", interviewId: "a" });
+});
+
 test("archiving takes a project out of the list, with a way back from what says so", async () => {
     show();
     await waitFor(() => expect(names()).toHaveLength(5));
@@ -203,7 +239,13 @@ test("questions sent to people lead to where each side answers them, with no doc
         type: "answer",
         document: { id: "", title: "", kind: "other" },
         count: 1,
-        ask: { id: `ask-${list}`, questionId: "budget", prompt: `What budget, ${list}?`, from },
+        ask: {
+            id: `ask-${list}`,
+            interviewId: "first",
+            questionId: "budget",
+            prompt: `What budget, ${list}?`,
+            from,
+        },
         summary: "",
         person,
         at: new Date(),
@@ -226,7 +268,7 @@ test("questions sent to people lead to where each side answers them, with no doc
     expect(screen.getByText(/Karim Belaïd asks/)).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "On others 1" }));
     const open = await screen.findByRole("link", { name: "Open: What budget, others?" });
-    expect(open.getAttribute("href")).toBe("/projects/sahara/new?edit=budget");
+    expect(open.getAttribute("href")).toBe("/projects/sahara/new?interview=first&edit=budget");
 });
 
 test("an unknown task list in the URL falls back to yours", () => {

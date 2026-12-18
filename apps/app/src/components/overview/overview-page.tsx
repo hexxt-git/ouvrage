@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,8 @@ import { Skeleton } from "@ouvrage/ui/skeleton";
 import papers from "@/assets/papers.avif";
 import { useTRPC } from "@/trpc";
 import { SteelBlocks } from "@/components/brand/steel-blocks";
-import { Card } from "@/components/common/card";
+import { LawNote } from "@/components/common/law";
+import { Figures } from "./figures";
 import { RecentActivity } from "./recent-activity";
 import { WorkCard } from "./work-card";
 
@@ -77,55 +78,38 @@ export function OverviewPage() {
                         )}
                     </div>
                 </section>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <Card className="px-5.5 py-4.5 short:py-3">
-                        <Figure
-                            label={t("overview.caught")}
-                            value={shown(data?.caught)}
-                            note={t("overview.caughtNote")}
-                        />
-                    </Card>
-                    <Card className="px-5.5 py-4.5 short:py-3">
-                        <Figure
-                            label={t("overview.approved")}
-                            value={shown(data?.approved)}
-                            note={note(t("overview.approvedNote", { count: data?.documents ?? 0 }))}
-                        />
-                    </Card>
-                    <Card className="px-5.5 py-4.5 short:py-3">
-                        <Figure
-                            label={t("overview.requirements")}
-                            value={shown(data?.requirements)}
-                            note={t("overview.requirementsNote")}
-                        />
-                    </Card>
-                    <Card className="px-5.5 py-4.5 short:py-3">
-                        <Figure
-                            label={t("overview.awaiting")}
-                            value={shown(data?.awaiting)}
-                            note={note(t("overview.awaitingNote", { count: data?.awaiting ?? 0 }))}
-                        />
-                    </Card>
-                </div>
+                <Figures
+                    items={[
+                        {
+                            label: t("overview.caught"),
+                            value: shown(data?.caught),
+                            note: t("overview.caughtNote"),
+                        },
+                        {
+                            label: t("overview.approved"),
+                            value: shown(data?.approved),
+                            note: note(t("overview.approvedNote", { count: data?.documents ?? 0 })),
+                        },
+                        {
+                            label: t("overview.requirements"),
+                            value: shown(data?.requirements),
+                            note: t("overview.requirementsNote"),
+                        },
+                        {
+                            label: t("overview.awaiting"),
+                            value: shown(data?.awaiting),
+                            note: note(t("overview.awaitingNote", { count: data?.awaiting ?? 0 })),
+                        },
+                    ]}
+                />
                 {/* On wide windows the lists take what is left of the page, and at least 20rem (18 on short ones). */}
                 <div className="grid gap-4 xl:min-h-0 xl:shrink-0 xl:grow xl:basis-80 xl:short:basis-72 xl:grid-cols-[1.48fr_1fr] xl:grid-rows-[minmax(0,1fr)]">
                     <WorkCard issues={data?.issues} failed={isError} />
                     <RecentActivity />
                 </div>
+                <LawNote about="overview" />
             </div>
         </>
-    );
-}
-
-function Figure({ label, value, note }: { label: string; value: ReactNode; note: ReactNode }) {
-    return (
-        <div className="flex flex-1 flex-col font-display tabular-nums">
-            <p className="text-subtitle font-medium text-muted">{label}</p>
-            <div className="mt-1.5 text-[2.5rem] leading-12 font-extrabold tracking-[-0.03em] text-ink">
-                {value}
-            </div>
-            <div className="mt-1 text-subtitle font-medium text-muted short:hidden">{note}</div>
-        </div>
     );
 }
 

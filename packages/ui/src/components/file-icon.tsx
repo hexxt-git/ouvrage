@@ -8,8 +8,12 @@ const SIZES = {
 
 /** `onBrand` is for a steel ground, where the usual sheet would disappear. */
 const TONES = {
-    plain: { sheet: "fill-mark dark:fill-brand", fold: "fill-fold" },
-    onBrand: { sheet: "fill-surface", fold: "fill-brand-hover" },
+    plain: { sheet: "fill-mark dark:fill-brand", fold: "fill-fold", ink: "text-ink-soft" },
+    onBrand: {
+        sheet: "fill-surface dark:fill-graphite",
+        fold: "fill-brand-hover dark:fill-fold",
+        ink: "text-ink-soft dark:text-surface",
+    },
 } as const;
 
 /** A file as a file explorer draws it: a flat sheet with a folded corner and its kind's glyph. Decorative. */
@@ -25,12 +29,9 @@ export function FileIcon({
     className?: string;
 }) {
     const { file, glyph: glyphClass } = SIZES[size];
-    const { sheet, fold } = TONES[tone];
+    const { sheet, fold, ink } = TONES[tone];
     return (
-        <span
-            aria-hidden="true"
-            className={cn("relative inline-block shrink-0 text-ink-soft", file, className)}
-        >
+        <span aria-hidden="true" className={cn("relative inline-block shrink-0", ink, file, className)}>
             <svg viewBox="0 0 48 60" className="absolute inset-0 size-full">
                 <path d="M5 0H32L48 16V55a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5Z" className={sheet} />
                 <path d="M32 0V13a3 3 0 0 0 3 3H48Z" className={fold} />

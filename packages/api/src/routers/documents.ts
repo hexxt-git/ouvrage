@@ -38,7 +38,7 @@ import { imageShelf, imagesIn, newImage } from "../images.js";
 import { openIn } from "../issues.js";
 import { logger } from "../logger.js";
 import { userPrefix } from "../reading.js";
-import { scheduleReview } from "../review.js";
+import { scheduleReview, wakeReviewer } from "../review.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
@@ -55,6 +55,7 @@ import {
     settleProposals,
 } from "../store/documents.js";
 import { documentIssues, openIssues, setIssueDismissed } from "../store/issues.js";
+import { forceReview } from "../store/reviews.js";
 import { organizationDetails } from "../store/organizations.js";
 import { findProject, isCreator } from "../store/projects.js";
 import { streamed } from "../streamed.js";
@@ -230,6 +231,19 @@ export const documentsRouter = router({
         .meta({ audit: false })
         .input(addImageSchema)
         .mutation(({ ctx, input }) => newImage(ctx.storage, ctx.organizationId, input.extension)),
+
+    /** Has the text read now rather than once it has rested, and again if it was read already. */
+    check: organizationProcedure
+        .meta({ audit: false })
+        .input(z.object({ id: z.string().min(1).max(100) }))
+        .mutation(async ({ ctx, input: { id } }) => {
+            if (writableSample(ctx.samples, id)) return;
+            await ctx.db.transaction(async (tx) => {
+                allowed(await forceReview(tx, ctx.organizationId, id));
+                await tellDocument(tx, ctx.organizationId, id, ctx.userId);
+            });
+            wakeReviewer();
+        }),
 
     /** `dismissed` false brings the issue back. */
     dismissIssue: organizationProcedure

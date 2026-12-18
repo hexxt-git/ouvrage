@@ -11,6 +11,7 @@ import {
 } from "@ouvrage/shared";
 import type { Samples } from "../samples.js";
 import type { Db } from "./db.js";
+import { deleteProjectInterviews } from "./interviews.js";
 import { openIssues } from "./issues.js";
 
 type Row = {
@@ -261,10 +262,7 @@ export async function deleteProject(
     const row = await lock(tx, organizationId, id);
     if (!row) return "notFound";
     if (!mayRemove(row.createdById)) return "forbidden";
-    await tx.query(`DELETE FROM "interview" WHERE "organizationId" = $1 AND "projectId" = ANY($2)`, [
-        organizationId,
-        [id, `demo/${id}`],
-    ]);
+    await deleteProjectInterviews(tx, organizationId, id);
     await tx.query(
         `UPDATE "source" SET "projectIds" = array_remove("projectIds", $2)
          WHERE "organizationId" = $1 AND $2 = ANY("projectIds")`,
@@ -280,15 +278,13 @@ export async function setProjectArchived(
     organizationId: string,
     id: string,
     archived: boolean,
+    at = new Date(),
 ): Promise<Changed | null> {
     const row = await lock(tx, organizationId, id);
     if (!row) return null;
     const { name, documentIds } = row;
     if (row.archived === archived) return { name, documentIds, changed: false };
-    await tx.query(`UPDATE "project" SET "archivedAt" = $2 WHERE "id" = $1`, [
-        id,
-        archived ? new Date() : null,
-    ]);
+    await tx.query(`UPDATE "project" SET "archivedAt" = $2 WHERE "id" = $1`, [id, archived ? at : null]);
     return { name, documentIds, changed: true };
 }
 

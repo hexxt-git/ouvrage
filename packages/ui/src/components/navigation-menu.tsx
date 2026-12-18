@@ -40,8 +40,8 @@ export function NavigationMenuItem({
 export const navigationLinkClass = cn(
     "flex min-h-8.75 w-full items-center gap-2 rounded-button px-2 py-1.5",
     "font-display text-nav font-medium text-ink-soft transition-colors",
-    "outline-none hover:bg-raised/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
-    "data-current:bg-raised data-current:font-semibold data-current:text-ink",
+    "outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    "data-current:bg-ink/9 data-current:font-semibold data-current:text-ink",
 );
 
 /** A sidebar entry. Pass `current` for the page on screen; give it a router link through `render`. */

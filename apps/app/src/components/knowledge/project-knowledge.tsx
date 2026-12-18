@@ -52,7 +52,7 @@ export function ProjectKnowledge({
                 {isError && <Message>{t("knowledge.failed")}</Message>}
                 {!data && !isError && <Rows />}
                 {empty && <Message>{t("knowledge.emptyProject")}</Message>}
-                <ul className="rise-each">
+                <ul>
                     {uploading.map(({ id, name }) => (
                         <li key={`uploading-${id}`} className={rowClass}>
                             <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-ink">

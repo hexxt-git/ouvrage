@@ -512,7 +512,6 @@
         "background": "Background",
         "edited": "Edited {{time}}",
         "newDocument": "New document",
-        "continueDocument": "Continue the questions",
         "openInterview_one": "{{count}} answer so far, {{time}}",
         "openInterview_other": "{{count}} answers so far, the last {{time}}",
         "tasks": {
@@ -590,7 +589,8 @@
             "removeBody": "Its text, its versions and its issues are deleted for good.",
             "removeConfirm": "Delete it",
             "removed": "{{title}} deleted"
-        }
+        },
+        "openInterview_zero": "No answer yet, {{time}}"
     },
     "musing": {
         "think": [
@@ -1037,7 +1037,8 @@
     "documentStatuses": {
         "draft": "Draft",
         "review": "In review",
-        "approved": "Approved"
+        "approved": "Approved",
+        "preparing": "Preparing"
     },
     "editor": {
         "text": "Text of {{title}}",
@@ -1236,14 +1237,15 @@
             "added": "Added:"
         },
         "question": "Ask a question",
-        "unreached": "Kept on this device until the server is back",
+        "unreached": "Offline, kept here",
         "exporting": "Preparing…",
         "exportFailed": "The file could not be made. Try again in a moment.",
         "askOff": "The assistant isn't available at the moment.",
         "review": {
             "waiting": "The latest edits haven't been checked yet.",
             "reading": "Checking the text…",
-            "done": "The text was checked after the last edit."
+            "done": "The text was checked after the last edit.",
+            "check": "Check now"
         },
         "openLink": "Open the link",
         "editLink": "Edit the link",
@@ -1303,7 +1305,8 @@
         "drawWhat": "What should the image show?",
         "newImage": "New image",
         "newImageIn": "New image in “{{section}}”",
-        "withoutImage": "Not for an image"
+        "withoutImage": "Not for an image",
+        "unreachedHint": "Your changes are kept on this device until the server is back."
     },
     "tags": {
         "label": "Tag",
@@ -1432,6 +1435,19 @@
         "total_other": "{{count}} documents",
         "noMatch": "No document matches.",
         "empty": "No documents yet. Start one in a project.",
-        "failed": "The documents couldn't be loaded. Reload the page to try again."
+        "failed": "The documents couldn't be loaded. Reload the page to try again.",
+        "answers_one": "{{count}} answer so far",
+        "answers_other": "{{count}} answers so far",
+        "answers_zero": "No answer yet"
+    },
+    "law": {
+        "name": "Law 18-07",
+        "read": "Law 18-07 in short",
+        "required": "Tick this box to continue.",
+        "notes": {
+            "overview": "Documents that deal with data about people fall under Algerian law 18-07 of 10 June 2018, amended by law 25-11 of 24 July 2025.",
+            "account": "Your name and email are personal data."
+        },
+        "check": "Ouvrage may use this to run my account."
     }
 }

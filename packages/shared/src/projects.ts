@@ -22,9 +22,10 @@ export const createProjectSchema = z.object({
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
 const projectId = z.string().min(1).max(100);
-export const updateProjectSchema = createProjectSchema
-    .pick({ name: true, client: true })
-    .extend({ id: projectId, brief: z.string().trim().max(PROJECT_BRIEF_MAX) });
+export const updateProjectSchema = createProjectSchema.pick({ name: true, client: true }).extend({
+    id: projectId,
+    brief: z.string().trim().max(PROJECT_BRIEF_MAX),
+});
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
 /** Who joins a project and who leaves it, by email: what others changed meanwhile stays. */
@@ -62,7 +63,7 @@ export type ProjectTask = {
     /** Questions, for `answer`. */
     count: number;
     /** For `answer`, the question sent by `from`. Its document isn't written yet: it has no id. */
-    ask?: { id: string; questionId: string; prompt: string; from: Person };
+    ask?: { id: string; interviewId: string; questionId: string; prompt: string; from: Person };
     /** What the AI found, for `fix`. */
     summary: string;
     /** Who it waits on, or who did it. */
@@ -82,8 +83,8 @@ export type ProjectDetails = Omit<Project, "documents"> &
         archivedAt: Date | null;
         /** The reader may delete it and its documents: they created it, or are an admin. */
         canRemove?: boolean;
-        /** The new document the reader has started and not finished. */
-        interview?: OpenInterview | null;
+        /** The new documents the reader has started and not finished, the last touched first. */
+        interviews?: OpenInterview[];
     };
 
 /** Follows from the project's documents; nobody sets it. */

@@ -46,9 +46,16 @@ export function useDocumentActions(id: string) {
             onSuccess: (document) => void queryClient.setQueryData(queryKey, document),
         }),
     );
+    const check = useMutation(
+        trpc.documents.check.mutationOptions({
+            onError,
+            onSuccess: () => patch(() => ({ review: "reading" })),
+        }),
+    );
     return {
         status,
         restore,
+        check,
         dismissIssue(issueId: string, dismissed: boolean) {
             patch(({ issues }) => ({
                 issues: issues.map((issue) => (issue.id === issueId ? { ...issue, dismissed } : issue)),

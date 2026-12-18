@@ -5,6 +5,7 @@ import { Button } from "@ouvrage/ui/button";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
 import { Input } from "@ouvrage/ui/input";
 import { FormError } from "@/components/common/form-error";
+import { LawCheck } from "@/components/common/law";
 import { authClient, unwrap } from "@/libs/auth-client";
 import { NewPasswordFields } from "./new-password-fields";
 
@@ -43,7 +44,7 @@ export function SignUpForm({
     }
 
     return (
-        <form onSubmit={submit} className="flex w-full max-w-98.5 flex-col gap-6 compact:gap-5">
+        <form onSubmit={submit} className="flex w-full max-w-98.5 flex-col gap-6 compact:gap-4">
             <div data-enter className="flex flex-col gap-3">
                 <h1 className="font-display text-title-fit font-semibold text-ink">
                     {t("auth.signUpTitle")}
@@ -84,6 +85,7 @@ export function SignUpForm({
                     <FieldError />
                 </Field>
                 <NewPasswordFields label={t("auth.password")} confirm={false} onEdit={clearError} />
+                <LawCheck />
             </div>
             <div data-enter className="flex flex-col gap-3">
                 <FormError error={signUp.error} />

@@ -85,7 +85,13 @@ function IssueRow({ issue }: { issue: Issue }) {
             params={{ id: project.id }}
             className="flex items-center gap-3.5 px-5.5 py-3.5 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
-            <span aria-hidden="true" className={cn("h-10 w-1.5 shrink-0 rounded-xs", FILLS[category])} />
+            <span
+                aria-hidden="true"
+                className={cn(
+                    "h-10 w-1.5 shrink-0 animate-grow-up rounded-xs motion-reduce:animate-none",
+                    FILLS[category],
+                )}
+            />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="sr-only">{t(`overview.categories.${category}`)}</span>
                 <span className="truncate text-[15px] leading-5 font-semibold text-ink" title={summary}>

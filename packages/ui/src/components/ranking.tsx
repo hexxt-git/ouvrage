@@ -41,7 +41,7 @@ export function Ranking({
                             value={item}
                             className={cn(
                                 "flex h-12 cursor-grab items-center gap-1 rounded-button border border-edge bg-surface ps-1 pe-1.5 font-display transition-colors select-none hover:bg-raised",
-                                "data-moving:border-ink data-moving:bg-raised",
+                                "data-moving:border-link data-moving:bg-raised",
                                 "data-dragging:relative data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:[translate:0_var(--drag-y,0)]",
                             )}
                         >

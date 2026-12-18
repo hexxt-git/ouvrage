@@ -101,7 +101,7 @@ export function TableSize({ editor, open, onClose }: { editor: Editor; open: boo
                                 <span
                                     className={cn(
                                         "block size-full rounded-[3px] border",
-                                        chosen ? "border-ink-soft bg-brand" : "border-table-line bg-raised",
+                                        chosen ? "border-link bg-link/15" : "border-table-line bg-raised",
                                     )}
                                 />
                             </span>

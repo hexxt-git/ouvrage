@@ -7,6 +7,7 @@ import type { Storage } from "../providers/storage.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
+    idOf,
     interviewState,
     lockInterview,
     saveInterviewState,
@@ -28,8 +29,7 @@ export type Desk = {
     session: { user: SessionUser };
 };
 
-export const idOf = ({ organizationId, userId, projectId }: InterviewKey) =>
-    `${organizationId}/${userId}/${projectId}`;
+export { idOf };
 
 export async function loadState(db: Db, key: InterviewKey): Promise<State | undefined> {
     const state = await interviewState<State>(db, key);

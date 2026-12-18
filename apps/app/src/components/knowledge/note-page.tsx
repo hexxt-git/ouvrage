@@ -114,7 +114,7 @@ export function NotePage({
             </KnowledgeCrumbs>
             <div className="relative -mx-7 -mb-7 flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
                 <div className="relative min-w-0 flex-1 max-lg:flex-none lg:overflow-y-auto">
-                    <div className="rise-each mx-auto flex min-h-full w-full max-w-174 flex-col px-7 pt-9 pb-12">
+                    <div className="mx-auto flex min-h-full w-full max-w-184 flex-col px-12 pt-9 pb-12">
                         <Field
                             name="title"
                             className="gap-1"
@@ -154,7 +154,7 @@ export function NotePage({
                     </div>
                 </div>
                 {!note && (
-                    <aside className="rise-each relative flex shrink-0 flex-col gap-8 border-table-line px-6 py-7 max-lg:border-t lg:w-88 lg:overflow-y-auto lg:border-s">
+                    <aside className="relative flex shrink-0 flex-col gap-8 border-table-line px-6 py-7 max-lg:border-t lg:w-88 lg:overflow-y-auto lg:border-s">
                         <Side title={t("knowledge.filesTitle")} hint={t("knowledge.filesHint")}>
                             {count > 0 && (
                                 <FileRows

@@ -3,13 +3,16 @@ import { z } from "zod";
 import {
     answerSchema,
     attachmentSchema,
+    FIRST_INTERVIEW,
     KNOWLEDGE_ORIGINS,
     LOCALES,
     type FoundAnswer,
     type Interview,
+    type ListedInterview,
     type SentQuestion,
 } from "@ouvrage/shared";
 import { interviewFor } from "../interview/desk.js";
+import { allInterviews } from "../interview/open.js";
 import { decline, keepReply, readSent, reply } from "../interview/sent.js";
 import { findProject } from "../store/projects.js";
 import { organizationProcedure, router } from "../trpc.js";
@@ -40,19 +43,27 @@ const projectProcedure = organizationProcedure
     });
 
 /**
- * The questions answered before a document is written, one interview per person and project: the agent's, or in a
- * demo a script's. Everything a person answers or types is stored as it comes.
+ * The questions answered before a document is written, an interview for each document a person prepares: the
+ * agent's, or in a demo a script's. It is stored from its first answer on, under the id its page gave it. Everything a person answers or types is stored as it comes.
  */
-const interviewProcedure = projectProcedure.use(({ ctx, next }) => {
-    const { email } = ctx.session.user;
-    const people = ctx.project.people.filter((person) => person.email !== email);
-    return next({ ctx: { ...ctx, people, interview: interviewFor(ctx, { ...ctx.project, people }) } });
-});
+const interviewProcedure = projectProcedure
+    .input(
+        z.object({ interviewId: z.union([z.literal(FIRST_INTERVIEW), z.uuid()]).default(FIRST_INTERVIEW) }),
+    )
+    .use(({ ctx, input, next }) => {
+        const { email } = ctx.session.user;
+        const people = ctx.project.people.filter((person) => person.email !== email);
+        const interview = interviewFor(ctx, { ...ctx.project, people }, input.interviewId);
+        return next({ ctx: { ...ctx, people, interview } });
+    });
 const questionProcedure = interviewProcedure.input(z.object({ questionId: id }));
 const sentProcedure = projectProcedure.input(z.object({ id }));
 
 export const interviewsRouter = router({
-    /** The one this person has open in the project, or a new one. */
+    /** The documents this person is preparing, in every project. */
+    open: organizationProcedure.query(({ ctx }): Promise<ListedInterview[]> => allInterviews(ctx)),
+
+    /** One of those this person has open in the project, or a new one. */
     get: interviewProcedure
         .input(z.object({ locale }))
         .query(({ ctx, input }): Promise<Interview> => ctx.interview.read(input.locale)),
@@ -115,6 +126,11 @@ export const interviewsRouter = router({
     restart: interviewProcedure
         .meta({ audit: false })
         .mutation(({ ctx }): Promise<Interview> => ctx.interview.restart()),
+
+    /** Deletes a document still being prepared, with its answers. Nobody else has seen it: it isn't logged. */
+    discard: interviewProcedure
+        .meta({ audit: false })
+        .mutation(({ ctx }): Promise<void> => ctx.interview.discard()),
 
     /** Turns the answers into a document and closes the interview; null while it is being written: ask again. */
     finish: interviewProcedure

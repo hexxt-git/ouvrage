@@ -2,7 +2,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typ
 import { User } from "./auth.js";
 import { Organization } from "./organization.js";
 
-/** The questions one person is answering for a new document of a project; gone once it is written. */
+/** The questions one person is answering for one new document of a project; gone once it is written. */
 @Entity({ name: "interview" })
 export class Interview {
     @PrimaryColumn({ type: "text", primaryKeyConstraintName: "interview_pkey" })
@@ -20,7 +20,10 @@ export class Interview {
     @JoinColumn({ name: "userId", foreignKeyConstraintName: "interview_userId_fkey" })
     user?: User;
 
-    /** Not a foreign key: a demo's scripted interview has `demo/` before its project, which may be a sample. */
+    /**
+     * Not a foreign key: a demo's scripted interview has `demo/` before its project, which may be a sample, and all
+     * but the person's first one there have `/` and an id of their own after it.
+     */
     @PrimaryColumn({ type: "text", primaryKeyConstraintName: "interview_pkey" })
     projectId: string;
 

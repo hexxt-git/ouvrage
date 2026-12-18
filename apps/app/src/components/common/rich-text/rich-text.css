@@ -43,6 +43,11 @@
     .rich-page .ProseMirror > * + :is(h3, h4) {
         margin-top: 1.25rem;
     }
+    .rich-page .picked {
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--color-link) 14%, transparent);
+        outline: 3px solid color-mix(in srgb, var(--color-link) 14%, transparent);
+    }
     .rich-page hr {
         margin-block: 1.5rem;
         border: 0;
@@ -68,7 +73,7 @@
         font-weight: 600;
     }
     .rich-page .selectedCell {
-        background: color-mix(in srgb, var(--color-brand) 45%, transparent);
+        background: color-mix(in srgb, var(--color-link) 14%, transparent);
     }
     .rich-text a:not(.tag, [href^="person:"], [href^="project:"], [href^="document:"], [href^="knowledge:"]) {
         color: var(--color-link);

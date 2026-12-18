@@ -26,7 +26,13 @@ function show(
     function Page() {
         const [view, setView] = useState<InterviewView>({});
         return (
-            <InterviewPage projectId="sahara" view={view} onViewChange={setView} onFinished={onFinished} />
+            <InterviewPage
+                projectId="sahara"
+                interviewId="first"
+                view={view}
+                onViewChange={setView}
+                onFinished={onFinished}
+            />
         );
     }
     const { unmount } = render(
@@ -73,6 +79,7 @@ test("every input has named controls", async () => {
                 () => (
                     <InterviewPage
                         projectId="sahara"
+                        interviewId="first"
                         view={{}}
                         onViewChange={() => {}}
                         onFinished={() => {}}
@@ -184,6 +191,41 @@ test("a file fills in the question on screen, to be checked and sent by the pers
     await question("Where will they drive?");
     expect(answer.mock.calls[0]![0]).toMatchObject({ questionId: "fleet", source: "fleet.xlsx" });
     expect(screen.getByText("From fleet.xlsx")).toBeTruthy();
+});
+
+test("an entry of the knowledge base fills in the question, picked with the keyboard alone", async () => {
+    const entry = {
+        id: "c1",
+        title: "Fleet inventory",
+        projects: [],
+        status: "ready",
+        file: { name: "fleet.xlsx", size: 2048, mime: "text/plain" },
+    };
+    const handlers = interviewHandlers({ answered: 3 });
+    const look = vi.fn(handlers["interviews.look"]);
+    show(
+        {},
+        {
+            handlers: {
+                ...handlers,
+                "interviews.look": look,
+                "knowledge.sources": () => ({ entries: [entry], next: null, total: 1 }),
+                "knowledge.entries": () => ({ entries: [], next: null, total: 0 }),
+            } as Partial<Handlers>,
+        },
+    );
+    await question("Which trucks, and how many of each?");
+    screen.getByRole("button", { name: "Find it in a file" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("option", { name: /Fleet inventory/ });
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Search the knowledge base" }));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(look).toHaveBeenCalledTimes(1));
+    expect(look.mock.calls[0]![0]).toMatchObject({
+        questionId: "fleet",
+        entry: { origin: "company", id: "c1" },
+    });
+    expect(await screen.findByText(/Filled in from this file/)).toBeTruthy();
 });
 
 test("a file that says nothing about the question leaves it as it was", async () => {

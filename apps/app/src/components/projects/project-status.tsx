@@ -22,12 +22,14 @@ export function ProjectBadge({ project: { status, issues } }: { project: Project
 }
 
 const DOCUMENT_TONES = {
+    preparing: "neutral",
     draft: "waiting",
     review: "positive",
     approved: "positive",
 } as const;
 
-export function DocumentBadge({ status }: { status: DocumentStatus }) {
+/** `preparing`: its questions are still being answered, there is no text yet. */
+export function DocumentBadge({ status }: { status: DocumentStatus | "preparing" }) {
     const { t } = useTranslation();
     return (
         <Badge tone={DOCUMENT_TONES[status]} dot={status === "approved"}>
@@ -59,7 +61,15 @@ export function ProjectProgress({ project, className }: { project: Project; clas
                 {SEGMENTS.flatMap(([status, fill]) =>
                     documents
                         .filter((document) => document.status === status)
-                        .map(({ id }) => <span key={id} className={cn("flex-1 rounded-full", fill)} />),
+                        .map(({ id }) => (
+                            <span
+                                key={id}
+                                className={cn(
+                                    "flex-1 origin-left animate-grow-across rounded-full motion-reduce:animate-none",
+                                    fill,
+                                )}
+                            />
+                        )),
                 )}
                 {!documents.length && <span className="flex-1 rounded-full bg-graphite/10" />}
             </div>

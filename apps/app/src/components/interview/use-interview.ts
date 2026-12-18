@@ -19,14 +19,15 @@ type Sending = {
     source: string | null;
 };
 
-/** The interview of a project and everything that moves it forward. */
-export function useInterview(projectId: string) {
+/** One interview of a project and everything that moves it forward. */
+export function useInterview(projectId: string, interviewId: string) {
+    const which = { projectId, interviewId };
     const { t, i18n } = useTranslation();
     const trpc = useTRPC();
     const queryClient = useQueryClient();
     const locale = localeOf(i18n.resolvedLanguage);
     const options = trpc.interviews.get.queryOptions(
-        { projectId, locale },
+        { ...which, locale },
         {
             retry: (failures, error) =>
                 isUnreached(error) || (failures < 3 && (error.data?.httpStatus ?? 0) >= 500),
@@ -44,6 +45,7 @@ export function useInterview(projectId: string) {
     function keep(after: Interview) {
         queryClient.setQueryData(options.queryKey, after);
         void queryClient.invalidateQueries({ queryKey: trpc.projects.get.queryKey({ id: projectId }) });
+        void queryClient.invalidateQueries({ queryKey: trpc.interviews.open.queryKey() });
     }
 
     /** What changed besides the answer just given, whether a move or the live stream brought it. */
@@ -102,7 +104,13 @@ export function useInterview(projectId: string) {
             onSuccess: (document) => {
                 if (!document) return;
                 queryClient.removeQueries({ queryKey: options.queryKey });
-                return queryClient.invalidateQueries({ queryKey: trpc.projects.pathKey() });
+                return Promise.all(
+                    [
+                        trpc.projects.pathKey(),
+                        trpc.documents.list.pathKey(),
+                        trpc.interviews.open.queryKey(),
+                    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+                );
             },
         }),
     );
@@ -146,32 +154,32 @@ export function useInterview(projectId: string) {
         finishFailed: finish.isError,
         clearError: () => moves.forEach((move) => move.isError && move.reset()),
         answer: (questionId: string, given: Answer, source: string | null) =>
-            answer.mutateAsync({ projectId, questionId, answer: given, source, locale }),
+            answer.mutateAsync({ ...which, questionId, answer: given, source, locale }),
         keep: (questionId: string, { value, answer: given, source }: Kept) =>
             typing.mutateAsync({
-                projectId,
+                ...which,
                 questionId,
                 value: value as never,
                 answer: given,
                 source,
                 locale,
             }),
-        skip: (questionId: string) => skip.mutateAsync({ projectId, questionId }),
+        skip: (questionId: string) => skip.mutateAsync({ ...which, questionId }),
         assign: (questionId: string, emails: string[]) =>
-            assign.mutateAsync({ projectId, questionId, emails }),
+            assign.mutateAsync({ ...which, questionId, emails }),
         /** In files, or in an entry of the knowledge base, called `name`. */
         look(questionId: string, name: string, where: { files: Attachment[] } | { entry: KnowledgeRef }) {
             setLookingIn(name);
-            return look.mutateAsync({ projectId, questionId, ...where });
+            return look.mutateAsync({ ...which, questionId, ...where });
         },
-        attach: (files: Attachment[]) => attach.mutateAsync({ projectId, files, locale }),
-        resume: () => resume.mutateAsync({ projectId }),
-        rethink: () => rethink.mutateAsync({ projectId }),
-        restart: () => restart.mutateAsync({ projectId }),
+        attach: (files: Attachment[]) => attach.mutateAsync({ ...which, files, locale }),
+        resume: () => resume.mutateAsync(which),
+        rethink: () => rethink.mutateAsync(which),
+        restart: () => restart.mutateAsync(which),
         /** Writing takes longer than a request may: it is asked for until it is there. */
         async finish() {
             for (;;) {
-                const document = await finish.mutateAsync({ projectId });
+                const document = await finish.mutateAsync(which);
                 if (document) return document;
             }
         },

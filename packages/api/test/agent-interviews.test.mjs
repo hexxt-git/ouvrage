@@ -150,9 +150,31 @@ test("the agent chooses each question, after the answer is stored", { skip }, as
     wait.release();
     const next = await asks("q1");
     assert.deepEqual([next.title, next.kind, next.thinking, next.needs.length], ["Fleet", "cdc", false, 1]);
-    const { interview } = await caller(amina).projects.get({ id: projectId });
-    assert.deepEqual([interview.title, interview.answers], ["Fleet", 1]);
+    const { interviews } = await caller(amina).projects.get({ id: projectId });
+    assert.deepEqual(
+        interviews.map(({ id, title, kind, answers }) => [id, title, kind, answers]),
+        [["first", "Fleet", "cdc", 1]],
+    );
     await assert.rejects(answer("nope", "x"), { code: "NOT_FOUND" });
+});
+
+test("a question sent from one of several interviews comes back to that one", { skip }, async () => {
+    const { projectId, caller, mine, answer } = await setUp();
+    await answer("need", "500 trucks");
+    const second = { projectId, interviewId: randomUUID() };
+    await mine.get({ ...second, locale });
+    await mine.assign({ ...second, questionId: "need", emails: [emailOf(karim)] });
+    const { tasks } = await caller(amina).projects.get({ id: projectId });
+    const { ask } = tasks.find(({ list }) => list === "others");
+    assert.equal(ask.interviewId, second.interviewId);
+    const sent = { projectId, id: ask.id };
+    await caller(karim).interviews.reply({ ...sent, answer: { text: "Tyres", value: "Tyres" } });
+    const textIn = async (which) => (await mine.get({ ...which, locale })).steps[0].answer.text;
+    assert.deepEqual([await textIn(second), await textIn({ projectId })], ["Tyres", "500 trucks"]);
+
+    await mine.discard(second);
+    await assert.rejects(caller(karim).interviews.sent(sent), { code: "NOT_FOUND" });
+    assert.equal((await mine.get({ projectId, locale })).steps.length, 1);
 });
 
 test("a request sent again changes nothing", { skip }, async () => {
@@ -230,6 +252,8 @@ test("many answers at once are all kept", { skip }, async () => {
     await asks("q2");
     const keep = (questionId, text) =>
         mine.keep({ projectId, questionId, locale, value: text, answer: { text, value: text } });
+    // Until something is typed for it, a new answer to another question takes this one away.
+    await keep("q2", "typ");
     await Promise.all([
         keep("need", "8 trucks"),
         keep("q1", "two"),
@@ -353,7 +377,7 @@ test(
         assert.match((await documents.get({ id })).markdown, /^# Fleet\n\n## 1\. Purpose\n\nboth a1/);
         assert.equal(title, "Fleet");
         const project = await flow.caller(amina).projects.get({ id: projectId });
-        assert.deepEqual([project.interview, project.documents.length], [null, 1]);
+        assert.deepEqual([project.interviews, project.documents.length], [[], 1]);
         const [{ due }] = await db.query(`SELECT "reviewDueAt" AS "due" FROM "document" WHERE "id" = $1`, [
             id,
         ]);

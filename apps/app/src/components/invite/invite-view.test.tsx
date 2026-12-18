@@ -36,6 +36,11 @@ const refOf = (label: string) => agent.snapshot().find((entry) => entry.label ==
 test("an agent can join with a name and a password", async () => {
     const { onJoin } = setup();
     expect(screen.getByRole("heading").textContent).toBe("Join Sonelgaz");
+    await userEvent.click(
+        screen.getByRole("checkbox", {
+            name: "Ouvrage may use this to run my account.",
+        }),
+    );
     const result = await agent.act({
         steps: [
             { ref: "Name", action: "setValue", args: ["Amina"] },
@@ -83,6 +88,7 @@ test("a refused join shows why", async () => {
     await userEvent.type(screen.getByLabelText("Name"), "Amina");
     await userEvent.type(screen.getByLabelText("Password"), "Correct horse 1!");
     await userEvent.type(screen.getByLabelText("Confirm password"), "Correct horse 1!");
+    await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
     expect((await screen.findByRole("alert")).textContent).toBe("That didn't work: taken");
 });

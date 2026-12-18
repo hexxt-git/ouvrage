@@ -74,7 +74,7 @@ export function SelectContent({ className, ...props }: WithClass<ComponentProps<
         <BaseSelectContent
             className={cn(
                 "max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-card border border-edge bg-surface p-1.5 font-display text-ink",
-                "origin-(--transform-origin) transition-[opacity,scale] duration-200 ease-settle",
+                "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
                 "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
                 "motion-reduce:transition-none",
                 className,

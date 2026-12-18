@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
     TASK_LISTS,
     type EditedDocument,
+    type OpenInterview,
     type ProjectDetails,
     type ProjectTask,
     type TaskList,
@@ -25,6 +26,7 @@ import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
 import { DocumentIcon } from "./document-icon";
 import { DocumentMenu } from "./document-menu";
+import { PreparingMenu } from "./preparing-menu";
 import { ProjectMenu, useArchive } from "./project-menu";
 import { ProjectPeople } from "./project-people";
 import { DocumentBadge } from "./project-status";
@@ -43,7 +45,7 @@ export function ProjectPage({
     view: ProjectView;
     onViewChange: (view: ProjectView) => void;
 }) {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const trpc = useTRPC();
     const { data: project, isError } = useQuery(trpc.projects.get.queryOptions({ id }));
     const crumbs = (name: ReactNode, actions?: ReactNode) => (
@@ -60,8 +62,9 @@ export function ProjectPage({
             </>
         );
     }
-    const { interview, archivedAt } = project;
-    const started = project.documents.length > 0 || project.tasks.length > 0;
+    const { archivedAt } = project;
+    const started =
+        project.documents.length > 0 || project.tasks.length > 0 || Boolean(project.interviews?.length);
     return (
         <>
             {crumbs(
@@ -111,18 +114,9 @@ export function ProjectPage({
                         <SteelBlocks />
                         <div className="relative flex flex-col gap-1">
                             <h2 className="text-[1.75rem] leading-9 font-extrabold tracking-[-0.02em] text-ink">
-                                {interview
-                                    ? (interview.title ?? t("projects.newDocument"))
-                                    : t("projects.noDocuments")}
+                                {t("projects.noDocuments")}
                             </h2>
-                            <p className="text-subtitle font-medium">
-                                {interview
-                                    ? t("projects.openInterview", {
-                                          count: interview.answers,
-                                          time: timeAgo(interview.updatedAt, i18n.resolvedLanguage),
-                                      })
-                                    : t("projects.noDocumentsHint")}
-                            </p>
+                            <p className="text-subtitle font-medium">{t("projects.noDocumentsHint")}</p>
                         </div>
                         <NewDocumentLink project={project} strong />
                     </section>
@@ -147,7 +141,7 @@ function About({ brief }: { brief: string }) {
         return () => watcher.disconnect();
     }, [open, brief]);
     return (
-        <section aria-label={t("projects.brief")} className="rise flex shrink-0 items-end gap-3">
+        <section aria-label={t("projects.brief")} className="flex shrink-0 items-end gap-3">
             <div
                 ref={text}
                 className={cn(
@@ -177,7 +171,7 @@ function ArchivedProject({ project, at }: { project: ProjectDetails; at: Date })
     const { archive, pending } = useArchive();
     return (
         <>
-            <section className="rise flex shrink-0 items-center gap-4 rounded-card bg-band py-3 ps-5 pe-3 font-display">
+            <section className="flex shrink-0 items-center gap-4 rounded-card bg-band py-3 ps-5 pe-3 font-display">
                 <Icon name="archive" className="size-5 text-ink-soft" />
                 <p className="min-w-0 flex-1 text-sm font-medium text-pretty text-ink-soft">
                     {t("projects.archive.note", { time: timeAgo(at, i18n.resolvedLanguage) })}
@@ -199,14 +193,8 @@ function ArchivedProject({ project, at }: { project: ProjectDetails; at: Date })
     );
 }
 
-/** Opens the questions of a new document, or the ones already started. */
-function NewDocumentLink({
-    project: { id, interview },
-    strong = false,
-}: {
-    project: ProjectDetails;
-    strong?: boolean;
-}) {
+/** Opens the questions of a new document. */
+function NewDocumentLink({ project: { id }, strong = false }: { project: ProjectDetails; strong?: boolean }) {
     const { t } = useTranslation();
     return (
         <Link
@@ -218,8 +206,8 @@ function NewDocumentLink({
                 strong ? "relative border-ink bg-ink text-surface shadow-none hover:bg-ink/85" : undefined,
             )}
         >
-            {!interview && <Icon name="add" />}
-            {t(interview ? "projects.continueDocument" : "projects.newDocument")}
+            <Icon name="add" />
+            {t("projects.newDocument")}
         </Link>
     );
 }
@@ -263,7 +251,7 @@ function TasksCard({
 }
 
 function DocumentsCard({
-    project: { id: project, documents, canRemove = false, archivedAt },
+    project: { id: project, documents, interviews = [], canRemove = false, archivedAt },
 }: {
     project: ProjectDetails;
 }) {
@@ -280,8 +268,17 @@ function DocumentsCard({
                 )
             }
         >
-            {documents.length ? (
+            {documents.length || interviews.length ? (
                 <CardList>
+                    {interviews.map((interview) => (
+                        <li
+                            key={interview.id}
+                            className="relative flex items-center pe-3 transition-colors hover:bg-hover"
+                        >
+                            <PreparingRow project={project} interview={interview} />
+                            <PreparingMenu projectId={project} interview={interview} />
+                        </li>
+                    ))}
                     {documents.map((document) => (
                         <li
                             key={document.id}
@@ -299,6 +296,42 @@ function DocumentsCard({
     );
 }
 
+const rowClass =
+    "flex min-w-0 flex-1 items-center gap-3.5 py-3 ps-5.5 pe-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+
+/** A document whose questions are still being answered. */
+function PreparingRow({
+    project,
+    interview: { id, title, kind, answers, updatedAt },
+}: {
+    project: string;
+    interview: OpenInterview;
+}) {
+    const { t, i18n } = useTranslation();
+    const name = title ?? t("projects.newDocument");
+    return (
+        <Link
+            to="/projects/$id/new"
+            params={{ id: project }}
+            search={{ interview: id }}
+            title={name}
+            className={rowClass}
+        >
+            <DocumentIcon kind={kind ?? "other"} />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-[15px] leading-5 font-semibold text-ink">{name}</span>
+                <span className="truncate text-sm font-medium text-muted tabular-nums">
+                    {t("projects.openInterview", {
+                        count: answers,
+                        time: timeAgo(updatedAt, i18n.resolvedLanguage),
+                    })}
+                </span>
+            </span>
+            <DocumentBadge status="preparing" />
+        </Link>
+    );
+}
+
 function DocumentRow({
     project,
     document: { id, title, kind, status, updatedAt },
@@ -312,7 +345,7 @@ function DocumentRow({
             to="/projects/$id/documents/$documentId"
             params={{ id: project, documentId: id }}
             title={`${title}\n${t(`documentKinds.${kind}`)}`}
-            className="flex min-w-0 flex-1 items-center gap-3.5 py-3 ps-5.5 pe-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className={rowClass}
         >
             <DocumentIcon kind={kind} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

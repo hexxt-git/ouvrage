@@ -4,7 +4,12 @@ import { hashPassword } from "better-auth/crypto";
 import type { DataSource } from "typeorm";
 import type { FoundIssue } from "@ouvrage/agent";
 import { exportDocument } from "@ouvrage/export";
-import type { AssistantMessage, MemberRole, OnboardingInput } from "@ouvrage/shared";
+import {
+    FIRST_INTERVIEW,
+    type AssistantMessage,
+    type MemberRole,
+    type OnboardingInput,
+} from "@ouvrage/shared";
 import { audit } from "./audit.js";
 import { imageShelf } from "./images.js";
 import { newState, type State } from "./interview/state.js";
@@ -24,7 +29,7 @@ import {
     slugTaken,
     userIdByEmail,
 } from "./store/organizations.js";
-import { insertProject } from "./store/projects.js";
+import { insertProject, setProjectArchived } from "./store/projects.js";
 import {
     alreadyAdded,
     dateProject,
@@ -301,11 +306,15 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
                 if (submitted) await log("document.submitted", title, submitted);
                 if (approved) await log("document.approved", title, approved);
             }
-            const { interview } = project;
+            const { interview, archived } = project;
+            if (archived && !id) {
+                await setProjectArchived(tx, organizationId, projectId, true, at(archived.daysAgo));
+                await log("project.archived", project.name, archived);
+            }
             if (interview && !id)
                 await saveInterviewState(
                     tx,
-                    { organizationId, userId: idOf(interview.by), projectId },
+                    { organizationId, userId: idOf(interview.by), projectId, interviewId: FIRST_INTERVIEW },
                     interviewOf(interview, at(interview.daysAgo)),
                 );
         }

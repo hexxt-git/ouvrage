@@ -35,9 +35,9 @@ import { think, THINK_AT_MOST_MS } from "./thinking.js";
 const FINISH_WAIT_MS = 45_000;
 
 /** The interview the agent holds. Its calls to the model are in `thinking.ts` and `drafting.ts`. */
-export function heldByAgent(desk: Desk, project: ProjectDetails): HeldInterview {
+export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: string): HeldInterview {
     const { db, organizationId, userId } = desk;
-    const key = { organizationId, userId, projectId: project.id };
+    const key = { organizationId, userId, projectId: project.id, interviewId };
     if (!desk.agent.configured())
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The agent is not configured." });
     const read = (state: State): Interview =>
@@ -239,6 +239,15 @@ export function heldByAgent(desk: Desk, project: ProjectDetails): HeldInterview 
         async restart() {
             return read(await changeOwn(db, key, "fr", ({ locale }) => newState(locale)));
         },
+
+        discard: () =>
+            db.transaction(async (tx) => {
+                await lockInterview(tx, key);
+                const state = await loadState(tx, key);
+                if (!state) return;
+                await deleteInterview(tx, key);
+                await tell(tx, key, state);
+            }),
 
         async finish() {
             const late = setTimeout(FINISH_WAIT_MS, "late" as const, { ref: false });

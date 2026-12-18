@@ -141,7 +141,7 @@ function TaskButton({
             <Link
                 to="/projects/$id/new"
                 params={{ id: project }}
-                search={{ edit: ask.questionId }}
+                search={{ interview: ask.interviewId, edit: ask.questionId }}
                 {...link(t("projects.tasks.actions.fix"))}
             />
         );

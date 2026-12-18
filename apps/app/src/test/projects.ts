@@ -3,6 +3,7 @@ import {
     RECENT_PROJECTS,
     type CreateProjectInput,
     type ListDocumentsInput,
+    type ListedInterview,
     type Project,
     type ProjectDetails,
     type ProjectStatus,
@@ -100,6 +101,7 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
             projects = [created, ...projects];
             return { id: created.id, name };
         },
+        "interviews.open": (): ListedInterview[] => [],
         "documents.recent": () => sampleDocuments(),
         "documents.list": (input: unknown) => {
             const { search = "", status, kind, sort, order } = input as ListDocumentsInput;
