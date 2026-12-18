@@ -1,0 +1,167 @@
+/* Icons are masks over `currentColor`, so they follow the text colour in both themes. */
+
+@utility icon-add {
+    mask: url("../assets/icons/add.svg") center / contain no-repeat;
+}
+@utility icon-info {
+    mask: url("../assets/icons/info.svg") center / contain no-repeat;
+}
+@utility icon-sun {
+    mask: url("../assets/icons/sun.svg") center / contain no-repeat;
+}
+@utility icon-moon {
+    mask: url("../assets/icons/moon.svg") center / contain no-repeat;
+}
+@utility icon-monitor {
+    mask: url("../assets/icons/monitor.svg") center / contain no-repeat;
+}
+@utility icon-document-search {
+    mask: url("../assets/icons/document-search.svg") center / contain no-repeat;
+}
+@utility icon-element-4 {
+    mask: url("../assets/icons/element-4.svg") center / contain no-repeat;
+}
+@utility icon-folder {
+    mask: url("../assets/icons/folder.svg") center / contain no-repeat;
+}
+@utility icon-book {
+    mask: url("../assets/icons/book.svg") center / contain no-repeat;
+}
+@utility icon-document-text {
+    mask: url("../assets/icons/document-text.svg") center / contain no-repeat;
+}
+@utility icon-people {
+    mask: url("../assets/icons/people.svg") center / contain no-repeat;
+}
+@utility icon-logs {
+    mask: url("../assets/icons/logs.svg") center / contain no-repeat;
+}
+@utility icon-setting {
+    mask: url("../assets/icons/setting.svg") center / contain no-repeat;
+}
+@utility icon-search {
+    mask: url("../assets/icons/search.svg") center / contain no-repeat;
+}
+@utility icon-chevron-down {
+    mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
+}
+@utility icon-chevron-up-down {
+    mask: url("../assets/icons/chevron-up-down.svg") center / contain no-repeat;
+}
+@utility icon-logout {
+    mask: url("../assets/icons/logout.svg") center / contain no-repeat;
+}
+@utility icon-check {
+    mask: url("../assets/icons/check.svg") center / contain no-repeat;
+}
+@utility icon-building {
+    mask: url("../assets/icons/building.svg") center / contain no-repeat;
+}
+@utility icon-more {
+    mask: url("../assets/icons/more.svg") center / contain no-repeat;
+}
+@utility icon-document-flowchart {
+    mask: url("../assets/icons/document-flowchart.svg") center / contain no-repeat;
+}
+@utility icon-institution {
+    mask: url("../assets/icons/institution.svg") center / contain no-repeat;
+}
+@utility icon-banknote {
+    mask: url("../assets/icons/banknote.svg") center / contain no-repeat;
+}
+@utility icon-energy {
+    mask: url("../assets/icons/energy.svg") center / contain no-repeat;
+}
+@utility icon-antenna {
+    mask: url("../assets/icons/antenna.svg") center / contain no-repeat;
+}
+@utility icon-hard-hat {
+    mask: url("../assets/icons/hard-hat.svg") center / contain no-repeat;
+}
+@utility icon-factory {
+    mask: url("../assets/icons/factory.svg") center / contain no-repeat;
+}
+@utility icon-health {
+    mask: url("../assets/icons/health.svg") center / contain no-repeat;
+}
+@utility icon-graduation-cap {
+    mask: url("../assets/icons/graduation-cap.svg") center / contain no-repeat;
+}
+@utility icon-code-window {
+    mask: url("../assets/icons/code-window.svg") center / contain no-repeat;
+}
+@utility icon-drafting-compass {
+    mask: url("../assets/icons/drafting-compass.svg") center / contain no-repeat;
+}
+@utility icon-truck {
+    mask: url("../assets/icons/truck.svg") center / contain no-repeat;
+}
+@utility icon-storefront {
+    mask: url("../assets/icons/storefront.svg") center / contain no-repeat;
+}
+@utility icon-wheat {
+    mask: url("../assets/icons/wheat.svg") center / contain no-repeat;
+}
+@utility icon-other {
+    mask: url("../assets/icons/other.svg") center / contain no-repeat;
+}
+@utility icon-stopwatch {
+    mask: url("../assets/icons/stopwatch.svg") center / contain no-repeat;
+}
+@utility icon-rulebook {
+    mask: url("../assets/icons/rulebook.svg") center / contain no-repeat;
+}
+@utility icon-gavel {
+    mask: url("../assets/icons/gavel.svg") center / contain no-repeat;
+}
+@utility icon-document-inspect {
+    mask: url("../assets/icons/document-inspect.svg") center / contain no-repeat;
+}
+@utility icon-approval {
+    mask: url("../assets/icons/approval.svg") center / contain no-repeat;
+}
+@utility icon-magnifier {
+    mask: url("../assets/icons/magnifier.svg") center / contain no-repeat;
+}
+@utility icon-referral {
+    mask: url("../assets/icons/referral.svg") center / contain no-repeat;
+}
+@utility icon-social {
+    mask: url("../assets/icons/social.svg") center / contain no-repeat;
+}
+@utility icon-calendar-star {
+    mask: url("../assets/icons/calendar-star.svg") center / contain no-repeat;
+}
+@utility icon-handshake {
+    mask: url("../assets/icons/handshake.svg") center / contain no-repeat;
+}
+@utility icon-office {
+    mask: url("../assets/icons/office.svg") center / contain no-repeat;
+}
+@utility icon-target {
+    mask: url("../assets/icons/target.svg") center / contain no-repeat;
+}
+@utility icon-megaphone {
+    mask: url("../assets/icons/megaphone.svg") center / contain no-repeat;
+}
+@utility icon-briefcase {
+    mask: url("../assets/icons/briefcase.svg") center / contain no-repeat;
+}
+@utility icon-person-add {
+    mask: url("../assets/icons/person-add.svg") center / contain no-repeat;
+}
+@utility icon-envelope {
+    mask: url("../assets/icons/envelope.svg") center / contain no-repeat;
+}
+@utility icon-envelope-cross {
+    mask: url("../assets/icons/envelope-cross.svg") center / contain no-repeat;
+}
+@utility icon-team-small {
+    mask: url("../assets/icons/team-small.svg") center / contain no-repeat;
+}
+@utility icon-team-medium {
+    mask: url("../assets/icons/team-medium.svg") center / contain no-repeat;
+}
+@utility icon-team-large {
+    mask: url("../assets/icons/team-large.svg") center / contain no-repeat;
+}

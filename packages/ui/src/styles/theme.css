@@ -1,40 +1,131 @@
 /*
- * Semantic tokens for every front end. Import after `tailwindcss`; the global stylesheet imports
- * `@ui-sdk/core/layer.css` above both. Placeholder values until the Figma design lands: change the
- * values here, never the token names in components.
+ * Ouvrage's visual identity (Figma "OUVRAGE", Graphite palette) as semantic tokens for every front end.
+ * Import after `tailwindcss`; the app's global stylesheet imports `@ui-sdk/core/layer.css` above both.
+ * Components use the token names, never raw colours. The dark values are derived, not from Figma.
  */
+
+@import "@fontsource-variable/wix-madefor-display";
+@import "@fontsource-variable/instrument-sans";
+@import "./icons.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Wix Madefor Display Variable", var(--font-sans);
 
-    --color-ground: oklch(0.985 0.002 250);
-    --color-surface: oklch(1 0 0);
-    --color-ink: oklch(0.22 0.02 260);
-    --color-muted: oklch(0.5 0.02 260);
-    --color-line: oklch(0.9 0.006 260);
-    --color-brand: oklch(0.5 0.17 265);
-    --color-brand-ink: oklch(0.99 0 0);
-    --color-danger: oklch(0.55 0.2 27);
-    --color-danger-ink: oklch(0.99 0 0);
-    --color-ring: oklch(0.6 0.15 265);
+    /* Graphite palette: steel #c9d0da, graphite #42474c, night #150f1d. */
+    --color-ground: #c9d0da;
+    --color-surface: #ffffff;
+    --color-ink: #150f1d;
+    --color-ink-soft: #4a5359;
+    --color-muted: #72707a;
+    --color-line: #f1f1f1;
+    --color-line-strong: #e8e8e8;
+    --color-table-line: #e8e8e8;
+    --color-edge: #dfe6ea;
+    --color-hover: #efefef;
+    --color-raised: #f8f8f8;
+    --color-brand: #c9d0da;
+    --color-brand-hover: #dfe3e9;
+    --color-brand-ink: #4a5359;
+    --color-graphite: #42474c;
+    --color-mark: #e0e4ea;
+    --color-danger: #c4373a;
+    --color-danger-ink: #ffffff;
+    --color-link: #4a56ff;
+    --color-positive: #235650;
+    --color-positive-soft: #e2f3ed;
+    --color-waiting: #704014;
+    --color-waiting-soft: #faefd4;
+    --color-negative: #8f1848;
+    --color-negative-soft: #f7e3eb;
+    --color-ring: #42474c;
+    --color-chart-1: #c3a38c;
+    --color-chart-2: #c690a5;
+    --color-chart-3: #9499b8;
+    --color-person-1: #a82457;
+    --color-person-2: #a14c17;
+    --color-person-3: #445266;
+    --color-person-4: #2e28c9;
+    --color-person-5: #316e69;
+    --color-tile-edge: #c5c3cd;
+    --color-tile-ink: #2b2e42;
+    --color-tile-ink-deep: #181b30;
 
+    --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+    @keyframes skeleton {
+        50% {
+            opacity: 0.45;
+        }
+    }
+
+    --radius-button: 0.5rem;
     --radius-control: 0.5rem;
     --radius-card: 0.75rem;
+    --radius-panel: 1.25rem;
+
+    --text-title: 2.8075rem;
+    --text-title--letter-spacing: -0.01em;
+    --text-title--line-height: 1.26;
+    --text-title-fit: min(2.4rem, 8.2vw);
+    --text-title-fit--letter-spacing: -0.01em;
+    --text-title-fit--line-height: 1.26;
+    --text-heading: 2.125rem;
+    --text-heading--letter-spacing: -0.02em;
+    --text-heading--line-height: 2.4375rem;
+    --text-subtitle: 0.9375rem;
+    --text-subtitle--letter-spacing: -0.004em;
+    --text-subtitle--line-height: 1.25rem;
+    --text-nav: 1rem;
+    --text-nav--letter-spacing: -0.004em;
+    --text-nav--line-height: 1.3125rem;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
+    --text-label: 1rem;
+    --text-label--letter-spacing: -0.01em;
+    --text-label--line-height: 1.26;
+    --text-control: 1.15rem;
+    --text-control--letter-spacing: 0.06em;
+    --text-control--line-height: 1.26;
+    --text-button: 1rem;
+    --text-button--letter-spacing: 0.06em;
+    --text-button--line-height: 1.26;
+    --text-help: 0.75rem;
+    --text-help--letter-spacing: 0.06em;
+    --text-help--line-height: 1.26;
 }
 
 .dark {
-    --color-ground: oklch(0.17 0.012 260);
-    --color-surface: oklch(0.21 0.014 260);
-    --color-ink: oklch(0.95 0.005 260);
-    --color-muted: oklch(0.72 0.015 260);
-    --color-line: oklch(0.32 0.014 260);
-    --color-brand: oklch(0.68 0.15 265);
-    --color-brand-ink: oklch(0.17 0.012 260);
-    --color-danger: oklch(0.68 0.18 27);
-    --color-danger-ink: oklch(0.17 0.012 260);
-    --color-ring: oklch(0.72 0.13 265);
+    --color-ground: #17181b;
+    --color-surface: #1f2124;
+    --color-ink: #f1f2f4;
+    --color-ink-soft: #b4bbc4;
+    --color-muted: #8d8b95;
+    --color-line: #26282c;
+    --color-line-strong: #222427;
+    --color-table-line: #313439;
+    --color-edge: #2b2e32;
+    --color-hover: #282a2e;
+    --color-raised: #24272b;
+    --color-brand: #383c42;
+    --color-brand-hover: #42474c;
+    --color-brand-ink: #e0e4ea;
+    --color-graphite: #c9d0da;
+    --color-mark: #1d1f22;
+    --color-danger: #ef6a6c;
+    --color-danger-ink: #1c1e22;
+    --color-link: #a5a5ff;
+    --color-positive: #8fd3c3;
+    --color-positive-soft: #1d3430;
+    --color-waiting: #f0c473;
+    --color-waiting-soft: #382c16;
+    --color-negative: #f09bbd;
+    --color-negative-soft: #3d2030;
+    --color-ring: #c9d0da;
+    --color-tile-edge: #42474c;
+    --color-tile-ink: #f1f2f4;
+    --color-tile-ink-deep: #c9d0da;
 }
 
 @layer base {

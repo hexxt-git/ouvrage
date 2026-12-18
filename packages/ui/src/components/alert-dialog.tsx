@@ -44,7 +44,7 @@ export function AlertDialogContent({ className, ...props }: WithClass<ComponentP
 }
 
 export function AlertDialogTitle({ className, ...props }: WithClass<ComponentProps<typeof BaseTitle>>) {
-    return <BaseTitle className={cn("text-base font-semibold", className)} {...props} />;
+    return <BaseTitle className={cn("font-display text-label font-semibold", className)} {...props} />;
 }
 
 export function AlertDialogDescription({
@@ -56,8 +56,8 @@ export function AlertDialogDescription({
 
 export function AlertDialogClose({
     className,
-    variant = "secondary",
+    variant = "outline",
     ...props
 }: WithClass<ComponentProps<typeof BaseClose>> & { variant?: ButtonVariant }) {
-    return <BaseClose className={buttonClass(variant, className)} {...props} />;
+    return <BaseClose className={buttonClass(variant, "lg", className)} {...props} />;
 }

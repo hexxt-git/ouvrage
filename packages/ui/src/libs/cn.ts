@@ -1,5 +1,26 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/** Knows the theme's text sizes and radii, so `text-control` and `text-ink` are not merged as two colours. */
+const twMerge = extendTailwindMerge({
+    extend: {
+        theme: {
+            text: [
+                "title",
+                "title-fit",
+                "heading",
+                "subtitle",
+                "nav",
+                "body",
+                "label",
+                "control",
+                "button",
+                "help",
+            ],
+            radius: ["button", "control", "card", "panel"],
+        },
+    },
+});
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));

@@ -15,18 +15,16 @@ export function SegmentedControl({
 }: Omit<WithClass<ComponentProps<typeof BaseSegmentedControl>>, "children"> & { children: ReactNode }) {
     return (
         <BaseSegmentedControl
-            className={cn(
-                "relative inline-flex rounded-control border border-line bg-ground p-0.5",
-                className,
-            )}
+            className={cn("relative inline-flex gap-0.5 rounded-button bg-hover p-0.5", className)}
             {...props}
         >
-            <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-control)-2px)] bg-surface shadow-sm transition-all duration-150 motion-reduce:transition-none" />
+            <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-button)-2px)] bg-surface shadow-[0_1px_0_0] shadow-brand transition-all duration-150 motion-reduce:transition-none" />
             {children}
         </BaseSegmentedControl>
     );
 }
 
+/** Square by default: give it an icon or a short code, with the full name for screen readers. */
 export function SegmentedControlItem({
     className,
     ...props
@@ -34,7 +32,8 @@ export function SegmentedControlItem({
     return (
         <BaseSegmentedControlItem
             className={cn(
-                "relative z-10 h-7 rounded-[calc(var(--radius-control)-2px)] px-2.5 text-xs font-medium text-muted",
+                "relative z-10 inline-flex size-8 items-center justify-center rounded-[calc(var(--radius-button)-2px)]",
+                "font-display text-help font-semibold text-muted transition-colors hover:text-ink-soft",
                 "outline-none focus-visible:ring-2 focus-visible:ring-ring data-checked:text-ink",
                 className,
             )}
