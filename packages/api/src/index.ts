@@ -7,6 +7,7 @@ export { appRouter, type AppRouter } from "./routers/_app.js";
 export type { DraftStreamEvent } from "./routers/agent.js";
 export { createCallerFactory, createContext, type Context } from "./trpc.js";
 export { liveBus, publish, startLiveListener, LIVE_CHANNEL, type LiveListener } from "./live.js";
+export { SEED_PEOPLE, SEED_SLUG, seedWorkspace } from "./seed.js";
 export { storage, type Storage } from "./providers/storage.js";
 export { email, type Email, type OutgoingEmail } from "./providers/email.js";
 export { codeEmail, invitationEmail, localeFrom } from "./emails.js";

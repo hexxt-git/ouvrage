@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPasswordSchema } from "@ouvrage/shared";
 
 // An empty variable reads as unset.
 const unset = (value: unknown) => (value === "" ? undefined : value);
@@ -32,6 +33,7 @@ const fields = {
     EMAIL_FROM: withDefault(z.email(), "noreply@ouvrage.hexxt.dev"),
     EMAIL_FROM_NAME: withDefault(z.string().min(1), "Ouvrage"),
     AUTH_DEV_CODE: optional(z.string().regex(/^\d{6}$/, "must be six digits")),
+    SEED_PASSWORD: optional(newPasswordSchema),
     TYPEORM_LOGGING: withDefault(z.enum(["true", "false"]), "false"),
 };
 

@@ -3,6 +3,9 @@ import { logger } from "../logger.js";
 
 const PLUNK_SEND_URL = "https://next-api.useplunk.com/v1/send";
 
+/** Reserved addresses, like the seeded people's: a message would only bounce. */
+const UNDELIVERABLE = /@(.+\.)?(example\.(com|net|org)|example|test|invalid)$/i;
+
 export type OutgoingEmail = { to: string; subject: string; html: string };
 
 export type Email = {
@@ -25,6 +28,10 @@ export const email: Email = {
                     .replace(/\s+/g, " ")
                     .trim(),
             });
+            return;
+        }
+        if (UNDELIVERABLE.test(message.to)) {
+            logger.info("email: not sent, reserved address", { to: message.to, subject: message.subject });
             return;
         }
         const response = await fetch(PLUNK_SEND_URL, {

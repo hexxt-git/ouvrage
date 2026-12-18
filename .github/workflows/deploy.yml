@@ -1,0 +1,98 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: deploy
+    cancel-in-progress: false
+
+env:
+    PUBLIC_URL: https://ih-c2c.ideacrafters.com
+
+jobs:
+    check:
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 20
+        services:
+            postgres:
+                image: postgres:18.6-alpine
+                env:
+                    POSTGRES_PASSWORD: postgres
+                    POSTGRES_DB: ouvrage_test
+                ports: ["5433:5432"]
+                options: >-
+                    --health-cmd "pg_isready -U postgres -d ouvrage_test"
+                    --health-interval 2s --health-timeout 5s --health-retries 20
+        env:
+            HUSKY: 0
+            AUTH_SECRET: ci-only-secret-0123456789abcdefghijkl
+            TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5433/ouvrage_test
+        steps:
+            - uses: actions/checkout@v7
+              with: { persist-credentials: false }
+            - uses: pnpm/action-setup@v6
+            - uses: actions/setup-node@v7
+              with: { node-version: 24, cache: pnpm }
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm exec turbo run build typecheck test --ui=stream --env-mode=loose
+
+    image:
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: write
+        strategy:
+            matrix:
+                target: [server, web]
+        steps:
+            - uses: actions/checkout@v7
+              with: { persist-credentials: false }
+            - uses: docker/setup-buildx-action@v4
+            - uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ github.token }}
+            - uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  target: ${{ matrix.target }}
+                  build-args: PUBLIC_URL=${{ env.PUBLIC_URL }}
+                  push: true
+                  provenance: false
+                  tags: ghcr.io/hexxt-git/ouvrage-${{ matrix.target }}:${{ github.sha }}
+                  labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+                  cache-from: type=gha,scope=${{ matrix.target }}
+                  cache-to: type=gha,scope=${{ matrix.target }},mode=max
+
+    deploy:
+        needs: [check, image]
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 15
+        permissions:
+            packages: read
+        environment:
+            name: production
+            url: https://ih-c2c.ideacrafters.com
+        steps:
+            - name: Deploy over SSH
+              env:
+                  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+                  DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+                  DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+                  GHCR_TOKEN: ${{ github.token }}
+              run: |
+                  install -m 700 -d ~/.ssh
+                  echo "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+                  (umask 077 && echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy)
+                  echo "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                      -o ServerAliveInterval=15 "$DEPLOY_TARGET" "$GITHUB_SHA"
+            - name: Check the public address
+              run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$PUBLIC_URL/api/health"

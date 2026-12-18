@@ -52,6 +52,11 @@ const t = initTRPC
     .meta<Meta>()
     .create({
         transformer: superjson,
+        // Proxies drop a stream that stays silent (Cloudflare after 100 seconds).
+        sse: {
+            ping: { enabled: true, intervalMs: 20_000 },
+            client: { reconnectAfterInactivityMs: 60_000 },
+        },
         errorFormatter({ shape, error }) {
             return {
                 ...shape,

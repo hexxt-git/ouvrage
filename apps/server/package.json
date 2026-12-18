@@ -8,7 +8,8 @@
         "start": "node --env-file-if-exists=../../.env dist/index.js",
         "build": "tsc",
         "typecheck": "tsc --noEmit",
-        "migrate": "node --env-file-if-exists=../../.env dist/migrate.js"
+        "migrate": "node --env-file-if-exists=../../.env dist/migrate.js",
+        "seed": "node --env-file-if-exists=../../.env dist/seed.js"
     },
     "dependencies": {
         "@ouvrage/api": "workspace:*",

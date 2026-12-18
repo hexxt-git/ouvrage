@@ -27,13 +27,14 @@ pnpm format                        # prettier (husky runs it on staged files)
 pnpm --filter @ouvrage/app storybook                          # :6016
 pnpm --filter @ouvrage/api typeorm migration:generate src/migrations/<Name>
 pnpm --filter @ouvrage/server migrate                         # production: before start
+pnpm --filter @ouvrage/server seed                            # default workspace; needs SEED_PASSWORD
 ```
 
 Dev ports (chosen to coexist with the user's other projects): app 5190 (`/app/`), API 4460, Astro 4340,
 Storybook 6016, Postgres 5433, RustFS 9010. Vite at 5190 is the one origin in dev: it proxies `/api`
 to the server, `/files` to RustFS, and everything outside `/app/` to Astro. `PUBLIC_URL` is that origin.
 
-There is no Dockerfile, deploy or CI yet: the compose file is local infrastructure only.
+The root `docker-compose.yml` is local infrastructure only; production is in `deploy/` (see Deployment).
 
 ## Layout
 
@@ -45,6 +46,7 @@ packages/shared   isomorphic constants, zod schemas, wire types (no DOM or Node 
 packages/api      tRPC routers, auth, TypeORM entities/migrations, store, providers, live bus
 packages/agent    the pi agent (OpenRouter); no database, no storage
 packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system stories
+deploy            production: compose file, Caddyfile, the server's deploy script
 ```
 
 ## Hard rules
@@ -144,7 +146,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Presets (`PRESETS` in shared): `rules` for the drafting agent, plus typeface, accent and numbering.
 - Email: `providers/email.ts` (Plunk), templates in `emails.ts`, written in the language of the
   `x-ouvrage-locale` header. No `PLUNK_API_KEY`: emails go to the server log. Never send test sign-ups
-  to made-up addresses with the key set; bounces hurt the domain.
+  to made-up addresses with the key set; bounces hurt the domain. Reserved domains (`example.com`, `.test`) are never sent to.
 - Env is validated by `packages/api/src/env.ts` (`validateEnv` on server start, lenient `env` proxy
   elsewhere). The server imports `@ouvrage/api/env` first so a bad env stops it before auth is built.
 - Live updates: no job queue (by request). A write calls `publish(db, { userIds, event })` inside its
@@ -174,6 +176,22 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   `getBuiltinModel` once the catalog has it. `agent.draft` is a tRPC subscription that streams text
   and saved sections; the run lives as long as the stream. Without `OPENROUTER_API_KEY` the agent
   is off and `agent.status` says so.
+
+## Deployment
+
+- Every push to `main` goes live at https://ih-c2c.ideacrafters.com (`.github/workflows/deploy.yml`): build,
+  typecheck and tests, two arm64 images on ghcr.io tagged with the commit, then SSH. The demo server (1 CPU,
+  2 GB, arm64) is deleted on 2026-12-20 with its data; never build on it.
+- Cloudflare does HTTPS and HTTP/2 and calls Caddy on port 80 (`deploy/Caddyfile`), which serves both front ends and
+  proxies `/api` and `/files`: the same one origin as Vite in dev. A path added to Vite's proxy goes there too.
+- The CI's key can only run `~/ouvrage/deploy.sh` (copy of `deploy/deploy.sh`; a change to it must be copied to the
+  server by hand). It migrates, seeds, starts, waits for health and goes back to the last commit if that
+  fails, so a migration must work with the code before it.
+- Secrets are in `~/ouvrage/.env` on the server; the SSH key is in GitHub's `production` environment. A new variable
+  goes in `env.ts`, `.env.example`, `deploy/compose.yml` and that file.
+- The seed (`packages/api/src/seed.ts`) makes one workspace with five people (`sara@example.com` is an admin), once,
+  found again by its slug. Production shows no samples.
+- Streams ping every 20 seconds, or Cloudflare cuts them after 100.
 
 ## Frontend notes
 

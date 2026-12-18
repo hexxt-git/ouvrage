@@ -50,20 +50,63 @@ export async function memberUserIds(db: Db, organizationId: string): Promise<str
     return rows.map((row) => row.userId);
 }
 
+/** A person whose address is already known to be theirs, signing in with a password. */
+export async function createVerifiedUser(
+    db: Db,
+    input: { name: string; email: string; passwordHash: string },
+) {
+    const userId = newId();
+    await db.query(
+        `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, true, now(), now())`,
+        [userId, input.name, input.email.toLowerCase()],
+    );
+    await db.query(
+        `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "createdAt", "updatedAt")
+         VALUES ($1, $2, 'credential', $2, $3, now(), now())`,
+        [newId(), userId, input.passwordHash],
+    );
+    return userId;
+}
+
+export async function userIdByEmail(db: Db, email: string): Promise<string | null> {
+    const [row]: { id: string }[] = await db.query(`SELECT "id" FROM "user" WHERE "email" = $1`, [
+        email.toLowerCase(),
+    ]);
+    return row?.id ?? null;
+}
+
+export async function addMember(
+    db: Db,
+    input: { organizationId: string; userId: string; role: string; jobTitle?: string },
+) {
+    await db.query(
+        `INSERT INTO "member" ("id", "organizationId", "userId", "role", "jobTitle", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, now())`,
+        [newId(), input.organizationId, input.userId, input.role, input.jobTitle ?? null],
+    );
+}
+
 /** The workspace, its creator as admin, and its onboarding answers, in one transaction. */
-export async function createOrganization(db: Db, userId: string, input: OnboardingInput) {
+export async function createOrganization(
+    db: Db,
+    userId: string,
+    input: OnboardingInput,
+    slug = slugFor(input.name),
+) {
     const id = newId();
     await db.query(
         `INSERT INTO "organization" ("id", "name", "slug", "createdAt") VALUES ($1, $2, $3, now())`,
-        [id, input.name, slugFor(input.name)],
+        [id, input.name, slug],
     );
-    await db.query(
-        `INSERT INTO "member" ("id", "organizationId", "userId", "role", "jobTitle", "createdAt")
-         VALUES ($1, $2, $3, 'admin', $4, now())`,
-        [newId(), id, userId, input.jobTitle],
-    );
+    await addMember(db, { organizationId: id, userId, role: "admin", jobTitle: input.jobTitle });
     await saveProfile(db, id, input.profile);
     return { id };
+}
+
+export async function slugTaken(db: Db, slug: string) {
+    const rows = await db.query(`SELECT 1 FROM "organization" WHERE "slug" = $1`, [slug]);
+    return rows.length > 0;
 }
 
 export async function saveProfile(db: Db, organizationId: string, profile: OrganizationProfileInput) {
@@ -199,20 +242,11 @@ export async function joinWithNewAccount(
         [input.invitationId],
     );
     if (!claimed) return null;
-    const userId = newId();
-    await db.query(
-        `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, true, now(), now())`,
-        [userId, input.name, claimed.email.toLowerCase()],
-    );
-    await db.query(
-        `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "createdAt", "updatedAt")
-         VALUES ($1, $2, 'credential', $2, $3, now(), now())`,
-        [newId(), userId, input.passwordHash],
-    );
-    await db.query(
-        `INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES ($1, $2, $3, $4, now())`,
-        [newId(), claimed.organizationId, userId, claimed.role ?? "member"],
-    );
+    const userId = await createVerifiedUser(db, { ...input, email: claimed.email });
+    await addMember(db, {
+        organizationId: claimed.organizationId,
+        userId,
+        role: claimed.role ?? "member",
+    });
     return { userId, email: claimed.email.toLowerCase(), organizationId: claimed.organizationId };
 }

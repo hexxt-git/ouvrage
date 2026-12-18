@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.data
+.env
+.env.*
+*.pem
+**/node_modules
+**/dist
+**/.turbo
+**/.astro
+**/.tanstack
+**/storybook-static
+**/*.tsbuildinfo
+**/.DS_Store

@@ -1,0 +1,96 @@
+# Production. deploy.sh runs it on the server, beside the .env it reads; TAG is the commit deployed.
+name: ouvrage
+
+x-service: &service
+    restart: unless-stopped
+    logging:
+        driver: json-file
+        options: { max-size: 10m, max-file: "3" }
+
+services:
+    web:
+        <<: *service
+        image: ghcr.io/hexxt-git/ouvrage-web:${TAG:?}
+        ports: ["80:80"]
+        depends_on:
+            server: { condition: service_healthy }
+        healthcheck:
+            test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/app/"]
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 10s
+            start_interval: 1s
+
+    server:
+        <<: *service
+        image: ghcr.io/hexxt-git/ouvrage-server:${TAG:?}
+        init: true
+        environment:
+            NODE_ENV: production
+            NODE_OPTIONS: --max-old-space-size=512
+            PORT: 4460
+            PUBLIC_URL: ${PUBLIC_URL:?}
+            AUTH_SECRET: ${AUTH_SECRET:?}
+            DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/ouvrage
+            S3_ENDPOINT: http://rustfs:9000
+            S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+            S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+            PLUNK_API_KEY: ${PLUNK_API_KEY:?}
+            EMAIL_FROM: ${EMAIL_FROM:?}
+            EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Ouvrage}
+            OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+            AGENT_MODEL: ${AGENT_MODEL:-}
+            SEED_PASSWORD: ${SEED_PASSWORD:-}
+        depends_on:
+            postgres: { condition: service_healthy }
+            rustfs: { condition: service_healthy }
+        healthcheck:
+            test:
+                - CMD
+                - node
+                - -e
+                - 'fetch("http://127.0.0.1:4460/api/health").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+            interval: 15s
+            timeout: 10s
+            retries: 4
+            start_period: 40s
+            start_interval: 2s
+
+    postgres:
+        <<: *service
+        image: postgres:18.6-alpine
+        environment:
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+            POSTGRES_DB: ouvrage
+        volumes:
+            - pgdata:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d ouvrage"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
+            start_interval: 1s
+
+    rustfs:
+        <<: *service
+        image: rustfs/rustfs:1.0.3
+        environment:
+            RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?}
+            RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?}
+            RUSTFS_ADDRESS: ":9000"
+            RUSTFS_CONSOLE_ENABLE: "false"
+        volumes:
+            - files:/data
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
+            start_interval: 1s
+
+volumes:
+    pgdata:
+    files:
