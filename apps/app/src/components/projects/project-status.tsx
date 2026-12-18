@@ -61,7 +61,7 @@ export function ProjectProgress({ project, className }: { project: Project; clas
                         .filter((document) => document.status === status)
                         .map(({ id }) => <span key={id} className={cn("flex-1 rounded-full", fill)} />),
                 )}
-                {!documents.length && <span className="flex-1 rounded-full bg-ink/8" />}
+                {!documents.length && <span className="flex-1 rounded-full bg-graphite/10" />}
             </div>
         </div>
     );

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ProjectDocument } from "./documents.js";
+import type { ProjectDocument, RecentDocument } from "./documents.js";
 
 export const PROJECT_STATUSES = ["notStarted", "inProgress", "attention", "complete"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -34,7 +34,35 @@ export type Project = {
     people: Person[];
 };
 
-export type ProjectDetails = Project & Pick<CreateProjectInput, "brief">;
+export const TASK_LISTS = ["mine", "others", "done"] as const;
+/** Who a task waits on: the person reading, someone else, or nobody any more. */
+export type TaskList = (typeof TASK_LISTS)[number];
+
+/** A step someone has to take on one of the project's documents. */
+export type ProjectTask = {
+    id: string;
+    list: TaskList;
+    /** Answer interview questions, review a version, or fix what the AI found. */
+    type: "answer" | "review" | "fix";
+    document: Pick<ProjectDocument, "id" | "title" | "kind">;
+    /** Questions, for `answer`. */
+    count: number;
+    /** What the AI found, for `fix`. */
+    summary: string;
+    /** Who it waits on, or who did it. */
+    person: Person;
+    /** When it was asked, or done. */
+    at: Date;
+};
+
+export type EditedDocument = ProjectDocument & Pick<RecentDocument, "updatedAt">;
+
+export type ProjectDetails = Omit<Project, "documents"> &
+    Pick<CreateProjectInput, "brief"> & {
+        /** The last edited first. */
+        documents: EditedDocument[];
+        tasks: ProjectTask[];
+    };
 
 /** Follows from the project's documents; nobody sets it. */
 export function projectStatus(documents: ProjectDocument[], issues: number): ProjectStatus {

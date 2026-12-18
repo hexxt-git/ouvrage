@@ -5,7 +5,7 @@ import {
     type Project,
     type ProjectStatus,
 } from "@ouvrage/shared";
-import { sampleDocuments, SAMPLE_OVERVIEW, SAMPLE_PROJECTS } from "@ouvrage/shared/samples";
+import { sampleDocuments, sampleProject, SAMPLE_OVERVIEW, SAMPLE_PROJECTS } from "@ouvrage/shared/samples";
 
 /** Answers the project and overview routes from memory, `pageSize` at a time, for stories and tests. */
 export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
@@ -37,9 +37,11 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
         },
         "projects.recent": () => projects.slice(0, RECENT_PROJECTS).map(({ id, name }) => ({ id, name })),
         "projects.get": (input: unknown) => {
-            const found = projects.find(({ id }) => id === (input as { id: string }).id);
+            const { id } = input as { id: string };
+            const found = projects.find((project) => project.id === id);
             if (!found) throw new Error("not found");
-            return { brief: "", ...found };
+            const me = { name: "Amina Haddad", email: "amina@example.com" };
+            return sampleProject(id, me) ?? { brief: "", tasks: [], ...found };
         },
         "projects.create": (input: unknown) => {
             const { name, client } = input as CreateProjectInput;

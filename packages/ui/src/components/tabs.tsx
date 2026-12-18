@@ -20,7 +20,7 @@ export function TabsList({
     return (
         <div
             className={cn(
-                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-hover px-5.5 dark:bg-ground",
+                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-band px-5.5",
                 className,
             )}
         >
@@ -47,11 +47,12 @@ export function TabsTab({ className, ...props }: WithClass<ComponentProps<typeof
     );
 }
 
+/** Its first child loses any line along its top: the selected tab opens straight into it. */
 export function TabsPanel({ className, ...props }: WithClass<ComponentProps<typeof BaseTabsPanel>>) {
     return (
         <BaseTabsPanel
             className={cn(
-                "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                "outline-none *:first:border-t-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 className,
             )}
             {...props}

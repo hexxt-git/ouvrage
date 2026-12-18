@@ -27,6 +27,7 @@ import { log, logger } from "./logger.js";
 import { email as plunk, type Email } from "./providers/email.js";
 import { userName } from "./store/logs.js";
 import { memberUserIds, membershipsOf } from "./store/organizations.js";
+import { describeUserAgent } from "./user-agent.js";
 
 const OTP_MINUTES = 10;
 
@@ -161,12 +162,16 @@ export function createAuth(dataSource: DataSource, providers: AuthProviders = { 
         }
     };
     /** Signing in or out belongs to no workspace: it goes in the log of each one the person is in. */
-    const recordEverywhere = async (userId: string, action: LogAction) => {
+    const recordEverywhere = async (
+        { userId, userAgent }: { userId: string; userAgent?: string | null },
+        action: LogAction,
+    ) => {
         try {
+            const subject = describeUserAgent(userAgent) ?? undefined;
             const name = await userName(dataSource, userId);
             if (name === null) return;
             for (const { organizationId } of await membershipsOf(dataSource, userId))
-                await record({ id: userId, name }, { organizationId, action });
+                await record({ id: userId, name }, { organizationId, action, subject });
         } catch (error) {
             logger.error("audit: entry lost", { action, error });
         }
@@ -199,12 +204,11 @@ export function createAuth(dataSource: DataSource, providers: AuthProviders = { 
         session: { expiresIn: 30 * 24 * 60 * 60, cookieCache: { enabled: true, maxAge: 5 * 60 } },
         databaseHooks: {
             session: {
-                create: { after: async (session) => recordEverywhere(session.userId, "account.signedIn") },
+                create: { after: async (session) => recordEverywhere(session, "account.signedIn") },
                 delete: {
                     after: async (session, ctx) => {
                         // Sessions are also deleted when they expire or a password is reset.
-                        if (ctx?.path === "/sign-out")
-                            await recordEverywhere(session.userId, "account.signedOut");
+                        if (ctx?.path === "/sign-out") await recordEverywhere(session, "account.signedOut");
                     },
                 },
             },

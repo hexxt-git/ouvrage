@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { expect, test, vi } from "vitest";
+import { AppToaster } from "@/components/shell/app-toaster";
 import { projectHandlers } from "@/test/projects";
 import { ME, MEMBERS, withApp } from "@/test/stories";
 import { NewProjectPage, type ProjectStep } from "./new-project-page";
@@ -28,6 +29,7 @@ function show({ initial, create }: { initial?: ProjectStep; create?: (input: unk
     }
     render(
         <>
+            <AppToaster />
             {withApp("/projects/new", {
                 ...projectHandlers(),
                 "organizations.team": () => ({ members: MEMBERS, invitations: [] }),
@@ -96,6 +98,6 @@ test("a refused project says so and keeps the answers", async () => {
     await userEvent.type(await screen.findByLabelText("Project name"), "Port of Oran");
     await userEvent.click(screen.getByRole("button", { name: "Team" }));
     await userEvent.click(await screen.findByRole("button", { name: "Create project" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await screen.findByText(/That didn't work/)).toBeTruthy();
     expect(onCreated).not.toHaveBeenCalled();
 });

@@ -40,7 +40,7 @@ test("shows the workspace's figures, and where to start", async () => {
 
 test("an agent can filter the open issues, and each one leads to its project", async () => {
     show();
-    await screen.findByText("No penalty clause for late delivery");
+    await screen.findByText("No penalty clause for late handover of the building");
     expect(linksIn("Open issues")).toHaveLength(8);
     expect(linksIn("Open issues")[0]!.getAttribute("href")).toBe("/projects/kora");
 
@@ -49,14 +49,14 @@ test("an agent can filter the open issues, and each one leads to its project", a
     });
     expect(filtered.ok, filtered.error?.message).toBe(true);
     expect(linksIn("Open issues").map((link) => link.textContent)).toEqual([
-        expect.stringContaining("Sign-in requirements are written twice"),
-        expect.stringContaining("The scope is described again in the summary"),
+        expect.stringContaining("The disaster recovery plan is written twice"),
+        expect.stringContaining("The list of hospitals appears in two sections"),
     ]);
 });
 
 test("an agent can switch to the running projects and filter them by status", async () => {
     show();
-    await screen.findByText("No penalty clause for late delivery");
+    await screen.findByText("No penalty clause for late handover of the building");
     const switched = await agent.act({
         steps: [{ ref: "Show", action: "setValue", args: ["projects"] }],
     });

@@ -6,7 +6,6 @@ import { PROJECT_BRIEF_MAX, PROJECT_NAME_MAX } from "@ouvrage/shared";
 import { Button, buttonClass } from "@ouvrage/ui/button";
 import { ChoiceCheckbox, ChoiceCheckboxGroup } from "@ouvrage/ui/choice";
 import { Field, FieldError, FieldLabel } from "@ouvrage/ui/field";
-import { Icon } from "@ouvrage/ui/icon";
 import { Input, Textarea } from "@ouvrage/ui/input";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Stepper } from "@ouvrage/ui/stepper";
@@ -14,6 +13,7 @@ import { Avatar } from "@ouvrage/ui/table";
 import { toast } from "@ouvrage/ui/toast";
 import { Loading } from "@/components/common/loading";
 import { FormError } from "@/components/common/form-error";
+import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { useTRPC } from "@/trpc";
 import { ProjectPreview } from "./project-preview";
 import { useCreateProject } from "./use-projects";
@@ -87,23 +87,19 @@ export function NewProjectPage({
     }
 
     return (
-        <div className="-m-7 flex min-h-0 flex-1 flex-col">
-            <header className="flex h-18 shrink-0 items-center justify-between gap-4 border-b border-table-line px-7">
-                <div className="flex min-w-0 items-center gap-2 font-display text-nav font-medium text-muted">
-                    <Link
-                        to="/projects"
-                        className="rounded-sm outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        {t("projects.title")}
+        <div className="flex min-h-0 flex-1 flex-col">
+            <BreadcrumbBar
+                to="/projects"
+                parent={t("projects.title")}
+                actions={
+                    <Link to="/projects" className={buttonClass("outline", "md")}>
+                        {t("common.cancel")}
                     </Link>
-                    <Icon name="chevron-down" className="-rotate-90 rtl:rotate-90" />
-                    <h1 className="truncate font-semibold text-ink">{t("projects.new")}</h1>
-                </div>
-                <Link to="/projects" className={buttonClass("outline", "md")}>
-                    {t("common.cancel")}
-                </Link>
-            </header>
-            <div className="flex min-h-0 flex-1">
+                }
+            >
+                <h1 className="truncate">{t("projects.new")}</h1>
+            </BreadcrumbBar>
+            <div className="-mx-7 -mb-7 flex min-h-0 flex-1">
                 <form
                     ref={form}
                     onSubmit={submit}

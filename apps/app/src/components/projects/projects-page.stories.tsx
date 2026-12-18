@@ -5,6 +5,7 @@ import { LOADING, ME, withApp } from "@/test/stories";
 import { projectHandlers } from "@/test/projects";
 import { NewProjectPage, type ProjectStep } from "./new-project-page";
 import { ProjectPage } from "./project-page";
+import type { ProjectView } from "./project-view";
 import { ProjectsPage } from "./projects-page";
 import type { ProjectsView } from "./projects-view";
 
@@ -37,14 +38,24 @@ export const New: StoryObj = {
     decorators: [withApp("/projects/new")],
     render: () => <Wizard />,
 };
+function Single({ id }: { id: string }) {
+    const [view, setView] = useState<ProjectView>({});
+    return (
+        <AppShell me={ME}>
+            <ProjectPage id={id} view={view} onViewChange={setView} />
+        </AppShell>
+    );
+}
+
 export const One: StoryObj = {
     name: "One project",
     decorators: [withApp("/projects/kora")],
-    render: () => (
-        <AppShell me={ME}>
-            <ProjectPage id="kora" />
-        </AppShell>
-    ),
+    render: () => <Single id="kora" />,
+};
+export const OneEmpty: StoryObj = {
+    name: "One project, no documents",
+    decorators: [withApp("/projects/sahara")],
+    render: () => <Single id="sahara" />,
 };
 export const OneLoading: StoryObj = {
     name: "One project, loading",

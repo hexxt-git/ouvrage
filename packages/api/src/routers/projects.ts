@@ -63,8 +63,9 @@ export const projectsRouter = router({
     get: organizationProcedure
         .input(z.object({ id: z.string().min(1).max(100) }))
         .query(async ({ ctx, input: { id } }): Promise<ProjectDetails> => {
-            const sample = samples.projects().find((project) => project.id === id);
-            if (sample) return { ...sample, brief: "" };
+            const { name, email } = ctx.session.user;
+            const sample = samples.project(id, { name, email });
+            if (sample) return sample;
             const found = z.uuid().safeParse(id).success
                 ? await projectById(ctx.db, ctx.organizationId, id)
                 : null;

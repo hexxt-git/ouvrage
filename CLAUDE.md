@@ -76,10 +76,12 @@ packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system sto
 - Comments only for what the code cannot say: mechanics, gotchas, constraints. Never why a change was
   made.
 - Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
-  `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `brand`, `brand-hover`,
-  `brand-ink`, `graphite`, `mark`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`); check both themes. Light values are Figma's
+  `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `raised`, `band`, `brand`, `brand-hover`,
+  `brand-ink`, `graphite`, `mark`, `fold`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`); check both themes. Light values are Figma's
   Graphite palette; dark is derived and keeps borders one step off the surface (the user disliked
-  visible dark borders), except in tables, whose lines must show: `table-line`. Light is the default theme. Type: `font-display` (Wix Madefor Display) for
+  visible dark borders), except in tables, whose lines must show: `table-line`. Light grays are tinted towards the steel ground, never pure
+  neutral (the user's call over Figma's `#f1f1f1`/`#e8e8e8`): `band` fills a resting strip (table header, tab
+  strip), `raised` a stripe or quiet block, `hover` is for hover. Light is the default theme. Type: `font-display` (Wix Madefor Display) for
   titles, labels, controls, buttons; `font-sans` (Instrument Sans) for body; sizes `text-title`, `text-title-fit`,
   `text-body`, `text-label`, `text-control`, `text-button`, `text-help`. Every string the user sees
   goes through i18next with en and fr keys in `apps/app/src/i18n/locales/` (types come from `en.json`).
@@ -159,7 +161,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   `audit(tx, …)` inside the mutation's transaction, and declare it with `.meta({ audit: "area.action" })`.
   A mutation not worth logging says `.meta({ audit: false })`; a test fails on one that says neither, but
   cannot tell whether `audit()` is really called: test that too. Better Auth's endpoints are mapped in
-  `AUDITED_PATHS` (`auth.ts`). Signing in and out goes in the log of every workspace the person is in.
+  `AUDITED_PATHS` (`auth.ts`). Signing in and out goes in the log of every workspace the person is in, with the browser and device as its
+  subject ("Chrome · Mac", `user-agent.ts`).
   Deleting a workspace deletes its log. Every member can read the log.
 - Files: RustFS (S3 API) via `providers/storage.ts`. The browser uploads with a presigned PUT and
   downloads with a presigned GET, both signed for `PUBLIC_URL` and proxied at `/files/` (bucket
@@ -228,8 +231,17 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   documents (`projectStatus`). Projects are stored; documents aren't yet, so a stored project has
   none. Nobody knows the documents up front: the wizard never asks for them (`project.kinds` is an unused column). `projects.list`,
   `overview.get` and `documents.recent` add samples (`packages/api/src/samples.ts`) outside production:
-  remove them as documents and AI findings are built. `/projects/$id` is a stub, and
-  a sidebar entry without an address (Templates, Knowledge base) only shows an error toast.
+  remove them as documents and AI findings are built. So does `projects.get`, whose `tasks` are all samples. A
+  sidebar entry without an address (Templates, Knowledge base) only shows an error toast.
+- `/projects/$id`: the project's tasks by who has to act (`?tasks=`), the knowledge base (coming soon) under them, and its
+  documents in a list, the last edited first. The document wizard and editor are big tasks of their own, not built: buttons that
+  lead to them show the error toast, and no other page does their job.
+- A document is always drawn as a file with its kind's glyph on it (`DocumentIcon`, over `@ouvrage/ui/file-icon`), never
+  the bare glyph.
+- A page under another (`/projects/new`, `/projects/$id`) starts with `BreadcrumbBar`, which holds its
+  title, status and people: no second title row under it.
+- Resting the mouse on any `Avatar` shows who it is (`PersonCard`, mounted once in the root and in Storybook): don't
+  add a `title` or tooltip to people.
 - A form with several parts is a page of steps (`NewProjectPage`, `/projects/new?step=`), not a dialog: `Stepper`, the
   fields and Back / "Next: …" in a column, a white sheet filling the rest that
   writes itself from the answers (the user likes this one: don't redesign it). Nothing is saved before the last step.

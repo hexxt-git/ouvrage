@@ -56,9 +56,14 @@ export function CardList({ children }: { children: ReactNode }) {
     );
 }
 
-export function CardEmpty({ children }: { children: ReactNode }) {
+export function CardEmpty({ className, children }: { className?: string; children: ReactNode }) {
     return (
-        <p className="border-t border-table-line px-5.5 py-5 font-display text-subtitle font-medium text-muted">
+        <p
+            className={cn(
+                "border-t border-table-line px-5.5 py-5 font-display text-subtitle font-medium text-muted",
+                className,
+            )}
+        >
             {children}
         </p>
     );

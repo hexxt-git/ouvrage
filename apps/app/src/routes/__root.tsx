@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
+import { PersonCard } from "@ouvrage/ui/person-card";
 import { AppToaster } from "@/components/shell/app-toaster";
 import type { Trpc } from "@/trpc";
 
@@ -13,6 +14,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         <>
             <Outlet />
             <AppToaster />
+            <PersonCard />
         </>
     ),
 });

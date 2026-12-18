@@ -17,7 +17,8 @@
         "logs": "Journal",
         "theme": "Thème",
         "language": "Langue",
-        "recentProjects": "Projets récents"
+        "recentProjects": "Projets récents",
+        "breadcrumb": "Fil d'Ariane"
     },
     "account": {
         "menu": "Menu du compte {{email}}",
@@ -388,8 +389,6 @@
         "member": "Rédige et relit les documents"
     },
     "overview": {
-        "title": "Des cahiers des charges sans ambiguïté.",
-        "subtitle": "Vue d'ensemble de l'espace · {{month}}",
         "healthUp_one": "Qualité moyenne : {{score}}, {{count}} point de plus",
         "healthUp_other": "Qualité moyenne : {{score}}, {{count}} points de plus",
         "healthDown_one": "Qualité moyenne : {{score}}, {{count}} point de moins",
@@ -455,9 +454,9 @@
         "empty": "Aucun projet. Créez-en un pour regrouper les cahiers des charges d'un même travail.",
         "new": "Nouveau projet",
         "name": "Nom du projet",
-        "namePlaceholder": "Portail client",
+        "namePlaceholder": "Nouveau siège à Oran",
         "client": "Client ou service (facultatif)",
-        "clientPlaceholder": "Atlas Labs",
+        "clientPlaceholder": "Atlas Bank",
         "create": "Créer le projet",
         "created": "{{name}} créé",
         "notFound": "Ce projet n'existe pas.",
@@ -484,8 +483,37 @@
         "approved_other": "{{approved}} sur {{count}} approuvés",
         "noDocuments": "Aucun cahier des charges",
         "documentsTitle": "Cahiers des charges",
-        "noDocumentsHint": "Ce projet n'a pas encore de cahier des charges.",
-        "background": "Contexte"
+        "noDocumentsHint": "Commencez par un premier. Vous ajouterez les autres au fur et à mesure.",
+        "background": "Contexte",
+        "edited": "Modifié {{time}}",
+        "newDocument": "Nouveau cahier",
+        "comingSoon": "Bientôt",
+        "knowledgeBaseHint": "Les fichiers et les informations sur lesquels s'appuieront tous les cahiers de ce projet.",
+        "tasks": {
+            "label": "Tâches",
+            "lists": {
+                "mine": "À vous",
+                "others": "Aux autres",
+                "done": "Fait"
+            },
+            "none": {
+                "mine": "Rien ne vous attend.",
+                "others": "Rien n'attend les autres.",
+                "done": "Rien de fait pour l'instant."
+            },
+            "answer_one": "{{count}} question à traiter",
+            "answer_other": "{{count}} questions à traiter",
+            "answered_one": "{{count}} question traitée",
+            "answered_other": "{{count}} questions traitées",
+            "review": "Relire « {{title}} »",
+            "reviewed": "« {{title}} » approuvé",
+            "actions": {
+                "answer": "Continuer",
+                "review": "Relire",
+                "fix": "Ouvrir",
+                "remind": "Relancer"
+            }
+        }
     },
     "team": {
         "title": "Équipe",

@@ -76,7 +76,10 @@ test("a created project is stored, logged, and first in its own workspace only",
         { name: "Port of Oran", brief: "A new quay.", status: "notStarted" },
     );
     assert.deepEqual(documents, []);
-    assert.equal((await mine.projects.get({ id: "atlas" })).name, "Atlas Mobile App");
+    const sample = await mine.projects.get({ id: "atlas" });
+    assert.equal(sample.name, "Atlas Digital Bank");
+    for (const { list, person } of sample.tasks)
+        assert.equal(person.email === `${member}@example.com`, list === "mine");
     await assert.rejects(caller(outsider, otherId).projects.get({ id }), { code: "NOT_FOUND" });
     const theirs = await caller(outsider, otherId).projects.list({});
     assert.equal(theirs.total, SAMPLES);
@@ -130,6 +133,7 @@ test("production shows no samples", { skip }, async () => {
         const theirs = caller(outsider, otherId);
         assert.deepEqual((await theirs.projects.list({})).entries, []);
         assert.deepEqual(await theirs.projects.recent(), []);
+        await assert.rejects(theirs.projects.get({ id: "atlas" }), { code: "NOT_FOUND" });
         assert.deepEqual(await theirs.documents.recent(), []);
         const overview = await theirs.overview.get();
         assert.equal(overview.health, null);

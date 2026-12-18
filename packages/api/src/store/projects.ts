@@ -66,7 +66,7 @@ export async function projectById(
          WHERE p."organizationId" = $1 AND p."id" = $2`,
         [organizationId, id],
     );
-    return row ? { ...toProject(row), brief: row.brief } : null;
+    return row ? { ...toProject(row), documents: [], brief: row.brief, tasks: [] } : null;
 }
 
 /** How many projects the workspace has, and how many match the search. */

@@ -6,7 +6,7 @@ export function Skeleton({ className }: { className?: string }) {
         <span
             aria-hidden="true"
             className={cn(
-                "block h-4 shrink-0 animate-skeleton rounded-sm bg-ink/8 motion-reduce:animate-none",
+                "block h-4 shrink-0 animate-skeleton rounded-sm bg-graphite/10 motion-reduce:animate-none",
                 className,
             )}
         />

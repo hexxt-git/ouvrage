@@ -57,7 +57,7 @@ export function Table({
 }
 
 export function TableHead({ className, ...props }: ComponentProps<"thead">) {
-    return <thead className={cn("sticky top-0 z-[1] bg-hover dark:bg-ground", className)} {...props} />;
+    return <thead className={cn("sticky top-0 z-[1] bg-band", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
@@ -218,7 +218,7 @@ const tintOf = (email: string) =>
 
 /**
  * Initials on a disc in the colour of the person's email, dark when it isn't known. Decorative, so name
- * what holds it.
+ * what holds it. `PersonCard` shows who it is on hover, unless the address is all there is to say.
  */
 export function Avatar({
     name,
@@ -240,6 +240,7 @@ export function Avatar({
     return (
         <span
             aria-hidden="true"
+            data-people={email && email !== name ? JSON.stringify([{ name, email }]) : undefined}
             className={cn(
                 "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-graphite font-display text-[13px] font-bold text-surface",
                 email && [tintOf(email), "text-white"],
@@ -251,9 +252,10 @@ export function Avatar({
     );
 }
 
-const STACK_MAX = 4;
+/** Circles, the one that counts the rest included. */
+const STACK_MAX = 3;
 
-/** Several people, overlapping; their names are read out, and shown on hover. */
+/** Several people, overlapping; their names are read out, and `PersonCard` lists them all on hover. */
 export function AvatarStack({
     people,
     className,
@@ -266,9 +268,9 @@ export function AvatarStack({
     const rest = people.length - shown.length;
     const disc = "-ms-1.5 size-9 text-[11px] ring-2 ring-surface first:ms-0";
     return (
-        <span className={cn("flex", className)} title={names.join(", ")}>
+        <span className={cn("flex", className)}>
             <span className="sr-only">{names.join(", ")}</span>
-            <span aria-hidden="true" className="flex">
+            <span aria-hidden="true" data-group="" data-people={JSON.stringify(people)} className="flex">
                 {shown.map(({ name, email }) => (
                     <Avatar key={email} name={name} email={email} className={disc} />
                 ))}

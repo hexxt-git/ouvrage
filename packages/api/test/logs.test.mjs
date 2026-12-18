@@ -13,6 +13,8 @@ const run = randomUUID().slice(0, 8);
 const address = (name) => `${name}-${run}@example.com`;
 const origin = "http://localhost:5190";
 const password = "Correct horse 1!";
+const userAgent =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 const profile = {
     industries: ["software"],
     teamSize: "1-10",
@@ -51,6 +53,7 @@ async function person(name) {
                 method: body ? "POST" : "GET",
                 headers: {
                     origin,
+                    "user-agent": userAgent,
                     "content-type": "application/json",
                     cookie: [...cookies].map(([key, value]) => `${key}=${value}`).join("; "),
                 },
@@ -129,8 +132,8 @@ test("signing in and out and every change to the workspace are logged", { skip }
         ["karim", "team.joined", null],
         ["boss", "team.promoted", "karim"],
         ["boss", "team.demoted", "karim"],
-        ["karim", "account.signedOut", null],
-        ["karim", "account.signedIn", null],
+        ["karim", "account.signedOut", "Chrome · Mac"],
+        ["karim", "account.signedIn", "Chrome · Mac"],
         ["boss", "team.removed", "karim"],
         ["boss", "team.invited", address("lina")],
         ["Lina", "team.joined", null],

@@ -29,7 +29,7 @@ test("what isn't built says so and stays on the page; the newest projects are li
             <RouterProvider router={router as never} />
         </Wrapper>,
     );
-    expect((await screen.findByRole("link", { name: "Atlas Mobile App" })).getAttribute("href")).toBe(
+    expect((await screen.findByRole("link", { name: "Atlas Digital Bank" })).getAttribute("href")).toBe(
         "/projects/atlas",
     );
     for (const [name, message] of [
@@ -41,6 +41,6 @@ test("what isn't built says so and stays on the page; the newest projects are li
     }
     expect(router.state.location.pathname).toBe("/projects/kora");
 
-    await userEvent.click(screen.getByRole("link", { name: "Helio Landing Page" }));
+    await userEvent.click(screen.getByRole("link", { name: "Helio Solar Plant" }));
     expect(router.state.location.pathname).toBe("/projects/helio");
 });

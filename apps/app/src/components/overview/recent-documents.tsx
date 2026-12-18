@@ -5,7 +5,7 @@ import { DOCUMENT_STATUSES, type DocumentStatus, type RecentDocument } from "@ou
 import { FilterTab, FilterTabs } from "@ouvrage/ui/filter-tabs";
 import { Icon } from "@ouvrage/ui/icon";
 import { Avatar } from "@ouvrage/ui/table";
-import { KIND_ICONS } from "@/components/projects/kind-icons";
+import { DocumentIcon } from "@/components/projects/document-icon";
 import { DocumentBadge } from "@/components/projects/project-status";
 import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
@@ -75,9 +75,9 @@ function DocumentRow({ document }: { document: RecentDocument }) {
         <Link
             to="/projects/$id"
             params={{ id: project.id }}
-            className="flex items-center gap-3.5 px-5.5 py-3.5 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex items-center gap-3.5 px-5.5 py-3 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
-            <Icon name={KIND_ICONS[kind]} className="text-muted" />
+            <DocumentIcon kind={kind} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[15px] leading-5 font-semibold text-ink" title={title}>
                     {title}
@@ -93,7 +93,7 @@ function DocumentRow({ document }: { document: RecentDocument }) {
                 {timeAgo(updatedAt, i18n.resolvedLanguage)}
             </time>
             <DocumentBadge status={status} />
-            <span title={editor.name}>
+            <span>
                 <span className="sr-only">{editor.name}</span>
                 <Avatar {...editor} className="size-8 text-[11px]" />
             </span>

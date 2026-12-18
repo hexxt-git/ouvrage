@@ -17,7 +17,8 @@
         "logs": "Logs",
         "theme": "Theme",
         "language": "Language",
-        "recentProjects": "Recent projects"
+        "recentProjects": "Recent projects",
+        "breadcrumb": "Breadcrumb"
     },
     "account": {
         "menu": "Account menu for {{email}}",
@@ -385,8 +386,6 @@
         "member": "Writes and reviews documents"
     },
     "overview": {
-        "title": "Documents that say what they mean.",
-        "subtitle": "Workspace overview · {{month}}",
         "healthUp_one": "Document health is {{score}}, up {{count}} point",
         "healthUp_other": "Document health is {{score}}, up {{count}} points",
         "healthDown_one": "Document health is {{score}}, down {{count}} point",
@@ -452,9 +451,9 @@
         "empty": "No projects yet. Create one to group the documents of the same work.",
         "new": "New project",
         "name": "Project name",
-        "namePlaceholder": "Customer portal",
+        "namePlaceholder": "New headquarters in Oran",
         "client": "Client or department (optional)",
-        "clientPlaceholder": "Atlas Labs",
+        "clientPlaceholder": "Atlas Bank",
         "create": "Create project",
         "created": "{{name}} created",
         "notFound": "This project doesn't exist.",
@@ -480,8 +479,37 @@
         "approved": "{{approved}} of {{count}} approved",
         "noDocuments": "No documents yet",
         "documentsTitle": "Documents",
-        "noDocumentsHint": "This project has no documents yet.",
-        "background": "Background"
+        "noDocumentsHint": "Start with one. You can add the others as you go.",
+        "background": "Background",
+        "edited": "Edited {{time}}",
+        "newDocument": "New document",
+        "comingSoon": "Coming soon",
+        "knowledgeBaseHint": "The files and facts that every document of this project will draw on.",
+        "tasks": {
+            "label": "Tasks",
+            "lists": {
+                "mine": "Waiting on you",
+                "others": "On others",
+                "done": "Done"
+            },
+            "none": {
+                "mine": "Nothing waits on you.",
+                "others": "Nothing waits on anyone else.",
+                "done": "Nothing done yet."
+            },
+            "answer_one": "{{count}} question to answer",
+            "answer_other": "{{count}} questions to answer",
+            "answered_one": "{{count}} question answered",
+            "answered_other": "{{count}} questions answered",
+            "review": "Review {{title}}",
+            "reviewed": "{{title}} approved",
+            "actions": {
+                "answer": "Continue",
+                "review": "Review",
+                "fix": "Open",
+                "remind": "Remind"
+            }
+        }
     },
     "team": {
         "title": "Team",

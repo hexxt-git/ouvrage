@@ -6,8 +6,8 @@ import { buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import papers from "@/assets/papers.avif";
-import { PageHeader } from "@/components/shell/page-header";
 import { useTRPC } from "@/trpc";
+import { SteelBlocks } from "@/components/brand/steel-blocks";
 import { Card } from "@/components/common/card";
 import { RecentActivity } from "./recent-activity";
 import { WorkCard } from "./work-card";
@@ -31,12 +31,10 @@ export function OverviewPage() {
     const note = (text: string) =>
         isPending ? <Skeleton className="my-0.5 w-40" /> : data ? text : "\u00a0";
     const percent = new Intl.NumberFormat(locale, { style: "percent" });
-    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date());
     const health = data?.health;
 
     return (
         <>
-            <PageHeader title={t("overview.title")} subtitle={t("overview.subtitle", { month })} />
             <div className="flex flex-1 flex-col gap-4">
                 <section
                     aria-labelledby={startId}
@@ -44,12 +42,12 @@ export function OverviewPage() {
                 >
                     <HealthArt />
                     <div className="relative flex max-w-140 flex-col gap-1 min-[1400px]:max-w-170">
-                        <h2
+                        <h1
                             id={startId}
                             className="text-[1.75rem] leading-9 font-extrabold tracking-[-0.02em] text-ink"
                         >
                             {t("overview.start.title")}
-                        </h2>
+                        </h1>
                         <p className="text-subtitle font-medium text-pretty short:hidden">
                             {t("overview.start.lede")}
                         </p>
@@ -129,37 +127,11 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note:
     );
 }
 
-/** Each block as percentages of the card, from the design: left, top, width, height. */
-const BLOCKS = [
-    [11.5, 0, 19.3, 27.3],
-    [50.2, 0, 19.2, 27.3],
-    [0, 27.3, 50.2, 18.1],
-    [11.5, 45.4, 19.3, 18.1],
-    [50.2, 45.4, 19.2, 18.1],
-    [30.8, 63.5, 9.7, 18.2],
-    [50.2, 63.5, 9.6, 18.2],
-    [21.2, 81.7, 29, 18.3],
-    [59.8, 81.7, 9.6, 18.3],
-] as const;
-
 /** The steel card's blocks, and the sheets that rise out of its top but stop at its bottom. */
 function HealthArt() {
     return (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <div className="absolute inset-0 overflow-hidden rounded-panel">
-                {BLOCKS.map(([left, top, width, height]) => (
-                    <span
-                        key={`${left}-${top}`}
-                        className="absolute bg-graphite/7"
-                        style={{
-                            left: `${left}%`,
-                            top: `${top}%`,
-                            width: `${width}%`,
-                            height: `${height}%`,
-                        }}
-                    />
-                ))}
-            </div>
+            <SteelBlocks />
             <div className="absolute inset-x-0 -top-28 bottom-0 hidden overflow-hidden rounded-b-panel xl:block">
                 <img
                     src={papers}

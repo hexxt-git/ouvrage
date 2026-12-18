@@ -29,7 +29,7 @@ export function AppShellSkeleton() {
         <AppShell me={null}>
             <Loading className="flex min-h-0 flex-1 flex-col gap-5.5">
                 <PageHeaderSkeleton />
-                <Skeleton className="h-auto min-h-0 flex-1 rounded-panel bg-ink/4" />
+                <Skeleton className="h-auto min-h-0 flex-1 rounded-panel bg-graphite/5" />
             </Loading>
         </AppShell>
     );

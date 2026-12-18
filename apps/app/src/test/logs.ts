@@ -12,6 +12,8 @@ const PEOPLE = [
     ["Sofia Rossi", "member5@example.com"],
 ] as const;
 const SUBJECTS: Partial<Record<LogAction, string[]>> = {
+    "account.signedIn": ["Chrome · Windows", "Safari · Mac", "Safari · iPhone"],
+    "account.signedOut": ["Chrome · Windows", "Edge · Windows"],
     "workspace.created": ["Atlas Énergie"],
     "workspace.renamed": ["Atlas Énergie", "Atlas Études"],
     "team.invited": ["new.colleague@example.com", "legal@example.com"],

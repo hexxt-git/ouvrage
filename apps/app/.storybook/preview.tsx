@@ -2,6 +2,7 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
 import { cn } from "@ouvrage/ui/cn";
+import { PersonCard } from "@ouvrage/ui/person-card";
 import { AppToaster } from "../src/components/shell/app-toaster";
 import { i18n } from "../src/i18n";
 import { installFakeAuth } from "./fake-auth";
@@ -31,6 +32,7 @@ const withPreferences: Decorator = (Story, { globals, parameters }) => (
             <Story />
         </div>
         <AppToaster />
+        <PersonCard />
     </ThemeProvider>
 );
 

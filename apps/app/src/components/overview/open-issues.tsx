@@ -88,7 +88,7 @@ function IssueRow({ issue }: { issue: Issue }) {
                     {document.title}, {section} · {project.name}
                 </span>
             </span>
-            <span title={owner.name}>
+            <span>
                 <span className="sr-only">{owner.name}</span>
                 <Avatar {...owner} className="size-8 text-[11px]" />
             </span>
