@@ -1,0 +1,40 @@
+# Local infrastructure for `pnpm dev` only: Postgres and RustFS. The apps run on the host.
+# Ports are offset (5433, 9010) so this stack can run beside other projects' defaults.
+name: ouvrage
+
+services:
+    postgres:
+        image: postgres:18.6-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+            POSTGRES_DB: ouvrage
+        ports:
+            - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+        volumes:
+            # PG18+ expects a single mount here, with data in a subdirectory.
+            - ./.data/pgdata:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d ouvrage"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    rustfs:
+        image: rustfs/rustfs:1.0.3
+        restart: unless-stopped
+        environment:
+            RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-ouvrage}
+            RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-ouvrage-dev-secret}
+            RUSTFS_ADDRESS: ":9000"
+            RUSTFS_CONSOLE_ENABLE: "false"
+        ports:
+            - "127.0.0.1:${S3_PORT:-9010}:9000"
+        volumes:
+            - ./.data/rustfs:/data
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+            interval: 5s
+            timeout: 5s
+            retries: 10

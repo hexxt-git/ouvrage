@@ -1,0 +1,76 @@
+{
+    "app": {
+        "name": "Ouvrage",
+        "tagline": "Requirement documents, written and kept together."
+    },
+    "nav": {
+        "documents": "Documents",
+        "signOut": "Sign out",
+        "theme": "Theme",
+        "language": "Language"
+    },
+    "theme": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+    },
+    "language": {
+        "en": "English",
+        "fr": "Français"
+    },
+    "auth": {
+        "signInTitle": "Sign in",
+        "signUpTitle": "Create an account",
+        "name": "Name",
+        "email": "Email",
+        "password": "Password",
+        "showPassword": "Show password",
+        "hidePassword": "Hide",
+        "showPasswordShort": "Show",
+        "passwordHint": "At least {{count}} characters.",
+        "signIn": "Sign in",
+        "signUp": "Create account",
+        "switchToSignUp": "New here? Create an account",
+        "switchToSignIn": "Have an account? Sign in",
+        "failed": "That didn't work: {{message}}"
+    },
+    "documents": {
+        "title": "Documents",
+        "empty": "No documents yet. Create the first one.",
+        "newTitle": "New document",
+        "titleLabel": "Title",
+        "kindLabel": "Type",
+        "create": "Create document",
+        "delete": "Delete {{title}}",
+        "deleteQuestion": "Delete “{{title}}”?",
+        "deleteExplain": "The document is deleted for good.",
+        "deleteConfirm": "Delete forever",
+        "cancel": "Cancel",
+        "live": "Live",
+        "connecting": "Connecting…",
+        "kinds": {
+            "prd": "Product requirements (PRD)",
+            "brd": "Business requirements (BRD)",
+            "srs": "Software requirements (SRS)",
+            "frd": "Functional requirements (FRD)",
+            "other": "Other"
+        }
+    },
+    "draft": {
+        "title": "Draft with the agent",
+        "brief": "Brief",
+        "briefHint": "What the document is about: goals, users, constraints.",
+        "start": "Write draft",
+        "stop": "Stop",
+        "notConfigured": "The agent is off: set OPENROUTER_API_KEY on the server.",
+        "failed": "The draft failed.",
+        "sections_one": "{{count}} section saved",
+        "sections_other": "{{count}} sections saved"
+    },
+    "files": {
+        "title": "Attachments",
+        "upload": "Upload a file",
+        "uploaded": "Uploaded {{name}}",
+        "failed": "Upload failed."
+    }
+}

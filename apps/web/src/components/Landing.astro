@@ -1,0 +1,59 @@
+---
+import "../styles/global.css";
+import type { Locale } from "@ouvrage/shared";
+import { copy } from "../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = copy[locale];
+const otherHref = locale === "en" ? "/fr/" : "/";
+---
+
+<!doctype html>
+<html lang={locale}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={text.description} />
+        <title>{text.title}</title>
+        <link rel="alternate" hreflang="en" href={new URL("/", Astro.site)} />
+        <link rel="alternate" hreflang="fr" href={new URL("/fr/", Astro.site)} />
+        <script is:inline>
+            // Same key as next-themes in the app, so both front ends agree before paint.
+            (function () {
+                var theme = "system";
+                try {
+                    theme = localStorage.getItem("theme") || "system";
+                } catch (e) {}
+                if (theme === "system")
+                    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                document.documentElement.classList.toggle("dark", theme === "dark");
+            })();
+        </script>
+    </head>
+    <body class="min-h-dvh">
+        <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+            <span class="font-semibold text-brand">Ouvrage</span>
+            <a
+                class="text-sm text-muted hover:text-ink"
+                href={otherHref}
+                hreflang={locale === "en" ? "fr" : "en"}
+            >
+                {text.other}
+            </a>
+        </header>
+        <main class="mx-auto flex max-w-3xl flex-col items-start gap-6 px-4 py-24">
+            <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{text.headline}</h1>
+            <p class="text-lg text-muted">{text.lede}</p>
+            <a
+                href="/app/"
+                class="inline-flex h-11 items-center rounded-control bg-brand px-6 font-medium text-brand-ink hover:bg-brand/90"
+            >
+                {text.cta}
+            </a>
+        </main>
+    </body>
+</html>

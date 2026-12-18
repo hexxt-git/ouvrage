@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+dist
+.turbo
+.astro
+.tanstack
+*.tsbuildinfo
+.DS_Store
+*.log
+*.pem
+
+.env
+.env.*
+!.env.example
+
+.data
+storybook-static

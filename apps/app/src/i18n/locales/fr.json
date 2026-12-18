@@ -1,0 +1,76 @@
+{
+    "app": {
+        "name": "Ouvrage",
+        "tagline": "Vos documents d’exigences, rédigés et rassemblés."
+    },
+    "nav": {
+        "documents": "Documents",
+        "signOut": "Se déconnecter",
+        "theme": "Thème",
+        "language": "Langue"
+    },
+    "theme": {
+        "light": "Clair",
+        "dark": "Sombre",
+        "system": "Système"
+    },
+    "language": {
+        "en": "English",
+        "fr": "Français"
+    },
+    "auth": {
+        "signInTitle": "Connexion",
+        "signUpTitle": "Créer un compte",
+        "name": "Nom",
+        "email": "E-mail",
+        "password": "Mot de passe",
+        "showPassword": "Afficher le mot de passe",
+        "hidePassword": "Masquer",
+        "showPasswordShort": "Afficher",
+        "passwordHint": "Au moins {{count}} caractères.",
+        "signIn": "Se connecter",
+        "signUp": "Créer le compte",
+        "switchToSignUp": "Nouveau ? Créer un compte",
+        "switchToSignIn": "Déjà un compte ? Se connecter",
+        "failed": "Échec : {{message}}"
+    },
+    "documents": {
+        "title": "Documents",
+        "empty": "Aucun document pour l’instant. Créez le premier.",
+        "newTitle": "Nouveau document",
+        "titleLabel": "Titre",
+        "kindLabel": "Type",
+        "create": "Créer le document",
+        "delete": "Supprimer {{title}}",
+        "deleteQuestion": "Supprimer « {{title}} » ?",
+        "deleteExplain": "Le document est supprimé définitivement.",
+        "deleteConfirm": "Supprimer définitivement",
+        "cancel": "Annuler",
+        "live": "En direct",
+        "connecting": "Connexion…",
+        "kinds": {
+            "prd": "Exigences produit (PRD)",
+            "brd": "Exigences métier (BRD)",
+            "srs": "Spécification logicielle (SRS)",
+            "frd": "Exigences fonctionnelles (FRD)",
+            "other": "Autre"
+        }
+    },
+    "draft": {
+        "title": "Rédiger avec l’agent",
+        "brief": "Brief",
+        "briefHint": "Le sujet du document : objectifs, utilisateurs, contraintes.",
+        "start": "Rédiger le brouillon",
+        "stop": "Arrêter",
+        "notConfigured": "L’agent est désactivé : définissez OPENROUTER_API_KEY sur le serveur.",
+        "failed": "La rédaction a échoué.",
+        "sections_one": "{{count}} section enregistrée",
+        "sections_other": "{{count}} sections enregistrées"
+    },
+    "files": {
+        "title": "Pièces jointes",
+        "upload": "Téléverser un fichier",
+        "uploaded": "{{name}} téléversé",
+        "failed": "Échec du téléversement."
+    }
+}

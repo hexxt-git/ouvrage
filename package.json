@@ -1,0 +1,25 @@
+{
+    "name": "ouvrage",
+    "private": true,
+    "packageManager": "pnpm@11.20.0",
+    "scripts": {
+        "dev": "turbo run dev",
+        "build": "turbo run build",
+        "test": "turbo run test",
+        "typecheck": "turbo run typecheck",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "prepare": "husky"
+    },
+    "lint-staged": {
+        "*": "prettier --ignore-unknown --write"
+    },
+    "devDependencies": {
+        "husky": "^9.1.7",
+        "lint-staged": "^17.7.0",
+        "prettier": "^3.10.3",
+        "prettier-plugin-astro": "^1.1.2",
+        "turbo": "^2.11.14",
+        "typescript": "^7.0.2"
+    }
+}
