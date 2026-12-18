@@ -3,3 +3,8 @@
 @import "@ouvrage/ui/theme.css";
 
 @source "../../../packages/ui/src";
+
+/* Laptops whose browser bars leave little height. */
+@custom-variant short (@media (max-height: 800px));
+/* The sign-up form is taller than the other signed-out ones and runs out of room sooner. */
+@custom-variant compact (@media (max-height: 860px));

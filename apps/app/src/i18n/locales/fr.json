@@ -1,13 +1,29 @@
 {
     "app": {
-        "name": "Ouvrage",
-        "tagline": "Vos documents d’exigences, rédigés et rassemblés."
+        "name": "Ouvrage"
     },
     "nav": {
-        "documents": "Documents",
-        "signOut": "Se déconnecter",
+        "main": "Principal",
+        "groups": {
+            "workspace": "Espace de travail",
+            "team": "Équipe"
+        },
+        "projects": "Projets",
+        "overview": "Tableau de bord",
+        "templates": "Modèles",
+        "knowledgeBase": "Base documentaire",
+        "unavailable": "{{name}} : pas encore disponible.",
+        "team": "Équipe",
+        "logs": "Journal",
         "theme": "Thème",
-        "language": "Langue"
+        "language": "Langue",
+        "recentProjects": "Projets récents"
+    },
+    "account": {
+        "menu": "Menu du compte {{email}}",
+        "workspaces": "Espaces de travail",
+        "newWorkspace": "Nouvel espace",
+        "signOut": "Se déconnecter"
     },
     "theme": {
         "light": "Clair",
@@ -18,59 +34,637 @@
         "en": "English",
         "fr": "Français"
     },
-    "auth": {
-        "signInTitle": "Connexion",
-        "signUpTitle": "Créer un compte",
-        "name": "Nom",
-        "email": "E-mail",
-        "password": "Mot de passe",
-        "showPassword": "Afficher le mot de passe",
-        "hidePassword": "Masquer",
-        "showPasswordShort": "Afficher",
-        "passwordHint": "Au moins {{count}} caractères.",
-        "signIn": "Se connecter",
-        "signUp": "Créer le compte",
-        "switchToSignUp": "Nouveau ? Créer un compte",
-        "switchToSignIn": "Déjà un compte ? Se connecter",
-        "failed": "Échec : {{message}}"
-    },
-    "documents": {
-        "title": "Documents",
-        "empty": "Aucun document pour l’instant. Créez le premier.",
-        "newTitle": "Nouveau document",
-        "titleLabel": "Titre",
-        "kindLabel": "Type",
-        "create": "Créer le document",
-        "delete": "Supprimer {{title}}",
-        "deleteQuestion": "Supprimer « {{title}} » ?",
-        "deleteExplain": "Le document est supprimé définitivement.",
-        "deleteConfirm": "Supprimer définitivement",
+    "common": {
+        "back": "Retour",
+        "continue": "Continuer",
+        "skip": "Passer pour l'instant",
         "cancel": "Annuler",
-        "live": "En direct",
-        "connecting": "Connexion…",
-        "kinds": {
-            "prd": "Exigences produit (PRD)",
-            "brd": "Exigences métier (BRD)",
-            "srs": "Spécification logicielle (SRS)",
-            "frd": "Exigences fonctionnelles (FRD)",
-            "other": "Autre"
+        "close": "Fermer",
+        "save": "Enregistrer",
+        "failed": "Échec : {{message}}",
+        "tryAgain": "Un problème est survenu. Réessayez.",
+        "notifications": "Notifications",
+        "dismiss": "Fermer",
+        "loading": "Chargement…"
+    },
+    "auth": {
+        "signInTitle": "Commencer",
+        "signUpTitle": "Créer votre compte",
+        "lede": "Ouvrage est en accès anticipé. D'autres fonctionnalités arriveront dès que possible",
+        "name": "Nom",
+        "namePlaceholder": "Votre nom",
+        "email": "E-mail",
+        "emailPlaceholder": "Votre e-mail",
+        "password": "Mot de passe",
+        "passwordPlaceholder": "Votre mot de passe",
+        "newPassword": "Nouveau mot de passe",
+        "confirmPassword": "Confirmer le mot de passe",
+        "confirmPasswordPlaceholder": "Le même mot de passe",
+        "showConfirmPassword": "Afficher la confirmation",
+        "passwordMismatch": "Les deux mots de passe sont différents.",
+        "showPassword": "Afficher le mot de passe",
+        "show": "Afficher",
+        "hide": "Masquer",
+        "passwordRules": {
+            "length": "Utilisez au moins {{count}} caractères.",
+            "uppercase": "Ajoutez une majuscule.",
+            "digit": "Ajoutez un chiffre.",
+            "symbol": "Ajoutez un symbole."
+        },
+        "signIn": "Connexion",
+        "signUp": "Créer le compte",
+        "switchToSignUp": "Nouveau ici ? Créer un compte",
+        "switchToSignIn": "Déjà un compte ? Connexion",
+        "forgotPassword": "Mot de passe oublié ?",
+        "failed": "Échec : {{message}}",
+        "verifyTitle": "Vérifiez vos e-mails",
+        "verifyLede": "Nous avons envoyé un code à {{count}} chiffres à {{email}}. Saisissez-le pour confirmer votre adresse.",
+        "code": "Code",
+        "verify": "Vérifier",
+        "resend": "Envoyer un nouveau code",
+        "resent": "Un nouveau code est en route.",
+        "resendIn": "Nouveau code dans {{seconds}} s",
+        "useAnotherEmail": "Utiliser une autre adresse",
+        "forgotTitle": "Mot de passe oublié",
+        "forgotLede": "Saisissez votre adresse : nous vous enverrons un code pour choisir un nouveau mot de passe.",
+        "sendCode": "Envoyer le code",
+        "resetLede": "Saisissez le code envoyé à {{email}} et choisissez un nouveau mot de passe.",
+        "resetPassword": "Enregistrer le mot de passe",
+        "resetDone": "Votre mot de passe a été changé. Connectez-vous avec.",
+        "backToSignIn": "Retour à la connexion"
+    },
+    "errors": {
+        "blank": "Ce champ ne peut pas être vide.",
+        "INVALID_EMAIL_OR_PASSWORD": "E-mail ou mot de passe incorrect.",
+        "USER_ALREADY_EXISTS": "Un compte utilise déjà cet e-mail. Connectez-vous.",
+        "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Un compte utilise déjà cet e-mail. Connectez-vous.",
+        "INVALID_OTP": "Ce code est incorrect.",
+        "OTP_EXPIRED": "Ce code a expiré. Demandez-en un nouveau.",
+        "TOO_MANY_ATTEMPTS": "Trop d'essais. Demandez un nouveau code.",
+        "PASSWORD_TOO_SHORT": "Ce mot de passe est trop court.",
+        "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "{{email}} fait déjà partie de cet espace.",
+        "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "{{email}} est déjà invité.",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "Un espace doit garder au moins un administrateur. Nommez-en un autre d'abord.",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER": "Un espace doit garder au moins un administrateur. Nommez-en un autre d'abord.",
+        "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "Cette invitation a été envoyée à une autre adresse.",
+        "INVITATION_NOT_FOUND": "Cette invitation n'existe plus.",
+        "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "Cet espace est complet.",
+        "INVITATION_LIMIT_REACHED": "Cet espace a trop d'invitations en attente.",
+        "NETWORK_ERROR": "Ouvrage est injoignable. Vérifiez votre connexion et réessayez.",
+        "TOO_MANY_REQUESTS": "Trop d'essais. Attendez une minute et réessayez.",
+        "PASSWORD_TOO_WEAK": "Choisissez un mot de passe plus sûr."
+    },
+    "onboarding": {
+        "workspace": {
+            "title": "Créez votre espace de travail",
+            "lede": "C'est là que votre équipe rédige et relit ses documents.",
+            "name": "Nom de l'entreprise",
+            "namePlaceholder": "Votre entreprise",
+            "size": "Taille de l'équipe"
+        },
+        "industry": {
+            "title": "Choisissez vos secteurs",
+            "label": "Secteurs"
+        },
+        "goal": {
+            "title": "Sur quoi Ouvrage doit-il vous aider le plus ?",
+            "label": "Objectif principal"
+        },
+        "standards": {
+            "title": "Choisissez un modèle",
+            "or": "Ou",
+            "fromScratch": "Partir de zéro"
+        },
+        "source": {
+            "title": "Comment avez-vous connu Ouvrage ?",
+            "label": "Où vous nous avez connus"
+        },
+        "role": {
+            "title": "Quel est votre rôle principal dans l'entreprise ?",
+            "label": "Rôle",
+            "placeholder": "Votre rôle",
+            "submit": "Valider"
+        },
+        "invite": {
+            "title": "Invitez votre équipe",
+            "lede": "Ils recevront un e-mail pour rejoindre {{name}}. Vous pourrez inviter d'autres personnes depuis Équipe à tout moment.",
+            "done": "Aller à mon espace"
+        },
+        "signOut": "Ce n'est pas vous ? Se déconnecter"
+    },
+    "industries": {
+        "public": "Administration publique",
+        "banking": "Banque et assurance",
+        "energy": "Énergie et hydrocarbures",
+        "telecom": "Télécommunications",
+        "construction": "BTP",
+        "manufacturing": "Industrie",
+        "health": "Santé",
+        "education": "Enseignement et recherche",
+        "software": "Informatique et numérique",
+        "consulting": "Conseil et ingénierie",
+        "transport": "Transport et logistique",
+        "retail": "Commerce et distribution",
+        "agriculture": "Agriculture et agroalimentaire",
+        "other": "Autre"
+    },
+    "teamSizes": {
+        "1-10": "1–10",
+        "11-50": "11–50",
+        "51-200": "51–200",
+        "201-1000": "201–1 000",
+        "1000+": "Plus de 1 000"
+    },
+    "goals": {
+        "speed": "Rédiger plus vite",
+        "standards": "Suivre nos propres normes",
+        "tenders": "Préparer appels d'offres et consultations",
+        "quality": "Repérer lacunes et contradictions",
+        "collaboration": "Relire et valider en équipe"
+    },
+    "sources": {
+        "search": "Moteur de recherche",
+        "colleague": "Un collègue",
+        "social": "Réseaux sociaux",
+        "event": "Un événement",
+        "partner": "Un partenaire ou revendeur",
+        "other": "Ailleurs"
+    },
+    "presets": {
+        "procurement": {
+            "name": "Marchés publics",
+            "description": "Appels d'offres et termes de référence",
+            "sample": {
+                "title": "Cahier des charges",
+                "subtitle": "Fourniture et installation d'équipements réseau pour douze sites régionaux",
+                "meta": ["Avis n° 14/2026", "Appel d'offres ouvert", "Deux lots", "Version 1.0"],
+                "main": [
+                    {
+                        "heading": "Objet de l'appel d'offres",
+                        "items": [
+                            {
+                                "title": "Objet",
+                                "text": "Le présent document fixe les conditions dans lesquelles le soumissionnaire fournit, installe et met en service les équipements décrits en annexe."
+                            },
+                            {
+                                "title": "Allotissement",
+                                "text": "Le lot 1 porte sur les équipements actifs. Le lot 2 porte sur le câblage et le génie civil. Un candidat peut soumissionner à un lot ou aux deux."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Consistance des prestations",
+                        "items": [
+                            {
+                                "title": "Livraison et installation",
+                                "text": "Le titulaire livre chaque site, installe, configure et teste les équipements avant la réception provisoire."
+                            },
+                            {
+                                "title": "Formation",
+                                "text": "Deux sessions de trois jours sont assurées sur site au profit des techniciens du service contractant."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Délais et pénalités",
+                        "items": [
+                            {
+                                "title": "Délai d'exécution",
+                                "text": "Quatre-vingt-dix jours à compter de l'ordre de service. Tout retard entraîne les pénalités prévues à l'article 9."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Pièces à fournir",
+                        "lines": [
+                            "Déclaration de candidature",
+                            "Déclaration de probité",
+                            "Offre technique",
+                            "Offre financière"
+                        ]
+                    },
+                    {
+                        "heading": "Garanties",
+                        "lines": [
+                            "Caution de soumission",
+                            "Caution de bonne exécution de cinq pour cent",
+                            "Garantie de vingt-quatre mois"
+                        ]
+                    },
+                    {
+                        "heading": "Évaluation",
+                        "lines": ["Note technique sur soixante", "Note financière sur quarante"]
+                    }
+                ]
+            }
+        },
+        "corporate": {
+            "name": "Norme d'entreprise",
+            "description": "Besoins et spécifications",
+            "sample": {
+                "title": "Spécification",
+                "subtitle": "Portail client : ouverture de compte et suivi des demandes",
+                "meta": ["Réf. FRD-027", "Pilote : Digital", "Statut : en revue", "Version 2.3"],
+                "main": [
+                    {
+                        "heading": "Périmètre",
+                        "items": [
+                            {
+                                "title": "Inclus",
+                                "text": "Ouverture de compte, contrôle d'identité, suivi des demandes et notifications pour les particuliers."
+                            },
+                            {
+                                "title": "Exclu",
+                                "text": "L'émission de cartes et les systèmes d'agence, qui gardent leurs interfaces actuelles."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Exigences fonctionnelles",
+                        "items": [
+                            {
+                                "title": "EF-001 Ouverture de compte",
+                                "text": "Le système doit permettre d'ouvrir un compte en moins de six étapes. Lié à OM-02."
+                            },
+                            {
+                                "title": "EF-002 Contrôle d'identité",
+                                "text": "Le système doit refuser une pièce d'identité expirée et en indiquer le motif."
+                            },
+                            {
+                                "title": "EF-003 Suivi",
+                                "text": "Le système doit afficher l'état de chaque demande en moins de deux secondes."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Parties prenantes",
+                        "lines": ["Banque de détail", "Conformité", "Systèmes d'information"]
+                    },
+                    {
+                        "heading": "Contraintes",
+                        "lines": [
+                            "Données hébergées en Algérie",
+                            "Disponible en français et en anglais",
+                            "Disponibilité de 99,9 pour cent"
+                        ]
+                    },
+                    {
+                        "heading": "Recette",
+                        "lines": ["Un cas de test par exigence", "Aucune anomalie bloquante"]
+                    }
+                ]
+            }
+        },
+        "product": {
+            "name": "Équipe produit",
+            "description": "PRD légers, livrés souvent",
+            "sample": {
+                "title": "Brouillons partagés",
+                "subtitle": "Écrire à deux dans le même document sans rien perdre",
+                "meta": ["PRD", "Équipe : Éditeur", "Cible : T2", "Brouillon"],
+                "main": [
+                    {
+                        "heading": "Problème",
+                        "items": [
+                            {
+                                "title": "Du travail est écrasé",
+                                "text": "Un brouillon sur cinq est modifié par deux personnes le même jour, et le dernier enregistrement l'emporte. Les équipes s'envoient des fichiers."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Objectifs",
+                        "items": [
+                            {
+                                "title": "Aucune perte",
+                                "text": "Deux personnes écrivent dans la même section et gardent chaque mot."
+                            },
+                            {
+                                "title": "Savoir qui est là",
+                                "text": "Les lecteurs voient qui est dans le document et où chacun travaille."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Récits utilisateurs",
+                        "items": [
+                            {
+                                "title": "Rédacteur, je vois le curseur d'un collègue",
+                                "text": "Accepté si le curseur s'affiche moins d'une seconde après l'ouverture de la page."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Indicateurs",
+                        "lines": ["Zéro écrasement", "La moitié des brouillons à deux auteurs"]
+                    },
+                    {
+                        "heading": "Pas maintenant",
+                        "lines": ["Édition hors ligne", "Liens invités"]
+                    },
+                    {
+                        "heading": "Questions ouvertes",
+                        "lines": [
+                            "Les commentaires suivent-ils le texte déplacé ?",
+                            "Combien de temps garder l'historique ?"
+                        ]
+                    }
+                ]
+            }
         }
     },
-    "draft": {
-        "title": "Rédiger avec l’agent",
-        "brief": "Brief",
-        "briefHint": "Le sujet du document : objectifs, utilisateurs, contraintes.",
-        "start": "Rédiger le brouillon",
-        "stop": "Arrêter",
-        "notConfigured": "L’agent est désactivé : définissez OPENROUTER_API_KEY sur le serveur.",
-        "failed": "La rédaction a échoué.",
-        "sections_one": "{{count}} section enregistrée",
-        "sections_other": "{{count}} sections enregistrées"
+    "roles": {
+        "admin": "Administrateur",
+        "member": "Membre"
     },
-    "files": {
-        "title": "Pièces jointes",
-        "upload": "Téléverser un fichier",
-        "uploaded": "{{name}} téléversé",
-        "failed": "Échec du téléversement."
+    "roleDescriptions": {
+        "admin": "Gère l'espace et ses membres",
+        "member": "Rédige et relit les documents"
+    },
+    "overview": {
+        "title": "Des cahiers des charges sans ambiguïté.",
+        "subtitle": "Vue d'ensemble de l'espace · {{month}}",
+        "healthUp_one": "Qualité moyenne : {{score}}, {{count}} point de plus",
+        "healthUp_other": "Qualité moyenne : {{score}}, {{count}} points de plus",
+        "healthDown_one": "Qualité moyenne : {{score}}, {{count}} point de moins",
+        "healthDown_other": "Qualité moyenne : {{score}}, {{count}} points de moins",
+        "caught": "Problèmes détectés",
+        "caughtNote": "avant la gestion de projet",
+        "requirements": "Exigences rédigées",
+        "requirementsNote": "dans tous vos cahiers",
+        "awaiting": "En attente de relecture",
+        "awaitingNote_one": "cahier à valider",
+        "awaitingNote_other": "cahiers à valider",
+        "categories": {
+            "ambiguity": "Ambiguïté",
+            "missing": "Oublis",
+            "repetition": "Répétition"
+        },
+        "activity": "Activité récente",
+        "noActivity": "Rien pour l'instant. L'activité de votre équipe apparaîtra ici.",
+        "filterIssues": "Filtrer les problèmes par catégorie",
+        "noIssues": "Aucun problème à résoudre.",
+        "viewProjects": "Voir les projets",
+        "viewLogs": "Voir le journal",
+        "start": {
+            "title": "Lancez votre prochain projet",
+            "lede": "Réunissez ses cahiers des charges au même endroit et repérez les oublis avant votre client."
+        },
+        "show": "Afficher",
+        "lists": {
+            "issues": "Problèmes à résoudre",
+            "projects": "Projets en cours",
+            "documents": "Cahiers récents"
+        },
+        "filterDocuments": "Filtrer les cahiers par statut",
+        "noDocuments": "Aucun cahier des charges pour l'instant.",
+        "noDocumentMatch": "Aucun cahier ne correspond.",
+        "documentsFailed": "Impossible de charger les cahiers des charges. Réessayez dans un instant.",
+        "failed": "Impossible de charger la vue d'ensemble. Réessayez dans un instant.",
+        "approved": "Cahiers approuvés",
+        "approvedNote_one": "sur {{count}} dans vos projets",
+        "approvedNote_other": "sur {{count}} dans vos projets"
+    },
+    "projects": {
+        "title": "Projets",
+        "subtitle_one": "{{count}} projet actif dans votre espace",
+        "subtitle_other": "{{count}} projets actifs dans votre espace",
+        "search": "Rechercher un projet",
+        "filter": "Filtrer par statut",
+        "all": "Tous",
+        "tabs": {
+            "notStarted": "Pas commencés",
+            "inProgress": "En cours",
+            "attention": "À corriger",
+            "complete": "Terminés"
+        },
+        "statuses": {
+            "notStarted": "Pas commencé",
+            "inProgress": "En cours",
+            "complete": "Terminé"
+        },
+        "issues_one": "{{count}} problème",
+        "issues_other": "{{count}} problèmes",
+        "documents_zero": "Aucun cahier des charges",
+        "documents_one": "{{count}} cahier des charges",
+        "documents_other": "{{count}} cahiers des charges",
+        "noMatch": "Aucun projet ne correspond.",
+        "empty": "Aucun projet. Créez-en un pour regrouper les cahiers des charges d'un même travail.",
+        "new": "Nouveau projet",
+        "name": "Nom du projet",
+        "namePlaceholder": "Portail client",
+        "client": "Client ou service (facultatif)",
+        "clientPlaceholder": "Atlas Labs",
+        "create": "Créer le projet",
+        "created": "{{name}} créé",
+        "notFound": "Ce projet n'existe pas.",
+        "failed": "Impossible de charger les projets. Réessayez dans un instant.",
+        "brief": "De quoi s'agit-il ? (facultatif)",
+        "briefPlaceholder": "Le besoin, pour qui, les délais…",
+        "steps": {
+            "label": "Étapes",
+            "project": "Projet",
+            "documents": "Cahiers",
+            "team": "Équipe"
+        },
+        "titles": {
+            "project": "Décrivez le projet",
+            "documents": "De quels cahiers a-t-il besoin ?",
+            "team": "Qui y travaille ?"
+        },
+        "ledes": {
+            "project": "Un projet réunit tous les cahiers d'un même travail. Ils partagent ce contexte.",
+            "documents": "Un projet peut en avoir plusieurs. Choisissez ceux dont vous êtes déjà sûr.",
+            "team": "Ces personnes apparaissent sur le projet. Tout l'espace de travail peut quand même l'ouvrir."
+        },
+        "next": "Suivant : {{step}}",
+        "you": "Vous",
+        "alone": "Personne d'autre n'est encore dans cet espace. Invitez des personnes depuis Équipe.",
+        "approved_one": "{{approved}} sur {{count}} approuvé",
+        "approved_other": "{{approved}} sur {{count}} approuvés",
+        "noDocuments": "Aucun cahier des charges",
+        "documentsTitle": "Cahiers des charges",
+        "noDocumentsHint": "Ce projet n'a pas encore de cahier des charges."
+    },
+    "team": {
+        "title": "Équipe",
+        "subtitle": "Invitez vos collègues et décidez de ce que chacun peut faire.",
+        "invite": "Inviter des membres",
+        "search": "Rechercher par nom ou e-mail",
+        "role": "Rôle",
+        "status": "Statut",
+        "allRoles": "Tous les rôles",
+        "allStatuses": "Tous les statuts",
+        "filterRole": "Filtrer par rôle",
+        "filterStatus": "Filtrer par statut",
+        "columns": {
+            "member": "Membre",
+            "role": "Rôle",
+            "status": "Statut",
+            "added": "Ajouté",
+            "actions": "Actions"
+        },
+        "you": "Vous",
+        "active": "Actif",
+        "invited": "Invité",
+        "expired": "Expirée",
+        "invitedBy": "Invité par {{name}}",
+        "rowActions": "Actions pour {{name}}",
+        "makeAdmin": "Nommer administrateur",
+        "makeMember": "Passer en membre",
+        "remove": "Retirer de l'espace",
+        "leave": "Quitter l'espace",
+        "resend": "Renvoyer l'invitation",
+        "resent": "Invitation renvoyée à {{email}}",
+        "revoke": "Révoquer l'invitation",
+        "empty": "Personne ne correspond à ces filtres.",
+        "removeTitle": "Retirer {{name}} ?",
+        "removeBody": "Cette personne perd immédiatement l'accès à {{workspace}}. Vous pourrez l'inviter à nouveau.",
+        "leaveTitle": "Quitter {{workspace}} ?",
+        "leaveBody": "Vous perdez immédiatement l'accès à ses documents. Un administrateur pourra vous inviter à nouveau.",
+        "revokeTitle": "Révoquer l'invitation envoyée à {{email}} ?",
+        "revokeBody": "Le lien de son e-mail cessera de fonctionner.",
+        "rename": "Nom de l'espace",
+        "renamed": "Espace renommé",
+        "delete": "Supprimer l'espace",
+        "deleteTitle": "Supprimer {{workspace}} ?",
+        "deleteBody": "Tout le monde perd l'accès et ses documents sont supprimés. C'est irréversible.",
+        "deleteConfirm": "Supprimer pour tous",
+        "settings": "Paramètres de l'espace",
+        "nowAdmin": "{{name}} est maintenant administrateur",
+        "nowMember": "{{name}} est maintenant membre",
+        "removed": "{{name}} a été retiré de l'espace",
+        "revoked": "Invitation à {{email}} révoquée",
+        "youLeft": "Vous avez quitté {{workspace}}",
+        "deleted": "{{workspace}} a été supprimé",
+        "showing_zero": "Personne ne correspond",
+        "showing_one": "{{count}} personne",
+        "showing_other": "{{count}} personnes",
+        "failed": "Impossible de charger l'équipe. Réessayez dans un instant."
+    },
+    "logs": {
+        "title": "Journal",
+        "subtitle": "Tout ce qui s'est passé dans cet espace, du plus récent au plus ancien.",
+        "search": "Rechercher par personne ou élément",
+        "filterArea": "Filtrer par domaine",
+        "allAreas": "Tous les domaines",
+        "columns": {
+            "person": "Personne",
+            "activity": "Activité",
+            "area": "Domaine",
+            "date": "Date"
+        },
+        "areas": {
+            "account": "Compte",
+            "document": "Documents",
+            "project": "Projets",
+            "template": "Modèles",
+            "team": "Équipe",
+            "workspace": "Espace de travail"
+        },
+        "actions": {
+            "account": {
+                "signedIn": "S'est connecté",
+                "signedOut": "S'est déconnecté"
+            },
+            "document": {
+                "created": "A créé un document",
+                "edited": "A modifié un document",
+                "commented": "A commenté un document",
+                "submitted": "A soumis un document à relecture",
+                "approved": "A approuvé un document",
+                "rejected": "A rejeté un document",
+                "exported": "A exporté un document"
+            },
+            "project": {
+                "created": "A créé un projet",
+                "archived": "A archivé un projet"
+            },
+            "template": {
+                "uploaded": "A importé un modèle",
+                "updated": "A mis à jour un modèle"
+            },
+            "team": {
+                "invited": "A invité un membre",
+                "promoted": "A nommé un administrateur",
+                "removed": "A retiré un membre",
+                "demoted": "A repassé un administrateur en membre",
+                "joined": "A rejoint l'espace",
+                "left": "A quitté l'espace",
+                "invitationCanceled": "A annulé une invitation",
+                "invitationDeclined": "A décliné une invitation",
+                "jobTitleChanged": "A changé de fonction"
+            },
+            "workspace": {
+                "created": "A créé l'espace",
+                "renamed": "A renommé l'espace",
+                "profileUpdated": "A mis à jour le profil de l'espace"
+            }
+        },
+        "showing": "{{shown}} entrées sur {{total}}",
+        "loadingMore": "Chargement de la suite…",
+        "empty": "Rien ne correspond à ces filtres.",
+        "none": "Rien n'a encore été enregistré.",
+        "failed": "Impossible de charger le journal. Réessayez dans un instant."
+    },
+    "inviteDialog": {
+        "title": "Inviter des membres",
+        "lede": "Chaque personne reçoit un e-mail avec un lien pour rejoindre l'espace. Il expire dans {{count}} jours.",
+        "emails": "Adresses e-mail",
+        "emailsPlaceholder": "amina@entreprise.dz",
+        "add": "Ajouter",
+        "people": "Personnes à inviter",
+        "person": "Personne",
+        "empty": "Ajoutez des personnes par e-mail, puis choisissez les administrateurs.\nVous pouvez coller une liste, {{count}} au maximum.",
+        "roleOf": "Rôle de {{email}}",
+        "removePerson": "Retirer {{email}}",
+        "none": "Saisissez au moins une adresse e-mail.",
+        "tooMany": "Retirez des personnes : vous pouvez en inviter {{count}} à la fois.",
+        "invalid": "Vérifiez ces adresses : {{emails}}",
+        "send": "Envoyer les invitations",
+        "sent_one": "Invitation envoyée",
+        "sent_other": "{{count}} invitations envoyées",
+        "partial": "{{sent}} invitations envoyées sur {{count}}",
+        "sentBadge": "Envoyée",
+        "partialHint": "La liste indique ce qui n'a pas fonctionné."
+    },
+    "invite": {
+        "title": "Rejoindre {{workspace}}",
+        "createAccount": "Choisissez un nom et un mot de passe pour rejoindre l'espace.",
+        "join": "Rejoindre l'espace",
+        "accept": "Accepter l'invitation",
+        "decline": "Refuser",
+        "declined": "Vous avez refusé cette invitation.",
+        "signInFirst": "Vous avez déjà un compte. Connectez-vous pour accepter.",
+        "signIn": "Se connecter pour accepter",
+        "wrongAccount": "Cette invitation est destinée à un autre compte. Changez de compte pour l'accepter.",
+        "currentAccount": "Vous êtes connecté avec ce compte",
+        "switchAccount": "Se déconnecter et changer de compte",
+        "unavailable": "Cette invitation n'est plus valable",
+        "expired": "Elle a expiré. Demandez à {{inviter}} d'en envoyer une nouvelle.",
+        "used": "Elle a déjà été acceptée, refusée ou révoquée.",
+        "missing": "Le lien est peut-être incomplet. Demandez à la personne qui vous a invité de le renvoyer.",
+        "goToApp": "Aller sur Ouvrage"
+    },
+    "documentKinds": {
+        "cdc": "Cahier des charges",
+        "tdr": "Termes de référence",
+        "prd": "Exigences produit (PRD)",
+        "brd": "Exigences métier (BRD)",
+        "srs": "Spécification logicielle (SRS)",
+        "frd": "Spécification fonctionnelle (FRD)",
+        "other": "Autre chose"
+    },
+    "documentStatuses": {
+        "planned": "Pas commencé",
+        "draft": "Brouillon",
+        "review": "En relecture",
+        "approved": "Approuvé"
     }
 }

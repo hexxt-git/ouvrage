@@ -1,23 +1,41 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { useEffect } from "react";
+import { ThemeProvider, useTheme } from "next-themes";
+import { cn } from "@ouvrage/ui/cn";
+import { AppToaster } from "../src/components/shell/app-toaster";
 import { i18n } from "../src/i18n";
+import { installFakeAuth } from "./fake-auth";
 import "../src/index.css";
 
-const withThemeAndLocale: Decorator = (Story, context) => {
-    const { theme, locale } = context.globals;
-    useEffect(() => {
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        void i18n.changeLanguage(locale);
-    }, [theme, locale]);
-    return (
-        <div className="min-h-dvh bg-ground p-6 text-ink">
+installFakeAuth();
+
+/** The toolbar sets both; a story's own pickers can still change them until the toolbar is used again. */
+function ToolbarPreferences({ theme, locale }: { theme: string; locale: string }) {
+    const { setTheme } = useTheme();
+    useEffect(() => setTheme(theme), [setTheme, theme]);
+    useEffect(() => void i18n.changeLanguage(locale), [locale]);
+    return null;
+}
+
+/** Stories sit on the white surface; a page paints itself, so it sets `bare`. */
+const withPreferences: Decorator = (Story, { globals, parameters }) => (
+    <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem
+        storageKey="storybook-theme"
+        scriptProps={{ type: "application/json" }}
+    >
+        <ToolbarPreferences theme={globals.theme} locale={globals.locale} />
+        <div className={cn("min-h-dvh text-ink", !parameters.bare && "bg-surface p-8")}>
             <Story />
         </div>
-    );
-};
+        <AppToaster />
+    </ThemeProvider>
+);
 
 const preview: Preview = {
-    decorators: [withThemeAndLocale],
+    decorators: [withPreferences],
     globalTypes: {
         theme: {
             description: "Light and dark must keep the same relationships.",
@@ -49,6 +67,18 @@ const preview: Preview = {
         layout: "fullscreen",
         backgrounds: { disable: true },
         controls: { expanded: true },
+        options: {
+            storySort: {
+                order: [
+                    "Foundations",
+                    ["Colours", "Typography", "Icons"],
+                    "Components",
+                    "App",
+                    "Pages",
+                    ["Signed out", "Invitation", "Onboarding", "Overview", "Projects", "Team", "Logs"],
+                ],
+            },
+        },
     },
 };
 

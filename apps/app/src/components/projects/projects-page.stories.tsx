@@ -1,0 +1,53 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppShell } from "@/components/shell/app-shell";
+import { LOADING, ME, withApp } from "@/test/stories";
+import { projectHandlers } from "@/test/projects";
+import { NewProjectPage, type ProjectStep } from "./new-project-page";
+import { ProjectPage } from "./project-page";
+import { ProjectsPage } from "./projects-page";
+import type { ProjectsView } from "./projects-view";
+
+function Page() {
+    const [view, setView] = useState<ProjectsView>({});
+    return (
+        <AppShell me={ME}>
+            <ProjectsPage view={view} onViewChange={setView} />
+        </AppShell>
+    );
+}
+
+const meta: Meta = { title: "Pages/Projects", parameters: { bare: true }, render: () => <Page /> };
+export default meta;
+
+export const Default: StoryObj = { name: "Projects", decorators: [withApp("/projects")] };
+export const Loading: StoryObj = { decorators: [withApp("/projects", LOADING)] };
+export const None: StoryObj = { decorators: [withApp("/projects", projectHandlers([]))] };
+function Wizard() {
+    const [step, setStep] = useState<ProjectStep>();
+    return (
+        <AppShell me={ME}>
+            <NewProjectPage me={ME} step={step} onStep={setStep} onCreated={() => {}} />
+        </AppShell>
+    );
+}
+
+export const New: StoryObj = {
+    name: "New project",
+    decorators: [withApp("/projects/new")],
+    render: () => <Wizard />,
+};
+export const One: StoryObj = {
+    name: "One project",
+    decorators: [withApp("/projects/kora")],
+    render: () => (
+        <AppShell me={ME}>
+            <ProjectPage id="kora" />
+        </AppShell>
+    ),
+};
+export const OneLoading: StoryObj = {
+    name: "One project, loading",
+    decorators: [withApp("/projects/kora", LOADING)],
+    render: One.render,
+};

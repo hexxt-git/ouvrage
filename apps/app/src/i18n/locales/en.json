@@ -1,13 +1,29 @@
 {
     "app": {
-        "name": "Ouvrage",
-        "tagline": "Requirement documents, written and kept together."
+        "name": "Ouvrage"
     },
     "nav": {
-        "documents": "Documents",
-        "signOut": "Sign out",
+        "main": "Main",
+        "groups": {
+            "workspace": "Workspace",
+            "team": "Team"
+        },
+        "projects": "Projects",
+        "overview": "Overview",
+        "templates": "Templates",
+        "knowledgeBase": "Knowledge base",
+        "unavailable": "{{name}}: not available yet.",
+        "team": "Team",
+        "logs": "Logs",
         "theme": "Theme",
-        "language": "Language"
+        "language": "Language",
+        "recentProjects": "Recent projects"
+    },
+    "account": {
+        "menu": "Account menu for {{email}}",
+        "workspaces": "Workspaces",
+        "newWorkspace": "New workspace",
+        "signOut": "Log out"
     },
     "theme": {
         "light": "Light",
@@ -18,59 +34,633 @@
         "en": "English",
         "fr": "Français"
     },
+    "common": {
+        "back": "Back",
+        "continue": "Continue",
+        "skip": "Skip for now",
+        "cancel": "Cancel",
+        "close": "Close",
+        "save": "Save",
+        "failed": "That didn't work: {{message}}",
+        "tryAgain": "Something went wrong. Try again.",
+        "notifications": "Notifications",
+        "dismiss": "Dismiss",
+        "loading": "Loading…"
+    },
     "auth": {
-        "signInTitle": "Sign in",
-        "signUpTitle": "Create an account",
+        "signInTitle": "Get started",
+        "signUpTitle": "Create your account",
+        "lede": "Ouvrage is during early access. More features will be added as soon as possible",
         "name": "Name",
+        "namePlaceholder": "Your Name",
         "email": "Email",
+        "emailPlaceholder": "Your Email",
         "password": "Password",
+        "passwordPlaceholder": "Your Password",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm password",
+        "confirmPasswordPlaceholder": "Same password again",
+        "showConfirmPassword": "Show confirmed password",
+        "passwordMismatch": "The two passwords don't match.",
         "showPassword": "Show password",
-        "hidePassword": "Hide",
-        "showPasswordShort": "Show",
-        "passwordHint": "At least {{count}} characters.",
-        "signIn": "Sign in",
+        "show": "Show",
+        "hide": "Hide",
+        "passwordRules": {
+            "length": "Use at least {{count}} characters.",
+            "uppercase": "Add a capital letter.",
+            "digit": "Add a digit.",
+            "symbol": "Add a symbol."
+        },
+        "signIn": "Login",
         "signUp": "Create account",
         "switchToSignUp": "New here? Create an account",
-        "switchToSignIn": "Have an account? Sign in",
-        "failed": "That didn't work: {{message}}"
+        "switchToSignIn": "Have an account? Login",
+        "forgotPassword": "Forgot password?",
+        "failed": "That didn't work: {{message}}",
+        "verifyTitle": "Check your inbox",
+        "verifyLede": "We sent a {{count}}-digit code to {{email}}. Enter it to confirm your address.",
+        "code": "Code",
+        "verify": "Verify",
+        "resend": "Send a new code",
+        "resent": "A new code is on its way.",
+        "resendIn": "Send a new code in {{seconds}} s",
+        "useAnotherEmail": "Use another address",
+        "forgotTitle": "Reset your password",
+        "forgotLede": "Enter your address and we'll email you a code to choose a new password.",
+        "sendCode": "Send code",
+        "resetLede": "Enter the code we sent to {{email}} and choose a new password.",
+        "resetPassword": "Set new password",
+        "resetDone": "Your password is changed. Log in with it.",
+        "backToSignIn": "Back to login"
     },
-    "documents": {
-        "title": "Documents",
-        "empty": "No documents yet. Create the first one.",
-        "newTitle": "New document",
-        "titleLabel": "Title",
-        "kindLabel": "Type",
-        "create": "Create document",
-        "delete": "Delete {{title}}",
-        "deleteQuestion": "Delete “{{title}}”?",
-        "deleteExplain": "The document is deleted for good.",
-        "deleteConfirm": "Delete forever",
-        "cancel": "Cancel",
-        "live": "Live",
-        "connecting": "Connecting…",
-        "kinds": {
-            "prd": "Product requirements (PRD)",
-            "brd": "Business requirements (BRD)",
-            "srs": "Software requirements (SRS)",
-            "frd": "Functional requirements (FRD)",
-            "other": "Other"
+    "errors": {
+        "blank": "This can't be blank.",
+        "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
+        "USER_ALREADY_EXISTS": "An account already uses this email. Log in instead.",
+        "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account already uses this email. Log in instead.",
+        "INVALID_OTP": "That code isn't right.",
+        "OTP_EXPIRED": "That code has expired. Ask for a new one.",
+        "TOO_MANY_ATTEMPTS": "Too many tries. Ask for a new code.",
+        "PASSWORD_TOO_SHORT": "That password is too short.",
+        "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "{{email}} is already in this workspace.",
+        "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "{{email}} is already invited.",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "A workspace needs at least one admin. Make someone else an admin first.",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER": "A workspace needs at least one admin. Make someone else an admin first.",
+        "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "This invitation was sent to another address.",
+        "INVITATION_NOT_FOUND": "This invitation no longer exists.",
+        "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "This workspace is full.",
+        "INVITATION_LIMIT_REACHED": "This workspace has too many pending invitations.",
+        "NETWORK_ERROR": "Ouvrage can't be reached. Check your connection and try again.",
+        "TOO_MANY_REQUESTS": "Too many tries. Wait a minute and try again.",
+        "PASSWORD_TOO_WEAK": "Choose a stronger password."
+    },
+    "onboarding": {
+        "workspace": {
+            "title": "Set up your workspace",
+            "lede": "Your workspace is where your team writes and reviews its documents.",
+            "name": "Company name",
+            "namePlaceholder": "Your company",
+            "size": "Team size"
+        },
+        "industry": {
+            "title": "Pick your industries",
+            "label": "Industries"
+        },
+        "goal": {
+            "title": "What should Ouvrage help with most?",
+            "label": "Main goal"
+        },
+        "standards": {
+            "title": "Choose a Preset",
+            "or": "Or",
+            "fromScratch": "Start from scratch"
+        },
+        "source": {
+            "title": "How did you hear about Ouvrage?",
+            "label": "Where you heard of us"
+        },
+        "role": {
+            "title": "What's your main role in the company?",
+            "label": "Role",
+            "placeholder": "Your Role",
+            "submit": "Submit"
+        },
+        "invite": {
+            "title": "Invite your teammates",
+            "lede": "They'll get an email to join {{name}}. You can invite more people from Team at any time.",
+            "done": "Go to my workspace"
+        },
+        "signOut": "Not you? Log out"
+    },
+    "industries": {
+        "public": "Public administration",
+        "banking": "Banking & insurance",
+        "energy": "Energy & hydrocarbons",
+        "telecom": "Telecoms",
+        "construction": "Construction & public works",
+        "manufacturing": "Industry & manufacturing",
+        "health": "Health",
+        "education": "Education & research",
+        "software": "IT & digital services",
+        "consulting": "Consulting & engineering",
+        "transport": "Transport & logistics",
+        "retail": "Retail & distribution",
+        "agriculture": "Agriculture & agri-food",
+        "other": "Other"
+    },
+    "teamSizes": {
+        "1-10": "1–10",
+        "11-50": "11–50",
+        "51-200": "51–200",
+        "201-1000": "201–1,000",
+        "1000+": "More than 1,000"
+    },
+    "goals": {
+        "speed": "Write documents faster",
+        "standards": "Follow our own standards",
+        "tenders": "Prepare tenders and calls for bids",
+        "quality": "Catch gaps and contradictions",
+        "collaboration": "Review and approve as a team"
+    },
+    "sources": {
+        "search": "Search engine",
+        "colleague": "A colleague",
+        "social": "Social media",
+        "event": "An event",
+        "partner": "A partner or reseller",
+        "other": "Somewhere else"
+    },
+    "presets": {
+        "procurement": {
+            "name": "Public procurement",
+            "description": "Tenders and terms of reference",
+            "sample": {
+                "title": "Cahier des charges",
+                "subtitle": "Supply and installation of network equipment for twelve regional sites",
+                "meta": ["Tender no. 14/2026", "Open call for bids", "Two lots", "Version 1.0"],
+                "main": [
+                    {
+                        "heading": "Object of the tender",
+                        "items": [
+                            {
+                                "title": "Purpose",
+                                "text": "This document sets the conditions under which the bidder supplies, installs and commissions the equipment described in the annexes."
+                            },
+                            {
+                                "title": "Allotment",
+                                "text": "Lot 1 covers active equipment. Lot 2 covers cabling and civil works. A bidder may apply for one lot or both."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Scope of services",
+                        "items": [
+                            {
+                                "title": "Delivery and installation",
+                                "text": "The contractor delivers to each site, installs, configures and tests every item before provisional acceptance."
+                            },
+                            {
+                                "title": "Training",
+                                "text": "Two sessions of three days are given on site to the contracting authority's technicians."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Deadlines and penalties",
+                        "items": [
+                            {
+                                "title": "Execution period",
+                                "text": "Ninety days from the service order. Late delivery leads to the penalties set out in article 9."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Documents due",
+                        "lines": [
+                            "Declaration of candidacy",
+                            "Declaration of probity",
+                            "Technical offer",
+                            "Financial offer"
+                        ]
+                    },
+                    {
+                        "heading": "Guarantees",
+                        "lines": [
+                            "Bid bond",
+                            "Performance bond of five percent",
+                            "Warranty of twenty-four months"
+                        ]
+                    },
+                    {
+                        "heading": "Evaluation",
+                        "lines": ["Technical score out of sixty", "Financial score out of forty"]
+                    }
+                ]
+            }
+        },
+        "corporate": {
+            "name": "Corporate standard",
+            "description": "BRDs and functional specs",
+            "sample": {
+                "title": "Functional spec",
+                "subtitle": "Customer portal: account opening and follow-up of requests",
+                "meta": ["Ref. FRD-027", "Owner: Digital", "Status: in review", "Version 2.3"],
+                "main": [
+                    {
+                        "heading": "Scope",
+                        "items": [
+                            {
+                                "title": "In scope",
+                                "text": "Account opening, identity checks, request tracking and notifications for retail customers."
+                            },
+                            {
+                                "title": "Out of scope",
+                                "text": "Card issuing and branch systems, which keep their current interfaces."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Functional requirements",
+                        "items": [
+                            {
+                                "title": "FR-001 Account opening",
+                                "text": "The system shall let a customer open an account in fewer than six steps. Traces to BG-02."
+                            },
+                            {
+                                "title": "FR-002 Identity check",
+                                "text": "The system shall reject an expired identity document and state the reason."
+                            },
+                            {
+                                "title": "FR-003 Follow-up",
+                                "text": "The system shall show the state of each request within two seconds."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Stakeholders",
+                        "lines": ["Retail banking", "Compliance", "Information systems"]
+                    },
+                    {
+                        "heading": "Constraints",
+                        "lines": [
+                            "Data hosted in Algeria",
+                            "Available in French and English",
+                            "99.9 percent availability"
+                        ]
+                    },
+                    {
+                        "heading": "Acceptance",
+                        "lines": ["Every requirement has a test case", "No blocking defect is open"]
+                    }
+                ]
+            }
+        },
+        "product": {
+            "name": "Product team",
+            "description": "Lean PRDs, shipped often",
+            "sample": {
+                "title": "Shared drafts",
+                "subtitle": "Let two people write the same document without losing work",
+                "meta": ["PRD", "Team: Editor", "Target: Q2", "Draft"],
+                "main": [
+                    {
+                        "heading": "Problem",
+                        "items": [
+                            {
+                                "title": "Work gets overwritten",
+                                "text": "One draft in five is edited by two people on the same day, and the last save wins. Teams fall back to emailing files."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "Goals",
+                        "items": [
+                            {
+                                "title": "No lost edits",
+                                "text": "Two people can type in the same section and keep every word."
+                            },
+                            {
+                                "title": "Know who is here",
+                                "text": "Readers see who is in the document and where they are working."
+                            }
+                        ]
+                    },
+                    {
+                        "heading": "User stories",
+                        "items": [
+                            {
+                                "title": "As a writer, I see a colleague's cursor",
+                                "text": "Accepted when a cursor shows within one second of them opening the page."
+                            }
+                        ]
+                    }
+                ],
+                "aside": [
+                    {
+                        "heading": "Success metrics",
+                        "lines": ["Overwrites down to zero", "Half of drafts have two authors"]
+                    },
+                    {
+                        "heading": "Not now",
+                        "lines": ["Offline editing", "Guest links"]
+                    },
+                    {
+                        "heading": "Open questions",
+                        "lines": ["Do comments follow moved text?", "How long do we keep history?"]
+                    }
+                ]
+            }
         }
     },
-    "draft": {
-        "title": "Draft with the agent",
-        "brief": "Brief",
-        "briefHint": "What the document is about: goals, users, constraints.",
-        "start": "Write draft",
-        "stop": "Stop",
-        "notConfigured": "The agent is off: set OPENROUTER_API_KEY on the server.",
-        "failed": "The draft failed.",
-        "sections_one": "{{count}} section saved",
-        "sections_other": "{{count}} sections saved"
+    "roles": {
+        "admin": "Admin",
+        "member": "Member"
     },
-    "files": {
-        "title": "Attachments",
-        "upload": "Upload a file",
-        "uploaded": "Uploaded {{name}}",
-        "failed": "Upload failed."
+    "roleDescriptions": {
+        "admin": "Manages the workspace and its people",
+        "member": "Writes and reviews documents"
+    },
+    "overview": {
+        "title": "Documents that say what they mean.",
+        "subtitle": "Workspace overview · {{month}}",
+        "healthUp_one": "Document health is {{score}}, up {{count}} point",
+        "healthUp_other": "Document health is {{score}}, up {{count}} points",
+        "healthDown_one": "Document health is {{score}}, down {{count}} point",
+        "healthDown_other": "Document health is {{score}}, down {{count}} points",
+        "caught": "Issues caught",
+        "caughtNote": "before project management",
+        "requirements": "Requirements written",
+        "requirementsNote": "in all your documents",
+        "awaiting": "Awaiting review",
+        "awaitingNote_one": "document to approve",
+        "awaitingNote_other": "documents to approve",
+        "categories": {
+            "ambiguity": "Ambiguity",
+            "missing": "Missing info",
+            "repetition": "Repetition"
+        },
+        "activity": "Recent activity",
+        "noActivity": "Nothing yet. What your team does will show up here.",
+        "filterIssues": "Filter issues by category",
+        "noIssues": "No open issues.",
+        "viewProjects": "View projects",
+        "viewLogs": "View log",
+        "start": {
+            "title": "Start your next project",
+            "lede": "Bring its documents together in one place, and catch the gaps before they reach your client."
+        },
+        "show": "Show",
+        "lists": {
+            "issues": "Open issues",
+            "projects": "Running projects",
+            "documents": "Recent documents"
+        },
+        "filterDocuments": "Filter documents by status",
+        "noDocuments": "No documents yet.",
+        "noDocumentMatch": "No document matches.",
+        "documentsFailed": "The documents could not be loaded. Try again in a moment.",
+        "failed": "The overview could not be loaded. Try again in a moment.",
+        "approved": "Documents approved",
+        "approvedNote_one": "of {{count}} in your projects",
+        "approvedNote_other": "of {{count}} in your projects"
+    },
+    "projects": {
+        "title": "Projects",
+        "subtitle_one": "{{count}} active project across your workspace",
+        "subtitle_other": "{{count}} active projects across your workspace",
+        "search": "Search projects",
+        "filter": "Filter by status",
+        "all": "All",
+        "tabs": {
+            "notStarted": "Not started",
+            "inProgress": "In progress",
+            "attention": "Needs attention",
+            "complete": "Complete"
+        },
+        "statuses": {
+            "notStarted": "Not started",
+            "inProgress": "In progress",
+            "complete": "Complete"
+        },
+        "issues_one": "{{count}} issue",
+        "issues_other": "{{count}} issues",
+        "documents_zero": "No documents yet",
+        "documents_one": "{{count}} document",
+        "documents_other": "{{count}} documents",
+        "noMatch": "No project matches.",
+        "empty": "No projects yet. Create one to group the documents of the same work.",
+        "new": "New project",
+        "name": "Project name",
+        "namePlaceholder": "Customer portal",
+        "client": "Client or department (optional)",
+        "clientPlaceholder": "Atlas Labs",
+        "create": "Create project",
+        "created": "{{name}} created",
+        "notFound": "This project doesn't exist.",
+        "failed": "The projects could not be loaded. Try again in a moment.",
+        "brief": "What is it about? (optional)",
+        "briefPlaceholder": "The need, who it is for, the deadlines…",
+        "steps": {
+            "label": "Steps",
+            "project": "Project",
+            "documents": "Documents",
+            "team": "Team"
+        },
+        "titles": {
+            "project": "Describe the project",
+            "documents": "Which documents will it have?",
+            "team": "Who works on it?"
+        },
+        "ledes": {
+            "project": "A project holds all the documents for one piece of work. They share this background.",
+            "documents": "A project can have many. Pick the ones you already know it needs.",
+            "team": "They show up on the project. Everyone in the workspace can still open it."
+        },
+        "next": "Next: {{step}}",
+        "you": "You",
+        "alone": "No one else is in this workspace yet. Invite people from Team.",
+        "approved": "{{approved}} of {{count}} approved",
+        "noDocuments": "No documents yet",
+        "documentsTitle": "Documents",
+        "noDocumentsHint": "This project has no documents yet."
+    },
+    "team": {
+        "title": "Team",
+        "subtitle": "Invite teammates and decide what each of them can do.",
+        "invite": "Invite members",
+        "search": "Search by name or email",
+        "role": "Role",
+        "status": "Status",
+        "allRoles": "All roles",
+        "allStatuses": "All statuses",
+        "filterRole": "Filter by role",
+        "filterStatus": "Filter by status",
+        "columns": {
+            "member": "Member",
+            "role": "Role",
+            "status": "Status",
+            "added": "Added",
+            "actions": "Actions"
+        },
+        "you": "You",
+        "active": "Active",
+        "invited": "Invited",
+        "expired": "Expired",
+        "invitedBy": "Invited by {{name}}",
+        "rowActions": "Actions for {{name}}",
+        "makeAdmin": "Make admin",
+        "makeMember": "Make member",
+        "remove": "Remove from workspace",
+        "leave": "Leave workspace",
+        "resend": "Resend invitation",
+        "resent": "Invitation sent again to {{email}}",
+        "revoke": "Revoke invitation",
+        "empty": "No one matches these filters.",
+        "removeTitle": "Remove {{name}}?",
+        "removeBody": "They lose access to {{workspace}} right away. You can invite them again later.",
+        "leaveTitle": "Leave {{workspace}}?",
+        "leaveBody": "You lose access to its documents right away. An admin can invite you again.",
+        "revokeTitle": "Revoke the invitation to {{email}}?",
+        "revokeBody": "The link in their email stops working.",
+        "rename": "Workspace name",
+        "renamed": "Workspace renamed",
+        "delete": "Delete workspace",
+        "deleteTitle": "Delete {{workspace}}?",
+        "deleteBody": "Everyone loses access and its documents are deleted. This can't be undone.",
+        "deleteConfirm": "Delete for everyone",
+        "settings": "Workspace settings",
+        "nowAdmin": "{{name}} is now an admin",
+        "nowMember": "{{name}} is now a member",
+        "removed": "{{name}} was removed from the workspace",
+        "revoked": "Invitation to {{email}} revoked",
+        "youLeft": "You left {{workspace}}",
+        "deleted": "{{workspace}} was deleted",
+        "showing_zero": "No one matches",
+        "showing_one": "{{count}} person",
+        "showing_other": "{{count}} people",
+        "failed": "The team could not be loaded. Try again in a moment."
+    },
+    "logs": {
+        "title": "Logs",
+        "subtitle": "Everything that happened in this workspace, newest first.",
+        "search": "Search by person or item",
+        "filterArea": "Filter by area",
+        "allAreas": "All areas",
+        "columns": {
+            "person": "Person",
+            "activity": "Activity",
+            "area": "Area",
+            "date": "Date"
+        },
+        "areas": {
+            "account": "Account",
+            "document": "Documents",
+            "project": "Projects",
+            "template": "Templates",
+            "team": "Team",
+            "workspace": "Workspace"
+        },
+        "actions": {
+            "account": {
+                "signedIn": "Signed in",
+                "signedOut": "Signed out"
+            },
+            "document": {
+                "created": "Created a document",
+                "edited": "Edited a document",
+                "commented": "Commented on a document",
+                "submitted": "Submitted a document for review",
+                "approved": "Approved a document",
+                "rejected": "Rejected a document",
+                "exported": "Exported a document"
+            },
+            "project": {
+                "created": "Created a project",
+                "archived": "Archived a project"
+            },
+            "template": {
+                "uploaded": "Uploaded a template",
+                "updated": "Updated a template"
+            },
+            "team": {
+                "invited": "Invited a member",
+                "promoted": "Made someone an admin",
+                "removed": "Removed a member",
+                "demoted": "Made someone a member",
+                "joined": "Joined the workspace",
+                "left": "Left the workspace",
+                "invitationCanceled": "Cancelled an invitation",
+                "invitationDeclined": "Declined an invitation",
+                "jobTitleChanged": "Changed their job title"
+            },
+            "workspace": {
+                "created": "Created the workspace",
+                "renamed": "Renamed the workspace",
+                "profileUpdated": "Updated the workspace profile"
+            }
+        },
+        "showing": "Showing {{shown}} of {{total}} entries",
+        "loadingMore": "Loading more…",
+        "empty": "Nothing matches these filters.",
+        "none": "Nothing has been recorded yet.",
+        "failed": "The log could not be loaded. Try again in a moment."
+    },
+    "inviteDialog": {
+        "title": "Invite members",
+        "lede": "Each person gets an email with a link to join. It expires in {{count}} days.",
+        "emails": "Email addresses",
+        "emailsPlaceholder": "amina@company.dz",
+        "add": "Add",
+        "people": "People to invite",
+        "person": "Person",
+        "empty": "Add people by email, then choose who is an admin.\nYou can paste a whole list, up to {{count}}.",
+        "roleOf": "Role of {{email}}",
+        "removePerson": "Remove {{email}}",
+        "none": "Enter at least one email address.",
+        "tooMany": "Remove some people: you can invite {{count}} at a time.",
+        "invalid": "Check these addresses: {{emails}}",
+        "send": "Send invitations",
+        "sent_one": "Invitation sent",
+        "sent_other": "{{count}} invitations sent",
+        "partial": "Sent {{sent}} of {{count}} invitations",
+        "sentBadge": "Sent",
+        "partialHint": "The list says what went wrong."
+    },
+    "invite": {
+        "title": "Join {{workspace}}",
+        "createAccount": "Set a name and a password to join.",
+        "join": "Join workspace",
+        "accept": "Accept invitation",
+        "decline": "Decline",
+        "declined": "You declined this invitation.",
+        "signInFirst": "You already have an account. Log in to accept.",
+        "signIn": "Log in to accept",
+        "wrongAccount": "This invitation is for another account. Switch accounts to accept it.",
+        "currentAccount": "You're logged in with this account",
+        "switchAccount": "Log out and switch account",
+        "unavailable": "This invitation can't be used",
+        "expired": "It expired. Ask {{inviter}} to send a new one.",
+        "used": "It was already accepted, declined or revoked.",
+        "missing": "The link may be incomplete. Ask whoever invited you to send it again.",
+        "goToApp": "Go to Ouvrage"
+    },
+    "documentKinds": {
+        "cdc": "Cahier des charges",
+        "tdr": "Terms of reference",
+        "prd": "Product requirements (PRD)",
+        "brd": "Business requirements (BRD)",
+        "srs": "Software specification (SRS)",
+        "frd": "Functional specification (FRD)",
+        "other": "Something else"
+    },
+    "documentStatuses": {
+        "planned": "Not started",
+        "draft": "Draft",
+        "review": "In review",
+        "approved": "Approved"
     }
 }

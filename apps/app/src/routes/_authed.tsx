@@ -1,25 +1,25 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { AppHeader } from "@/components/app-header";
+import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { AppShellSkeleton } from "@/components/shell/app-shell";
 import { useLiveUpdates } from "@/libs/live";
 
 export const Route = createFileRoute("/_authed")({
-    beforeLoad: async ({ context: { queryClient, trpc } }) => {
-        const me = await queryClient.ensureQueryData(trpc.me.queryOptions()).catch(() => null);
-        if (!me) throw redirect({ to: "/sign-in" });
+    beforeLoad: async ({ context: { queryClient, trpc }, location }) => {
+        const me = await queryClient.fetchQuery(trpc.me.queryOptions()).catch(() => null);
+        if (!me) throw redirect({ to: "/sign-in", search: { redirect: location.href } });
         return { me };
     },
+    // Soon enough to say the app is opening, late enough not to flash when it opens at once.
+    pendingMs: 150,
+    pendingComponent: Opening,
     component: AuthedLayout,
 });
 
+function Opening() {
+    const { pathname } = useLocation();
+    return pathname.startsWith("/onboarding") ? null : <AppShellSkeleton />;
+}
+
 function AuthedLayout() {
-    const { me } = Route.useRouteContext();
-    const { connected } = useLiveUpdates();
-    return (
-        <div className="min-h-dvh">
-            <AppHeader name={me.name} live={connected} />
-            <main className="mx-auto w-full max-w-5xl px-4 py-8">
-                <Outlet />
-            </main>
-        </div>
-    );
+    useLiveUpdates();
+    return <Outlet />;
 }

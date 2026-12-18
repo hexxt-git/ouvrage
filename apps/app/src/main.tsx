@@ -11,13 +11,15 @@ import type { AppRouter } from "@ouvrage/api";
 import { routeTree } from "./routeTree.gen";
 import { TRPCProvider, trpcClient } from "./trpc";
 
+const SIGNED_OUT = /\/(sign-in|sign-up|verify|forgot-password|reset-password)$/;
+
 const isUnauthorized = (error: unknown) =>
     error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED";
 
 const queryClient = new QueryClient({
     queryCache: new QueryCache({
         onError: (error) => {
-            if (!isUnauthorized(error) || router.state.location.pathname.endsWith("/sign-in")) return;
+            if (!isUnauthorized(error) || SIGNED_OUT.test(router.state.location.pathname)) return;
             queryClient.clear();
             void router.navigate({ to: "/sign-in", replace: true });
         },
@@ -52,7 +54,7 @@ createRoot(document.getElementById("root")!).render(
         {/* Its pre-paint script never runs in a client render (index.html has its own); a data type keeps React quiet. */}
         <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="light"
             enableSystem
             storageKey="theme"
             scriptProps={{ type: "application/json" }}

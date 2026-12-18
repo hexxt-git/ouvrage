@@ -5,12 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
         <title>Ouvrage</title>
+        <!-- Served by the Astro site at the origin's root: vite-ignore keeps the /app/ base off them. -->
+        <link rel="icon" href="/favicon.ico" sizes="32x32" vite-ignore />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" vite-ignore />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" vite-ignore />
         <script>
             // Before paint: the same `theme` key next-themes and the Astro landing use.
             (function () {
-                var theme = "system";
+                var theme = "light";
                 try {
-                    theme = localStorage.getItem("theme") || "system";
+                    theme = localStorage.getItem("theme") || "light";
                 } catch (e) {}
                 if (theme === "system")
                     theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

@@ -1,0 +1,110 @@
+import { useId, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { buttonClass } from "@ouvrage/ui/button";
+import { cn } from "@ouvrage/ui/cn";
+import { Skeleton } from "@ouvrage/ui/skeleton";
+import { Loading } from "@/components/common/loading";
+
+export const filterTabClass = "h-9.5 gap-2 px-3.5 text-sm";
+
+export function Card({
+    title,
+    action,
+    className,
+    children,
+}: {
+    title?: string;
+    /** At the end of the title's line. */
+    action?: ReactNode;
+    className?: string;
+    children: ReactNode;
+}) {
+    const id = useId();
+    return (
+        <section
+            aria-labelledby={title && id}
+            className={cn(
+                "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel border border-line",
+                className,
+            )}
+        >
+            {title && (
+                <div className="flex h-13.5 shrink-0 items-center justify-between gap-4 px-5.5">
+                    <h2
+                        id={id}
+                        className="font-display text-xl leading-7 font-bold tracking-[-0.01em] text-ink"
+                    >
+                        {title}
+                    </h2>
+                    {action}
+                </div>
+            )}
+            {children}
+        </section>
+    );
+}
+
+/**
+ * Fills the rest of the card and scrolls inside it. `relative` keeps the rows' `sr-only` text
+ * inside too: it is absolutely positioned and would otherwise lengthen the page.
+ */
+export function CardList({ children }: { children: ReactNode }) {
+    return (
+        <ul className="relative max-h-96 min-h-0 flex-1 overflow-y-auto border-t border-table-line font-display xl:max-h-none">
+            {children}
+        </ul>
+    );
+}
+
+export function CardEmpty({ children }: { children: ReactNode }) {
+    return (
+        <p className="border-t border-table-line px-5.5 py-5 font-display text-subtitle font-medium text-muted">
+            {children}
+        </p>
+    );
+}
+
+export function CardLink({
+    to,
+    className,
+    children,
+}: {
+    to: "/projects" | "/logs";
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <Link
+            to={to}
+            className={buttonClass("ghost", "md", cn("-me-2.5 shrink-0 px-2.5 text-sm", className))}
+        >
+            {children}
+        </Link>
+    );
+}
+
+/** A `CardList` still loading. */
+export function CardListSkeleton() {
+    return (
+        <Loading className="max-h-96 min-h-0 flex-1 overflow-hidden border-t border-table-line xl:max-h-none">
+            <CardRowSkeletons count={6} />
+        </Loading>
+    );
+}
+
+export function CardRowSkeletons({ count }: { count: number }) {
+    return Array.from({ length: count }, (_, index) => (
+        <div
+            key={index}
+            aria-hidden="true"
+            className="flex h-17.75 items-center gap-3.5 border-b border-table-line px-5.5 last:border-b-0"
+        >
+            <Skeleton className="size-9 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="w-2/5" />
+                <Skeleton className="h-3.5 w-3/5" />
+            </div>
+            <Skeleton className="h-3.5 w-12" />
+        </div>
+    ));
+}

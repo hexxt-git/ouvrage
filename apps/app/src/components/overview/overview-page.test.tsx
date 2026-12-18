@@ -1,0 +1,136 @@
+import { useState } from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/react/agent";
+import { expect, test } from "vitest";
+import type { OverviewData } from "@ouvrage/shared";
+import { LOADING, withApp } from "@/test/stories";
+import { OverviewPage } from "./overview-page";
+import type { OverviewView } from "./overview-view";
+
+const agent = createAgent();
+
+function Page() {
+    const [view, setView] = useState<OverviewView>({});
+    return <OverviewPage view={view} onViewChange={setView} />;
+}
+
+const show = (data?: OverviewData) =>
+    render(
+        <>
+            {withApp("/overview", data && { "overview.get": () => data })(
+                () => (
+                    <Page />
+                ),
+                {} as never,
+            )}
+        </>,
+    );
+
+const linksIn = (card: string) =>
+    within(screen.getByRole("tabpanel", { name: card }))
+        .getAllByRole("listitem")
+        .map((item) => within(item).getByRole("link"));
+
+test("shows the workspace's figures, and where to start", async () => {
+    show();
+    expect(await screen.findByText("Document health is 86%, up 12 points")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New project" }).getAttribute("href")).toBe("/projects/new");
+    expect(screen.getByText("128")).toBeTruthy();
+    expect(screen.getByText("of 17 in your projects")).toBeTruthy();
+    expect(screen.getByText("1,246")).toBeTruthy();
+    expect(screen.getByText("documents to approve")).toBeTruthy();
+});
+
+test("an agent can filter the open issues, and each one leads to its project", async () => {
+    show();
+    await screen.findByText("No penalty clause for late delivery");
+    expect(linksIn("Open issues")).toHaveLength(8);
+    expect(linksIn("Open issues")[0]!.getAttribute("href")).toBe("/projects/kora");
+
+    const filtered = await agent.act({
+        steps: [{ ref: "Filter issues by category", action: "setValue", args: ["repetition"] }],
+    });
+    expect(filtered.ok, filtered.error?.message).toBe(true);
+    expect(linksIn("Open issues").map((link) => link.textContent)).toEqual([
+        expect.stringContaining("Sign-in requirements are written twice"),
+        expect.stringContaining("The scope is described again in the summary"),
+    ]);
+});
+
+test("an agent can switch to the running projects and filter them by status", async () => {
+    show();
+    await screen.findByText("No penalty clause for late delivery");
+    const switched = await agent.act({
+        steps: [{ ref: "Show", action: "setValue", args: ["projects"] }],
+    });
+    expect(switched.ok, switched.error?.message).toBe(true);
+    await waitFor(() => expect(linksIn("Running projects")).toHaveLength(5));
+
+    const filtered = await agent.act({
+        steps: [{ ref: "Filter by status", action: "setValue", args: ["inProgress"] }],
+    });
+    expect(filtered.ok, filtered.error?.message).toBe(true);
+    await waitFor(() =>
+        expect(linksIn("Running projects").map((link) => link.getAttribute("href"))).toEqual([
+            "/projects/northwind",
+        ]),
+    );
+});
+
+test("the recent documents have a tab, filtered by status, and lead to their project", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("tab", { name: "Recent documents" }));
+    await waitFor(() => expect(linksIn("Recent documents")).toHaveLength(10));
+    expect(linksIn("Recent documents")[0]!.getAttribute("href")).toBe("/projects/kora");
+    await userEvent.click(screen.getByRole("radio", { name: /Approved/ }));
+    expect(linksIn("Recent documents")).toHaveLength(3);
+});
+
+test("recent activity is the last ten entries of the workspace log", async () => {
+    show();
+    const card = await screen.findByRole("region", { name: "Recent activity" });
+    expect(await within(card).findAllByRole("listitem")).toHaveLength(10);
+    expect(within(card).getByRole("link", { name: "View log" }).getAttribute("href")).toBe("/logs");
+});
+
+test("a falling score and a workspace with nothing in it read correctly", async () => {
+    show({
+        health: { score: 70, change: -1 },
+        caught: 0,
+        approved: 0,
+        documents: 1,
+        requirements: 0,
+        awaiting: 1,
+        issues: [],
+    });
+    expect(await screen.findByText("Document health is 70%, down 1 point")).toBeTruthy();
+    expect(screen.getByText("of 1 in your projects")).toBeTruthy();
+    expect(screen.getByText("No open issues.")).toBeTruthy();
+});
+
+test("while it loads it says so, without figures or empty messages; a failure says that", async () => {
+    let fail = () => {};
+    render(
+        <>
+            {withApp("/overview", {
+                ...LOADING,
+                "overview.get": () =>
+                    new Promise((_, reject) => {
+                        fail = () => reject(new Error("down"));
+                    }),
+            })(
+                () => (
+                    <Page />
+                ),
+                {} as never,
+            )}
+        </>,
+    );
+    expect((await screen.findAllByText("Loading…")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("No open issues.")).toBeNull();
+    expect(screen.queryByText(/of 0/)).toBeNull();
+    expect(screen.queryByText("–")).toBeNull();
+    fail();
+    expect(await screen.findByText("The overview could not be loaded. Try again in a moment.")).toBeTruthy();
+});

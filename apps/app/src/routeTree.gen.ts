@@ -9,18 +9,36 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as AuthedDocumentsRouteImport } from './routes/_authed/documents'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as VerifyRouteImport } from './routes/verify'
+import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/_workspace'
+import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/_workspace/index'
+import { Route as AuthedWorkspaceLogsRouteImport } from './routes/_authed/_workspace/logs'
+import { Route as AuthedWorkspaceOverviewRouteImport } from './routes/_authed/_workspace/overview'
+import { Route as AuthedWorkspaceProjectsRouteImport } from './routes/_authed/_workspace/projects'
+import { Route as AuthedWorkspaceTeamRouteImport } from './routes/_authed/_workspace/team'
+import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding/index'
+import { Route as AuthedOnboardingInviteRouteImport } from './routes/_authed/onboarding/invite'
+import { Route as AuthedWorkspaceProjectsIdRouteImport } from './routes/_authed/_workspace/projects_.$id'
+import { Route as AuthedWorkspaceProjectsNewRouteImport } from './routes/_authed/_workspace/projects_.new'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -28,57 +46,214 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthedDocumentsRoute = AuthedDocumentsRouteImport.update({
-  id: '/documents',
-  path: '/documents',
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyRoute = VerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedWorkspaceRoute = AuthedWorkspaceRouteImport.update({
+  id: '/_workspace',
   getParentRoute: () => AuthedRoute,
 } as any)
+const InviteIdRoute = InviteIdRouteImport.update({
+  id: '/invite/$id',
+  path: '/invite/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspaceLogsRoute = AuthedWorkspaceLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspaceOverviewRoute = AuthedWorkspaceOverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspaceProjectsRoute = AuthedWorkspaceProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspaceTeamRoute = AuthedWorkspaceTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedOnboardingIndexRoute = AuthedOnboardingIndexRouteImport.update({
+  id: '/onboarding/',
+  path: '/onboarding/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedOnboardingInviteRoute = AuthedOnboardingInviteRouteImport.update({
+  id: '/onboarding/invite',
+  path: '/onboarding/invite',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedWorkspaceProjectsIdRoute =
+  AuthedWorkspaceProjectsIdRouteImport.update({
+    id: '/projects_/$id',
+    path: '/projects/$id',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
+const AuthedWorkspaceProjectsNewRoute =
+  AuthedWorkspaceProjectsNewRouteImport.update({
+    id: '/projects_/new',
+    path: '/projects/new',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthedWorkspaceIndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
-  '/documents': typeof AuthedDocumentsRoute
+  '/sign-up': typeof SignUpRoute
+  '/verify': typeof VerifyRoute
+  '/invite/$id': typeof InviteIdRoute
+  '/logs': typeof AuthedWorkspaceLogsRoute
+  '/overview': typeof AuthedWorkspaceOverviewRoute
+  '/projects': typeof AuthedWorkspaceProjectsRoute
+  '/team': typeof AuthedWorkspaceTeamRoute
+  '/onboarding/invite': typeof AuthedOnboardingInviteRoute
+  '/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
+  '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof AuthedWorkspaceIndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
-  '/documents': typeof AuthedDocumentsRoute
+  '/sign-up': typeof SignUpRoute
+  '/verify': typeof VerifyRoute
+  '/invite/$id': typeof InviteIdRoute
+  '/logs': typeof AuthedWorkspaceLogsRoute
+  '/overview': typeof AuthedWorkspaceOverviewRoute
+  '/projects': typeof AuthedWorkspaceProjectsRoute
+  '/team': typeof AuthedWorkspaceTeamRoute
+  '/onboarding/invite': typeof AuthedOnboardingInviteRoute
+  '/onboarding': typeof AuthedOnboardingIndexRoute
+  '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
+  '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
-  '/_authed/documents': typeof AuthedDocumentsRoute
+  '/sign-up': typeof SignUpRoute
+  '/verify': typeof VerifyRoute
+  '/_authed/_workspace': typeof AuthedWorkspaceRouteWithChildren
+  '/invite/$id': typeof InviteIdRoute
+  '/_authed/_workspace/logs': typeof AuthedWorkspaceLogsRoute
+  '/_authed/_workspace/overview': typeof AuthedWorkspaceOverviewRoute
+  '/_authed/_workspace/projects': typeof AuthedWorkspaceProjectsRoute
+  '/_authed/_workspace/team': typeof AuthedWorkspaceTeamRoute
+  '/_authed/onboarding/invite': typeof AuthedOnboardingInviteRoute
+  '/_authed/_workspace/': typeof AuthedWorkspaceIndexRoute
+  '/_authed/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/_authed/_workspace/projects_/$id': typeof AuthedWorkspaceProjectsIdRoute
+  '/_authed/_workspace/projects_/new': typeof AuthedWorkspaceProjectsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/documents'
+  fullPaths:
+    | '/'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify'
+    | '/invite/$id'
+    | '/logs'
+    | '/overview'
+    | '/projects'
+    | '/team'
+    | '/onboarding/invite'
+    | '/onboarding/'
+    | '/projects/$id'
+    | '/projects/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/documents'
-  id: '__root__' | '/' | '/_authed' | '/sign-in' | '/_authed/documents'
+  to:
+    | '/'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify'
+    | '/invite/$id'
+    | '/logs'
+    | '/overview'
+    | '/projects'
+    | '/team'
+    | '/onboarding/invite'
+    | '/onboarding'
+    | '/projects/$id'
+    | '/projects/new'
+  id:
+    | '__root__'
+    | '/_authed'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify'
+    | '/_authed/_workspace'
+    | '/invite/$id'
+    | '/_authed/_workspace/logs'
+    | '/_authed/_workspace/overview'
+    | '/_authed/_workspace/projects'
+    | '/_authed/_workspace/team'
+    | '/_authed/onboarding/invite'
+    | '/_authed/_workspace/'
+    | '/_authed/onboarding/'
+    | '/_authed/_workspace/projects_/$id'
+    | '/_authed/_workspace/projects_/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
+  VerifyRoute: typeof VerifyRoute
+  InviteIdRoute: typeof InviteIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authed': {
       id: '/_authed'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -88,31 +263,147 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authed/documents': {
-      id: '/_authed/documents'
-      path: '/documents'
-      fullPath: '/documents'
-      preLoaderRoute: typeof AuthedDocumentsRouteImport
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify': {
+      id: '/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof VerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/_workspace': {
+      id: '/_authed/_workspace'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedWorkspaceRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/invite/$id': {
+      id: '/invite/$id'
+      path: '/invite/$id'
+      fullPath: '/invite/$id'
+      preLoaderRoute: typeof InviteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/_workspace/': {
+      id: '/_authed/_workspace/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/logs': {
+      id: '/_authed/_workspace/logs'
+      path: '/logs'
+      fullPath: '/logs'
+      preLoaderRoute: typeof AuthedWorkspaceLogsRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/overview': {
+      id: '/_authed/_workspace/overview'
+      path: '/overview'
+      fullPath: '/overview'
+      preLoaderRoute: typeof AuthedWorkspaceOverviewRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/projects': {
+      id: '/_authed/_workspace/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/team': {
+      id: '/_authed/_workspace/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof AuthedWorkspaceTeamRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/onboarding/': {
+      id: '/_authed/onboarding/'
+      path: '/onboarding'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof AuthedOnboardingIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/onboarding/invite': {
+      id: '/_authed/onboarding/invite'
+      path: '/onboarding/invite'
+      fullPath: '/onboarding/invite'
+      preLoaderRoute: typeof AuthedOnboardingInviteRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/_workspace/projects_/$id': {
+      id: '/_authed/_workspace/projects_/$id'
+      path: '/projects/$id'
+      fullPath: '/projects/$id'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/_workspace/projects_/new': {
+      id: '/_authed/_workspace/projects_/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof AuthedWorkspaceProjectsNewRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
     }
   }
 }
 
+interface AuthedWorkspaceRouteChildren {
+  AuthedWorkspaceLogsRoute: typeof AuthedWorkspaceLogsRoute
+  AuthedWorkspaceOverviewRoute: typeof AuthedWorkspaceOverviewRoute
+  AuthedWorkspaceProjectsRoute: typeof AuthedWorkspaceProjectsRoute
+  AuthedWorkspaceTeamRoute: typeof AuthedWorkspaceTeamRoute
+  AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
+  AuthedWorkspaceProjectsIdRoute: typeof AuthedWorkspaceProjectsIdRoute
+  AuthedWorkspaceProjectsNewRoute: typeof AuthedWorkspaceProjectsNewRoute
+}
+
+const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
+  AuthedWorkspaceLogsRoute: AuthedWorkspaceLogsRoute,
+  AuthedWorkspaceOverviewRoute: AuthedWorkspaceOverviewRoute,
+  AuthedWorkspaceProjectsRoute: AuthedWorkspaceProjectsRoute,
+  AuthedWorkspaceTeamRoute: AuthedWorkspaceTeamRoute,
+  AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
+  AuthedWorkspaceProjectsIdRoute: AuthedWorkspaceProjectsIdRoute,
+  AuthedWorkspaceProjectsNewRoute: AuthedWorkspaceProjectsNewRoute,
+}
+
+const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(
+  AuthedWorkspaceRouteChildren,
+)
+
 interface AuthedRouteChildren {
-  AuthedDocumentsRoute: typeof AuthedDocumentsRoute
+  AuthedWorkspaceRoute: typeof AuthedWorkspaceRouteWithChildren
+  AuthedOnboardingInviteRoute: typeof AuthedOnboardingInviteRoute
+  AuthedOnboardingIndexRoute: typeof AuthedOnboardingIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
-  AuthedDocumentsRoute: AuthedDocumentsRoute,
+  AuthedWorkspaceRoute: AuthedWorkspaceRouteWithChildren,
+  AuthedOnboardingInviteRoute: AuthedOnboardingInviteRoute,
+  AuthedOnboardingIndexRoute: AuthedOnboardingIndexRoute,
 }
 
 const AuthedRouteWithChildren =
   AuthedRoute._addFileChildren(AuthedRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
+  VerifyRoute: VerifyRoute,
+  InviteIdRoute: InviteIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
