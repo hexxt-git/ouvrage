@@ -19,14 +19,17 @@ const otherHref = locale === "en" ? "/fr/" : "/";
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content={text.description} />
         <title>{text.title}</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="alternate" hreflang="en" href={new URL("/", Astro.site)} />
         <link rel="alternate" hreflang="fr" href={new URL("/fr/", Astro.site)} />
         <script is:inline>
             // Same key as next-themes in the app, so both front ends agree before paint.
             (function () {
-                var theme = "system";
+                var theme = "light";
                 try {
-                    theme = localStorage.getItem("theme") || "system";
+                    theme = localStorage.getItem("theme") || "light";
                 } catch (e) {}
                 if (theme === "system")
                     theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -50,7 +53,7 @@ const otherHref = locale === "en" ? "/fr/" : "/";
             <p class="text-lg text-muted">{text.lede}</p>
             <a
                 href="/app/"
-                class="inline-flex h-11 items-center rounded-control bg-brand px-6 font-medium text-brand-ink hover:bg-brand/90"
+                class="inline-flex h-11 items-center rounded-control bg-brand px-6 font-display font-medium text-brand-ink hover:bg-brand/90"
             >
                 {text.cta}
             </a>

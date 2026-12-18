@@ -14,7 +14,7 @@ The docs for the installed version are in `packages/ui/node_modules/@ui-sdk/reac
 ## How Ouvrage uses it
 
 - Styled wrappers live in `packages/ui/src/components/*.tsx`, one file per ui-sdk component, imported as `@ouvrage/ui/<name>`. They pass Tailwind classes built from the semantic tokens in `packages/ui/src/styles/theme.css` and style state through `data-*` attributes (`data-open`, `data-pressed`, `data-invalid`…). Add a wrapper there before using a new ui-sdk component in the app; use the raw `@ui-sdk/react/<name>` entry in the app only when the wrapper would add nothing.
-- No `web.css`: the look is ours (Figma pending). `@ui-sdk/core/layer.css` is imported first in `apps/app/src/index.css`.
+- No `web.css`: the look is ours, from the Figma file named in `CLAUDE.md`. `@ui-sdk/core/layer.css` is imported first in `apps/app/src/index.css`.
 - Every control an agent or person uses is a ui-sdk part: `Button`, `Input`/`Textarea`/`PasswordInput` inside `Field`, `Select`, `AlertDialog`… never a bare `<button>` or `<input>`.
 - Destructive confirms put `data-agent-confirm="<what it does>"` on the confirming `AlertDialogClose value="confirm"`.
 - Tests: Vitest + jsdom in `apps/app` (`src/test/setup.ts` has the jsdom stubs and strict mode; `src/test/trpc.tsx` fakes the API). Every interface gets the agent test from the skill's `references/agent-ready.md`.

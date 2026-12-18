@@ -1,8 +1,12 @@
 # CLAUDE.md
 
 Ouvrage: requirement document creation and management software for enterprise teams (PRDs, BRDs,
-SRSs, FRDs…). English and French. pnpm + Turborepo monorepo. This is the first scaffold; product
-instructions and the Figma design come later, so screens and tokens are placeholders.
+SRSs, FRDs…). English and French. French copy calls the product's documents "cahiers des charges", not
+"documents d'exigences" ("exigence" is only for a single requirement). pnpm + Turborepo monorepo. `project.md` is the
+product goal and decides what to build (Figma holds a lot of scratch work). Built so far: auth, company
+onboarding, workspaces and teams; documents come next. Design source: Figma file `td61vfUaO5AI3ilYg1kvWc`
+("OUVRAGE"): login frame `13:25987`, style sheet (palette, buttons, input) `27:151`. UI must match
+Figma; check a real render against it before calling UI work done.
 
 ## Keeping this file current
 
@@ -15,7 +19,7 @@ instructions and the Figma design come later, so screens and tokens are placehol
 
 ```bash
 docker compose up -d --wait        # Postgres (5433) and RustFS (9010) for local dev only
-cp .env.example .env               # once; then fill OPENROUTER_API_KEY to turn the agent on
+cp .env.example .env               # once; then fill OPENROUTER_API_KEY (agent), PLUNK_API_KEY (email)
 docker compose exec postgres createdb -U postgres ouvrage_test   # once, for DB tests
 pnpm dev                           # every app; migrations run on server start in dev
 pnpm build / typecheck / test      # Turborepo across all packages
@@ -51,14 +55,17 @@ packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system sto
 - In `packages/api`: `routers/` validate, authorize, orchestrate; `store/` is the only database access
   (plus `live.publish`'s NOTIFY); `providers/` is the only network access. Providers (storage, the
   agent) travel in the tRPC context so tests pass stubs: no test makes a network call.
+- Never mock data in the frontend: what a screen shows comes from a tRPC route. Until a feature exists its route
+  serves samples, outside production only. `apps/app/src/test` fakes the API for tests and stories, nothing else.
 - The agent returns what it drafted; the caller decides what is saved. It never gets database access.
-- React Query owns all server state; Zustand (`apps/app/src/stores`) holds device preferences only;
+- React Query owns all server state; there is no other store (theme is next-themes, language is i18next);
   TanStack Router owns navigation and auth guards.
 - No hand-written `useMemo`/`useCallback`/`memo`: the React Compiler does it. Gotcha: it memoizes a
   call with no arguments in render (`currentLocale()` once froze the language select). Pass the
   reactive value in (`localeOf(i18n.resolvedLanguage)`).
 - TypeORM: `synchronize` stays `false`. Every entity change ships a generated migration in the same
-  commit, added to `src/migrations/index.ts`. Migrations are append-only. The schema test in
+  commit, added to `src/migrations/index.ts`. Migrations are append-only (pre-release, the user once
+  chose to rewrite `Init` and reset the DBs instead: only on their say-so). The schema test in
   `packages/api/test/live.test.mjs` fails when entities and migrations drift.
 - UUID primary keys use `@PrimaryGeneratedColumn("uuid")`; the data source sets
   `uuidExtension: "pgcrypto"` (built-in `gen_random_uuid()`) with `installExtensions: false`.
@@ -67,9 +74,33 @@ packages/ui       design tokens, cn(), styled ui-sdk wrappers, design-system sto
 - No secrets in the repo; local values go in the gitignored `.env`. Test credentials only.
 - Comments only for what the code cannot say: mechanics, gotchas, constraints. Never why a change was
   made.
-- Colours come from the theme tokens (`ground`, `surface`, `ink`, `muted`, `line`, `brand`,
-  `danger`, `ring`); check both themes. Every string the user sees goes through i18next with en and fr
-  keys in `apps/app/src/i18n/locales/` (types come from `en.json`).
+- Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
+  `ink`, `ink-soft`, `muted`, `line`, `line-strong`, `edge`, `hover`, `brand`, `brand-hover`,
+  `brand-ink`, `graphite`, `mark`, `danger`, `link`, `positive`, `waiting`, `ring`, `tile-*` for the onboarding icon tile, `chart-1..3`, `person-1..5`); check both themes. Light values are Figma's
+  Graphite palette; dark is derived and keeps borders one step off the surface (the user disliked
+  visible dark borders), except in tables, whose lines must show: `table-line`. Light is the default theme. Type: `font-display` (Wix Madefor Display) for
+  titles, labels, controls, buttons; `font-sans` (Instrument Sans) for body; sizes `text-title`, `text-title-fit`,
+  `text-body`, `text-label`, `text-control`, `text-button`, `text-help`. Every string the user sees
+  goes through i18next with en and fr keys in `apps/app/src/i18n/locales/` (types come from `en.json`).
+- Gotcha: a new `--text-*` size must also go in `cn`'s tailwind-merge config
+  (`packages/ui/src/libs/cn.ts`), or `cn("text-control", "text-ink")` drops the size as a colour.
+- Icons are SVG files used as CSS masks over `currentColor` (`@utility icon-*` in
+  `packages/ui/src/styles/icons.css`, `<Icon name>` in `@ouvrage/ui/icon`); the wordmark likewise
+  (`mask-wordmark` in `apps/app/src/index.css`). Popups are flat: border, no drop shadow.
+- The square logo (the wordmark's O, night on steel) and the favicons are in `apps/web/public`, served at the
+  origin's root for both front ends; `apps/app/index.html` links them with `vite-ignore`.
+- Icons are mostly rectangular with slight rounding: line ends are flat with corners softened by about
+  0.3 of the line width (never `stroke-linecap="round"` pills, never razor sharp), frames have a small
+  `rx` (1 to 1.5), dots are soft squares. Only true curves (sun disc, moon, lens, heads) are round. This
+  overrides Figma's rounded icons: redraw an export before adding it. The
+  "Foundations/Icons" story shows every icon in `ICONS`. Choice cards and step tiles use solid glyphs with
+  cut-outs, mapped from their values in `apps/app/src/components/onboarding/choice-icons.ts`.
+- Inputs, selects and buttons keep the Figma shape (`rounded-control` / `rounded-button`, 8px), in
+  toolbars and tables too: never pills. A reference image sets layout and density, not our shapes.
+  Never draw an icon with a text character (▾ › ✓): add an SVG. Every control shows hover, open and
+  focus states; take state attributes from the ui-sdk docs (an open trigger is `data-open`).
+- Never put a `secondary` button (white, white border) on a white `surface`: it disappears. On a
+  surface use `outline` (or `ghost`); `secondary` only sits on tinted grounds.
 
 ## UI: ui-sdk
 
@@ -91,7 +122,24 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 ## Backend notes
 
 - Auth: Better Auth, email + password, TypeORM adapter (`@hedystia/better-auth-typeorm`), tables
-  owned by our migrations. Mounted before any body parser (it reads the raw body).
+  owned by our migrations. Mounted before any body parser (it reads the raw body). An account signs in
+  only once its address is confirmed with an emailed code (`emailOTP`, also used to reset a password).
+  `AUTH_DEV_CODE` (666666 in `.env.example`) passes beside the real code; the server refuses to start
+  in production with it set.
+- Signing up with a taken address is refused with `USER_ALREADY_EXISTS` (the user's choice: clear over
+  private). Better Auth alone would fake a success and send no code.
+- Workspaces are Better Auth organizations with two roles, `admin` (the `creatorRole`, so the plugin
+  keeps the last one from leaving) and `member`. The session's `activeOrganizationId` picks the one
+  in use; `organizationProcedure` / `adminProcedure` check membership on every call. Reads and
+  onboarding go through `routers/organizations.ts`; invitations, role changes, removal, leaving,
+  renaming and deleting go through Better Auth's own endpoints (`authClient.organization`).
+  `organizations.create` is the only way to make one: it also saves `organization_profile`.
+- An invitation id is the secret in its link. `invitations.join` creates an already verified account
+  for someone who has none; people with an account accept through Better Auth.
+- Presets (`PRESETS` in shared): `rules` for the drafting agent, plus typeface, accent and numbering.
+- Email: `providers/email.ts` (Plunk), templates in `emails.ts`, written in the language of the
+  `x-ouvrage-locale` header. No `PLUNK_API_KEY`: emails go to the server log. Never send test sign-ups
+  to made-up addresses with the key set; bounces hurt the domain.
 - Env is validated by `packages/api/src/env.ts` (`validateEnv` on server start, lenient `env` proxy
   elsewhere). The server imports `@ouvrage/api/env` first so a bad env stops it before auth is built.
 - Live updates: no job queue (by request). A write calls `publish(db, { userIds, event })` inside its
@@ -99,7 +147,17 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   dedicated connection (`startLiveListener`) → `liveBus` → the `live.events` tRPC subscription
   (SSE via `httpSubscriptionLink`) filtered by user → the client invalidates queries
   (`apps/app/src/libs/live.tsx`, `staleKeysFor`). Events carry ids, never rows (8 KB NOTIFY cap).
-  Add new event types to `packages/shared/src/events.ts` and map them in `staleKeysFor`.
+  Add event types to `packages/shared/src/events.ts` and map them in `staleKeysFor`.
+- In `pnpm dev` every tRPC query waits a random 100 to 600 ms (`devDelay` in `trpc.ts`) so loading states
+  show. Build new procedures on `publicProcedure` or one derived from it, never `t.procedure`.
+- Workspace log (`audit_log`, `/logs`): **every feature that changes workspace data records it, in the
+  same change.** Add the action to `LOG_ACTIONS` (`packages/shared/src/logs.ts`, `area.action`), its
+  `logs.actions` wording in en and fr (documents, projects and templates are already worded), call
+  `audit(tx, …)` inside the mutation's transaction, and declare it with `.meta({ audit: "area.action" })`.
+  A mutation not worth logging says `.meta({ audit: false })`; a test fails on one that says neither, but
+  cannot tell whether `audit()` is really called: test that too. Better Auth's endpoints are mapped in
+  `AUDITED_PATHS` (`auth.ts`). Signing in and out goes in the log of every workspace the person is in.
+  Deleting a workspace deletes its log. Every member can read the log.
 - Files: RustFS (S3 API) via `providers/storage.ts`. The browser uploads with a presigned PUT and
   downloads with a presigned GET, both signed for `PUBLIC_URL` and proxied at `/files/` (bucket
   `files`, path-style). Keys are `users/<userId>/<uuid>/<name>`; `downloadUrl` checks the prefix.
@@ -117,9 +175,78 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   next-themes (`attribute="class"`, key `theme`, shared with the Astro landing and the pre-paint
   script in `index.html`; its own script is given a data `type` because it never runs client-side).
 - i18next: languages `en`/`fr`, detector order localStorage (`locale`) then navigator.
-- Routes: `/sign-in`, `/_authed` (loads `me`, opens the live stream, header), `/_authed/documents`.
+- Routes: `/sign-in`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`, `/invite/$id` (signed
+  out, `AuthPage`); `/_authed` (loads `me`, opens the live stream) holds `/onboarding?step=`,
+  `/onboarding/invite` and `/_workspace` (settles on an active workspace or sends to onboarding, then
+  `AppShell`). No settings page: the account menu at the bottom of the sidebar switches workspace,
+  theme and language; workspace settings are on Team.
+- Which screen, step, filter or page is showing belongs in the URL (a route or validated search
+  params), never in `useState`. What the server knows is read from it, not mirrored. A form's pending
+  and error come from its `useMutation` (`unwrap` + `FormError`). `useState` is for what is being typed
+  and for open popups.
+- Guards use `queryClient.fetchQuery`, not `ensureQueryData`: the latter returns invalidated data when
+  no component observes the query.
+- After a change of workspace or membership call `useSettleWorkspace()` and don't navigate as well: the
+  live event does the same and two destinations race.
+- The live stream closes on `pagehide`: pages in the back/forward cache kept theirs open, and six open
+  streams use up HTTP/1.1's connections, so requests hang. Production needs HTTP/2 in front for the
+  same reason (six tabs).
+- Validation lives in `Field` (`packages/ui/src/libs/field-validation.ts`), never in a form: an error shows
+  when focus leaves the field or on submit, and hides on the next input, not while typing. Use native
+  constraints, `check` for other rules (it blocks the submit too), `dependsOn` for a field compared with
+  another, `invalid` only for server errors. Fields swapped in place need a `key`, or the error carries
+  over. A form clears its server error in `onValueChange`. `errorMessage(t, error)` translates Better Auth codes
+  from the `errors` strings.
+- Copy says "email" ("e-mail" in French), never "mail", even where Figma does.
+- Every form that sets a password uses `NewPasswordFields`: typed twice, broken rules listed in red as the
+  field's error (3 at most), no hint before. The rules are in `packages/shared/src/password.ts`; the server
+  checks them too, for new passwords only. Signed-out pages must fit a
+  laptop window about 625px high: the `short:` variant (max-height 800px) tightens them. `Frame` sizes
+  the card and wordmark from the window alone, so the wordmark never moves between steps: it sinks to a quarter
+  showing on short windows, then the content scrolls inside the card, never the page.
+- The wordmark under `Frame` draws itself in once per page load, on whichever page comes first. The
+  grid pattern follows the pointer on the signed-out pages only, never on onboarding.
+- Onboarding and signed-out motion (`common/page-motion.tsx`): `StaggeredPage` raises its parts in one by one (mark them `data-enter`, or a chip
+  group `data-enter-each`); `leavePage` fades the whole page up and is awaited before the next one
+  mounts; `AuthPage` does that on every navigation away. Step buttons go in `StepActions`: Back and the main button, each one chip column wide, Skip below.
+- A dialog's buttons fill its width in two equal columns: Cancel on the left, the main button on the right.
+- Inviting people: `PeopleTable` (email field over a table, a Member/Admin switch per row) in onboarding and
+  the Team dialog; its height is fixed so the page doesn't move as rows are added.
+- Tables: `@ouvrage/ui/table` (striped rows, 72px tall with two lines of text; 48px and one line only in Logs, toolbar, footer, `TableSortHeader`: sorting is
+  on the column names, never a separate select); `TeamTable` is the model to follow. Long lists use
+  `VirtualRows` (`@ouvrage/ui/virtual-rows`) with `useInfiniteQuery`, as `LogsTable` does. Code that
+  reads a TanStack virtualizer needs `"use no memo"`: it is a mutable object.
+- Anything that scrolls is `relative`: `sr-only` text is absolutely positioned, escapes a static scroller and makes
+  the whole document scroll.
+- `/overview` reads `overview.get`; its recent activity is the top of the workspace log.
+- `/` opens `/overview`: sign-in, sign-up and onboarding all end there, unless a `redirect` was asked for.
+- A project holds many documents (PRDs, cahiers des charges…). Kinds and draft/review/approved belong to a document,
+  never to a project: a project's progress is "2 of 4 approved" (never a percentage) and its status follows from its
+  documents (`projectStatus`). Projects are stored; documents aren't yet, so a stored project lists the `kinds`
+  picked in the wizard as `planned` documents. `projects.list`,
+  `overview.get` and `documents.recent` add samples (`packages/api/src/samples.ts`) outside production:
+  remove them as documents and AI findings are built. `/projects/$id` is a stub, and
+  a sidebar entry without an address (Templates, Knowledge base) only shows an error toast.
+- A form with several parts is a page of steps (`NewProjectPage`, `/projects/new?step=`), not a dialog: `Stepper`, the
+  fields and Back / "Next: …" in a column, a live preview filling the rest. Nothing is saved before the last step.
+  `project_member` holds who works on a project; it grants no access, every member of the workspace sees them all.
+- Whatever loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) the size of what is coming, inside `Loading` (or a
+  table with `aria-busy`); never a blank, a "Loading" line, a zero or the empty message. A failed query has its own
+  message. Each page has a Loading story (`withApp(path, LOADING)`). `AppShellSkeleton` shows while the guards run.
+- Components used by several features live in `components/common`; the rest sit in their feature's folder, where
+  `*-page.tsx` is a whole page and `*-view.ts` its URL state.
+- Pages don't scroll on a laptop window: the header and filters stay and the list scrolls inside itself. Long lists
+  load more as they scroll (`useInfiniteQuery` with a server cursor, plus `LoadMore` or `VirtualRows`), never pages.
+- Status pills are `Badge` tones (`positive`, `waiting`, `negative`, `neutral`). `Avatar` and `AvatarStack` colour
+  people by a hash of their email, so always pass it. List filters with few choices use `FilterTabs`.
+- What just happened is a toast: `toast.success(…)` or `toast.error(…)` from `@ouvrage/ui/toast`, shown by `AppToaster`
+  (app root and Storybook preview). Never an inline status line. Errors about a form stay in the form.
 - Storybook (in `apps/app/.storybook`) loads app stories and `packages/ui` stories, with theme and
-  language toolbars. `typescript` in `apps/app` is TS6 for Storybook's docgen; `tsc` is TS7
+  language toolbars. Four groups: Foundations, Components (one story each, showing every state), App
+  (bigger parts), Pages (one story per real state). Keep it small: no play functions or other
+  automation, no docs pages, no story per prop. `withApp` (`src/test/stories.tsx`) gives a story the
+  router, a fake API and sample people; `.storybook/fake-auth.ts` accepts every auth call. A page story
+  sets `parameters.bare`. `typescript` in `apps/app` is TS6 for Storybook's docgen; `tsc` is TS7
   (`@typescript/native`).
 
 ## Testing
