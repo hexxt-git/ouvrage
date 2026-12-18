@@ -3,6 +3,20 @@
 Requirement document creation and management for enterprise teams: PRDs, BRDs, SRSs and functional
 specs, in English and French.
 
+## Live demo
+
+https://ih-c2c.ideacrafters.com (online until 20 December 2026)
+
+Sign in at https://ih-c2c.ideacrafters.com/app/ with any of these accounts, all in the workspace "Atlas Conseil":
+
+| Email               | Password             | Role   |
+| ------------------- | -------------------- | ------ |
+| `sara@example.com`  | `Atlas-f46f95884505` | Admin  |
+| `karim@example.com` | `Atlas-f46f95884505` | Admin  |
+| `leila@example.com` | `Atlas-f46f95884505` | Member |
+| `nadia@example.com` | `Atlas-f46f95884505` | Member |
+| `yanis@example.com` | `Atlas-f46f95884505` | Member |
+
 ## Run it
 
 ```bash
