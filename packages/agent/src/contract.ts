@@ -1,6 +1,8 @@
 import type {
     Answer,
     AssistantMessage,
+    AuditFactProposals,
+    AuditFieldsFound,
     AssistantStep,
     CompanyFacts,
     Comparison,
@@ -95,6 +97,11 @@ export type ImportedFile = {
 };
 
 export type GivenFile = { name: string; markdown: string };
+
+/** A cahier des charges to audit, as the editor has its text. */
+export type AuditInput = { markdown: string; locale: Locale };
+/** What the document says: proposed facts of the purchase and the fields, each where it stands. Nothing is judged. */
+export type AuditRead = { facts: AuditFactProposals; fields: AuditFieldsFound };
 
 /** A question already dealt with. `answer` is null when it was skipped or waits for a colleague. */
 export type AskedQuestion = Pick<Interview["steps"][number], "question" | "status" | "answer" | "source">;
@@ -238,6 +245,8 @@ export type Agent = {
         options?: RunOptions & { onSection?: (section: DraftPreviewSection) => void },
     ): Promise<DraftPreviewSection[]>;
     review(input: ReviewInput, options?: RunOptions): Promise<FoundIssue[]>;
+    /** Reads a cahier des charges for its audit: the rules are applied by the caller, in code. */
+    audit(input: AuditInput, options?: RunOptions): Promise<AuditRead>;
     /** Who a company is, from its own website. */
     research(input: ResearchInput, options?: RunOptions): Promise<CompanyFound>;
     /** `asked` and `settled` are for the list of questions. */

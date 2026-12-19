@@ -20,6 +20,8 @@ export type LiveEvent =
     | { type: "sources.changed"; organizationId: string }
     /** The interview of one project moved on by itself: its draft was written, or a colleague answered. */
     | { type: "interview.changed"; organizationId: string; projectId: string }
+    /** A workspace's audits changed: one was added, read, confirmed or removed. */
+    | { type: "audits.changed"; organizationId: string }
     /** The reading of a company's website moved on, for the person whose onboarding it is. */
     | { type: "research.changed" }
     /** The user joined, left or was removed from a workspace. */

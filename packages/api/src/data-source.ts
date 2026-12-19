@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
 import { agentEntities } from "./entities/agent.js";
+import { auditEntities } from "./entities/audit.js";
 import { authEntities } from "./entities/auth.js";
 import { documentEntities } from "./entities/document.js";
 import { interviewEntities } from "./entities/interview.js";
@@ -18,6 +19,7 @@ export const entities = [
     ...documentEntities,
     ...interviewEntities,
     ...agentEntities,
+    ...auditEntities,
 ];
 
 export function dataSourceOptions(url = env.DATABASE_URL): DataSourceOptions {

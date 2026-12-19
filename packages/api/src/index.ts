@@ -8,6 +8,7 @@ export { createCallerFactory, createContext, type Context } from "./trpc.js";
 export { liveBus, publish, startLiveListener, LIVE_CHANNEL, type LiveListener } from "./live.js";
 export { findImage, IMAGE_CACHE_SECONDS } from "./images.js";
 export { startReading } from "./reading.js";
+export { startAuditing } from "./auditing.js";
 export { reviewNext, scheduleReview, startReviewer, type Reviewer } from "./review.js";
 export { SEED_PEOPLE, SEED_SLUG, seedContent, seedWorkspace } from "./seed.js";
 export { storage, type Storage } from "./providers/storage.js";

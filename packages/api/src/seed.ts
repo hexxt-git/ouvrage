@@ -16,8 +16,10 @@ import { newState, type State } from "./interview/state.js";
 import { publish } from "./live.js";
 import type { Storage } from "./providers/storage.js";
 import { userPrefix } from "./reading.js";
+import { SEED_AUDITS } from "./seed-audits.js";
 import { SEED_SOURCES } from "./seed-knowledge.js";
 import { SEED_PROJECTS, type SeedInterview, type SeedProject } from "./seed-projects.js";
+import { dateAudit, insertAudit, settleAudit } from "./store/audits.js";
 import { saveInterviewState } from "./store/interviews.js";
 import { storeIssues } from "./store/issues.js";
 import { insertLog, type NewLog } from "./store/logs.js";
@@ -203,7 +205,14 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
             if (!id || documents.length) projects.push({ project, id, documents });
         }
         const sources = SEED_SOURCES.filter(({ title }) => !knownSources.has(title));
-        if (!projects.length && !sources.length) return 0;
+        const knownAudits = await alreadyAdded(
+            tx,
+            organizationId,
+            "audit.created",
+            SEED_AUDITS.map(({ name }) => name),
+        );
+        const audits = SEED_AUDITS.filter(({ name }) => !knownAudits.has(name));
+        if (!projects.length && !sources.length && !audits.length) return 0;
 
         const now = Date.now();
         const at = (daysAgo: number) => new Date(now - daysAgo * DAY_MS);
@@ -355,12 +364,53 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
             await dateSource(tx, id, { at: at(daysAgo), summary });
             await log("knowledge.added", title, source);
         }
+
+        for (const seeded of audits) {
+            const { name, title, by, daysAgo, locale, markdown, proposals, fields } = seeded;
+            const { bytes, mime } = await exportDocument(
+                {
+                    title,
+                    kind: "cdc",
+                    status: "draft",
+                    version: null,
+                    markdown,
+                    locale,
+                    company: WORKSPACE.name,
+                    project: "",
+                    client: "",
+                    date: at(daysAgo),
+                    preset: "corporate",
+                },
+                "pdf",
+            );
+            const key = `${userPrefix(idOf(by))}${randomUUID()}/${name}`;
+            await storage.put(key, bytes, mime);
+            const id = await insertAudit(tx, {
+                organizationId,
+                createdById: idOf(by),
+                name,
+                key,
+                mime,
+                size: bytes.length,
+            });
+            await settleAudit(tx, id, {
+                status: "ready",
+                title,
+                markdown,
+                incomplete: null,
+                proposals,
+                fields,
+            });
+            await dateAudit(tx, id, at(daysAgo));
+            await log("audit.created", name, seeded);
+        }
         await sortLog(tx, organizationId);
 
         const userIds = await memberUserIds(tx, organizationId);
         await publish(tx, { userIds, event: { type: "projects.changed", organizationId } });
         await publish(tx, { userIds, event: { type: "sources.changed", organizationId } });
+        await publish(tx, { userIds, event: { type: "audits.changed", organizationId } });
         await publish(tx, { userIds, event: { type: "log.added", organizationId } });
-        return projects.length + sources.length;
+        return projects.length + sources.length + audits.length;
     });
 }
