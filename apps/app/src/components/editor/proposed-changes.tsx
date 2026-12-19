@@ -6,15 +6,14 @@ import { Button as BaseButton } from "@ui-sdk/react/button";
 import { Button } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
-import { IconButton } from "@ouvrage/ui/icon-button";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { useChangeName } from "./change-name";
 import type { Settle } from "./changes";
 import { diffWords, type DiffPart } from "./diff";
-import { around } from "./diff-view";
 import { acceptChanges, changesFor, goToChange, rejectChanges, useEditable, useReview } from "./review";
 
 const smallButton = "h-8 px-3 text-sm tracking-normal";
+const sectionButton = "h-7 px-2 text-[13px] tracking-normal";
 const focusClass = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 /** The words kept on each side of a change, in characters: the whole sentence is in the text. */
 const CONTEXT = 36;
@@ -57,60 +56,61 @@ export function ProposedChanges({
         >
             {groups.map(({ name, edits }) => {
                 const first = edits.find(changeOf);
+                const here = edits.flatMap((edit) => changeOf(edit) ?? []);
+                const [state, ...others] = new Set(edits.map((edit) => edit.state));
+                const told = !first && !others.length;
                 return (
                     <section key={edits[0]!.id} aria-label={name} className="flex flex-col gap-1.5">
-                        {first ? (
-                            <BaseButton
-                                onClick={() => goTo(first)}
-                                className={cn(
-                                    "max-w-full cursor-pointer self-start truncate rounded-sm text-sm leading-5 font-semibold text-ink hover:text-link",
-                                    focusClass,
-                                )}
-                            >
-                                {name}
-                            </BaseButton>
-                        ) : (
-                            <p className="truncate text-sm leading-5 font-semibold text-ink-soft">{name}</p>
-                        )}
+                        <div className="flex min-h-7 items-center justify-between gap-2">
+                            {first ? (
+                                <BaseButton
+                                    onClick={() => goTo(first)}
+                                    className={cn(
+                                        "min-w-0 cursor-pointer truncate rounded-sm text-sm leading-5 font-semibold text-ink hover:text-link",
+                                        focusClass,
+                                    )}
+                                >
+                                    {name}
+                                </BaseButton>
+                            ) : (
+                                <p className="min-w-0 truncate text-sm leading-5 font-semibold text-ink-soft">
+                                    {name}
+                                </p>
+                            )}
+                            {told && <Became state={state!} />}
+                            {first && editable && (
+                                <span className="-me-2 flex shrink-0">
+                                    <Button
+                                        variant="ghost"
+                                        aria-label={t("editor.rejectIn", { section: name })}
+                                        className={cn(sectionButton, "text-muted")}
+                                        onClick={() => onSettle(rejectChanges(editor, here), "rejected")}
+                                    >
+                                        {t("editor.reject")}
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        aria-label={t("editor.acceptIn", { section: name })}
+                                        className={cn(sectionButton, "text-added-mark hover:text-added-mark")}
+                                        onClick={() => onSettle(acceptChanges(editor, here), "accepted")}
+                                    >
+                                        {t("editor.accept")}
+                                    </Button>
+                                </span>
+                            )}
+                        </div>
                         <ul className="flex flex-col gap-1.5">
-                            {edits.map((edit) => {
-                                const change = changeOf(edit);
-                                return (
-                                    <li key={edit.id} className="flex items-center gap-1">
-                                        <ChangedLines edit={edit} onOpen={change && (() => goTo(edit))} />
-                                        {change && editable ? (
-                                            <span className="flex shrink-0">
-                                                <IconButton
-                                                    icon="add"
-                                                    iconClassName="rotate-45"
-                                                    side="top"
-                                                    label={t("editor.rejectIn", { section: name })}
-                                                    className="size-7.5"
-                                                    onClick={() =>
-                                                        onSettle(rejectChanges(editor, [change]), "rejected")
-                                                    }
-                                                />
-                                                <IconButton
-                                                    icon="check"
-                                                    side="top"
-                                                    label={t("editor.acceptIn", { section: name })}
-                                                    className="size-7.5"
-                                                    onClick={() =>
-                                                        onSettle(acceptChanges(editor, [change]), "accepted")
-                                                    }
-                                                />
-                                            </span>
-                                        ) : (
-                                            <Became state={edit.state} />
-                                        )}
-                                    </li>
-                                );
-                            })}
+                            {edits.map((edit) => (
+                                <li key={edit.id} className="flex flex-col gap-1">
+                                    <ChangedLines edit={edit} onOpen={changeOf(edit) && (() => goTo(edit))} />
+                                    {!told && !changeOf(edit) && <Became state={edit.state} />}
+                                </li>
+                            ))}
                         </ul>
                     </section>
                 );
             })}
-            {editable && waiting.length > 1 && (
+            {editable && groups.filter(({ edits }) => edits.some(changeOf)).length > 1 && (
                 <div className="flex justify-end gap-1.5">
                     <Button
                         variant="outline"
@@ -141,7 +141,7 @@ function ChangedLines({
     onOpen: (() => void) | undefined;
 }) {
     const boxClass = cn(
-        "block min-w-0 flex-1 overflow-hidden rounded-button text-start font-sans text-sm leading-5 text-ink",
+        "block w-full overflow-hidden rounded-button text-start font-sans text-sm leading-5 text-ink",
         state === "rejected" && "opacity-55",
     );
     if (blocks || image || !before)
@@ -193,6 +193,13 @@ const Line = ({ side, children }: { side: "removed" | "added"; children: ReactNo
 
 const struck = "line-through decoration-removed-mark decoration-[1.5px]";
 
+/** What stays between two changes, or before the `first` and after the `last`, cut down to the words next to them. */
+function around(text: string, first: boolean, last: boolean) {
+    const start = first ? "" : text.slice(0, CONTEXT);
+    const end = last ? "" : text.slice(-CONTEXT);
+    return start.length + end.length >= text.length ? text : `${start}…${end}`;
+}
+
 /** One side of the change, with a few words around it. */
 function Excerpt({ parts, side }: { parts: DiffPart[]; side: "removed" | "added" }) {
     // A line that only goes or only comes has no words to tell from the others.
@@ -201,7 +208,7 @@ function Excerpt({ parts, side }: { parts: DiffPart[]; side: "removed" | "added"
         return side === "added" ? text : <del className={struck}>{text}</del>;
     }
     return parts.map(({ type, text }, index) => {
-        if (type === "same") return around(text, index === 0, index === parts.length - 1, CONTEXT);
+        if (type === "same") return around(text, index === 0, index === parts.length - 1);
         if (type !== side) return null;
         return side === "added" ? (
             <ins key={index} className="font-semibold text-added-mark no-underline">
@@ -218,16 +225,14 @@ function Excerpt({ parts, side }: { parts: DiffPart[]; side: "removed" | "added"
 /** What became of a change that no longer waits. */
 function Became({ state }: { state: ProposedEdit["state"] }) {
     const { t } = useTranslation();
-    const label = t(`editor.became.${state}`);
-    if (state === "pending")
-        return <span className="w-20 shrink-0 ps-1.5 text-[13px] leading-4.5 text-muted">{label}</span>;
     return (
-        <span className="flex size-7.5 shrink-0 items-center justify-center">
-            <Icon
-                name={state === "accepted" ? "check" : "add"}
-                className={cn("size-4", state === "accepted" ? "text-added-mark" : "rotate-45 text-muted")}
-            />
-            <span className="sr-only">{label}</span>
+        <span
+            className={cn(
+                "shrink-0 text-[13px] leading-4.5 font-medium",
+                state === "accepted" ? "text-added-mark" : "text-muted",
+            )}
+        >
+            {t(`editor.became.${state}`)}
         </span>
     );
 }

@@ -231,12 +231,16 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - The chat and the checks are one agent (the user's call), with one list of issues (`packages/agent/src/tools/issues.ts`):
   `assist` answers, `review` reads along and never writes to anyone. Both know the list, what was said and what changed
   (`answeredText`, `reviewedText`), and both change the list through `changeIssues`. Asked whether a document is good, it marks
-  the text and replies in a sentence or two. An issue stays until its passage goes or the agent clears it;
+  the text and replies in a sentence or two. An issue only says what is wrong: it holds no fix (the user's call; `document_issue.suggestion`
+  is an unused column). "Fix with assistant" asks the assistant (`issue` in `documents.ask`); a change says which issues it settles
+  (`issueId`, `settles`). While it waits it stands for them in the text and the list says "Fix proposed"; accepted, they go
+  (`settledBy`), rejected, they are back. An issue stays until its passage goes, such a change is accepted or the agent clears it;
   a quick check may only clear one by quoting words that changed. Both are also told what the interview settled (`preparedFor`).
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
   moment; four seconds' rest brings it forward. A text read before is read without thinking (2 seconds instead of 14); the first
   reading and "Check now" think. A claim is an advisory lock on one connection: store only through its `runner`.
   Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
+  While people write it finds no fault with wording it proposed and they accepted (`accepted`), or fixing would never end.
   Only the sections changed since `reviewedText` are read, the whole when much changed. `documents.check` (the "Check now" button) has
   all of it read at once, even one read already.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
@@ -341,11 +345,12 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - `/projects/$id/documents/$documentId` (`components/editor`): the document editor, Tiptap 3 with Markdown in and out.
   The chat on the left (resized, hidden), the text at 800px on the right, under a strip of the document's details; the outline is marks
   at the edge that open into names on hover. No tabs (the user's call). Issues are listed, a line each, in one island with the
-  files and the input (`chat-issues.tsx`), open by default. What is proposed, by an issue or by the assistant, is shown once (the user's call: no
+  files and the input (`chat-issues.tsx`), open by default. What is proposed is shown once (the user's call: no
   popover, no bar): `review.ts`, the ProseMirror plugin that keeps issues on their passages, strikes the old words and
   writes the new ones in the sentence, and only whole passages to add are green blocks. One is settled at a time, on the strip under its
   line (`SettleLine`: `settle-issue.tsx`, `changes.tsx`), whose words share a line with the buttons only when they fit. The answer shows each change under its section's name, the old
-  line and the new one cut to the words around it (`proposed-changes.tsx`); its own words are plain text. Never a background inside a
+  line and the new one cut to the words around it (`proposed-changes.tsx`); Reject and Accept are words beside that name, for the whole section
+  (the user's call: no icons beside each line); its own words are plain text. Never a background inside a
   background there (the user's call). What is missing has no words to underline: `Gaps` writes it where it should be. What one sends goes to the top
   of the chat, its answer under it. The assistant suggests no requests (the user's call; `document.suggestions` is an unused column). `?version=` opens the history.
   An image's width counts on a page `TEXT_WIDTH` wide and is drawn as a share of the text, except in a cell.

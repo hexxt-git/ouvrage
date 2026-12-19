@@ -86,7 +86,7 @@ test("every seeded version differs from the one before, and every issue stands i
                 if (!issue.against) continue;
                 const other = documents.find((document) => document.title === issue.against.title);
                 const otherText = readText(other.versions.at(-1).markdown);
-                assert.ok(stands(otherText, { ...issue.against, suggestion: null }), issue.summary);
+                assert.ok(stands(otherText, issue.against), issue.summary);
             }
         }
 });

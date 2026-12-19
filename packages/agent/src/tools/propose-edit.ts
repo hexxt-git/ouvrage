@@ -12,7 +12,23 @@ import {
     type Section,
 } from "../sections.js";
 
-export type EditProposal = Pick<ProposedEdit, "section" | "before" | "after" | "image" | "blocks">;
+import type { ListedIssue } from "./issues.js";
+
+export type EditProposal = Pick<
+    ProposedEdit,
+    "section" | "before" | "after" | "image" | "blocks" | "settles"
+>;
+
+const settlesSchema = Type.Array(Type.String(), {
+    description:
+        "The ids of the open issues that are settled once this is accepted, from the list: the change must answer what each one says. Empty for a change that only touches the same words.",
+});
+
+function settled(issues: ListedIssue[], named: string[] = []): Pick<EditProposal, "settles"> {
+    const unknown = named.filter((id) => !issues.some((issue) => issue.id === id && !issue.dismissed));
+    if (unknown.length) throw new Error(`No open issue is called ${unknown.join(", ")}.`);
+    return named.length ? { settles: named } : {};
+}
 
 const numberOf = (heading: string) => /^(\d+(?:\.\d+)*)[.)]?\s/.exec(heading)?.[1];
 
@@ -48,6 +64,7 @@ export const proposeEditTool = (
     markdown: string,
     edits: EditProposal[],
     settle: (markdown: string) => string = (text) => text,
+    issues: ListedIssue[] = [],
 ) => {
     const sections = sectionsOf(markdown);
     return defineTool({
@@ -65,6 +82,7 @@ export const proposeEditTool = (
                 description:
                     "What goes in its place, as plain text; empty to delete the passage. When `before` is empty, the Markdown to add.",
             }),
+            settles: settlesSchema,
         }),
         execute: async (_, given) => {
             const found = named(sections, given.section);
@@ -97,7 +115,7 @@ export const proposeEditTool = (
                 );
             if (before && edits.some((edit) => edit.section === heading && edit.before === before))
                 throw new Error("You already proposed a change to this passage.");
-            edits.push({ section: heading, before, after });
+            edits.push({ section: heading, before, after, ...settled(issues, given.settles) });
             return {
                 content: [{ type: "text" as const, text: "Proposed." }],
                 details: { edits: edits.length },
@@ -111,6 +129,7 @@ export const replaceBlocksTool = (
     markdown: string,
     edits: EditProposal[],
     settle: (markdown: string) => string = (text) => text,
+    issues: ListedIssue[] = [],
 ) =>
     defineTool({
         name: "replace_blocks",
@@ -131,6 +150,7 @@ export const replaceBlocksTool = (
                 description:
                     "The Markdown that takes their place, with everything that stays, its links and bold included. Empty to delete them.",
             }),
+            settles: settlesSchema,
         }),
         execute: async (_, given) => {
             const { heading } = named(sectionsOf(markdown), given.section)[0]!;
@@ -160,7 +180,13 @@ export const replaceBlocksTool = (
             const before = replaced.flatMap(({ lines }) => lines).join("\n");
             if (edits.some((edit) => edit.section === heading && edit.before && before.includes(edit.before)))
                 throw new Error("You already proposed a change in there.");
-            edits.push({ section: heading, before, after: settle(given.after.trim()), blocks: true });
+            edits.push({
+                section: heading,
+                before,
+                after: settle(given.after.trim()),
+                blocks: true,
+                ...settled(issues, given.settles),
+            });
             return {
                 content: [{ type: "text" as const, text: "Proposed." }],
                 details: { edits: edits.length },

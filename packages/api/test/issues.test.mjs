@@ -9,7 +9,6 @@ const issue = (patch) => ({
     section: "2. Scope",
     summary: "",
     explanation: "",
-    suggestion: null,
     against: null,
     dismissed: false,
     ...patch,
@@ -85,11 +84,9 @@ second line
     assert.ok(!open({ quote: "widths" }, text));
 });
 
-test("something absent is open until it is added to its section", () => {
-    const suggestion = "The supplier gives:\n\n- a plan\n- a price";
-    assert.ok(open({ suggestion }));
-    assert.ok(!open({ suggestion, section: "Gone" }));
-    assert.ok(!open({ suggestion }, TEXT.replace("### 2.1", `${suggestion}\n\n### 2.1`)));
+test("something absent is open while its section is there", () => {
+    assert.ok(open({}));
+    assert.ok(!open({ section: "Gone" }));
 });
 
 test("the score is the share of written sections without an open issue", () => {

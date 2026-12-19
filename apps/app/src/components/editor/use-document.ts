@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import {
     withDetail,
+    withSettled,
     type AssistantMessage,
     type AssistantStep,
     type DetailId,
@@ -96,12 +97,7 @@ export function useDocumentActions(id: string) {
         },
         settleEdits(edits: string[], state: EditState) {
             if (!edits.length) return;
-            patch(({ messages }) => ({
-                messages: messages.map((message) => ({
-                    ...message,
-                    edits: message.edits.map((edit) => (edits.includes(edit.id) ? { ...edit, state } : edit)),
-                })),
-            }));
+            patch(({ messages, issues }) => withSettled(messages, issues, edits, state));
             settle.mutate({ id, edits, state });
         },
     };
@@ -137,6 +133,8 @@ export type Question = {
     files?: File[];
     /** The question of the list whose answer it puts in the text. */
     answered?: string;
+    /** The issue it asks to fix. */
+    issue?: string;
 };
 /** A question on its way: what has come of the answer, or why there is none. `off` can't be tried again. */
 export type Answering = Question & {

@@ -143,6 +143,7 @@ async function* written(ctx: Asking, request: Request): Events {
         textAtLastAnswer(ctx.db, document.id),
         preparedFor(ctx.db, ctx.organizationId, document.project.id, document.id),
     ]);
+    const issue = issues.find(({ id, dismissed }) => id === input.issue && !dismissed)?.id;
     const edits: ProposedEdit[] = [];
     const steps: AssistantStep[] = [];
     let files: GivenFiles | undefined;
@@ -171,6 +172,7 @@ async function* written(ctx: Asking, request: Request): Events {
                         offers: offersFor(document, locked),
                         history: saidIn(document.messages),
                         issues,
+                        issue,
                         prepared,
                         others,
                         edited:
@@ -191,7 +193,7 @@ async function* written(ctx: Asking, request: Request): Events {
                         onDraw: () => emit({ type: "drawing" }),
                         onStep,
                         onEdit: (made) => {
-                            const edit = proposed(made);
+                            const edit = proposed({ issueId: issue ?? null, ...made });
                             edits.push(edit);
                             emit({ type: "edit", edit });
                         },

@@ -7,7 +7,15 @@ import { blocksAt, blocksFrom, deleteBlocks, duplicateBlocks, moveBlocks, putBlo
 import { editorExtensions } from "./extensions";
 import { closeFind, findOf, openFind, replaceAllFound, replaceFound, searchFor, stepFind } from "./find";
 import { foldAll, foldsOf, setFolded, unfoldAt } from "./folds";
-import { acceptChanges, openIssue, proposeEdits, reviewOf, setIssues } from "./review";
+import {
+    acceptChanges,
+    openIssue,
+    proposedIn,
+    proposeEdits,
+    rejectChanges,
+    reviewOf,
+    setIssues,
+} from "./review";
 import { showText } from "./show-text";
 import {
     alignSpan,
@@ -267,7 +275,6 @@ const issue = (section: string, quote: string): ReviewIssue => ({
     quote,
     summary: "",
     explanation: "",
-    suggestion: "40 seats",
     dismissed: false,
     against: null,
 });
@@ -321,6 +328,47 @@ test("a change leaves the formatting and the links of the words that stay, and t
     expect(markdown()).toContain("**Wait**: see [the minutes](https://example.com/a) for 12 working days.");
     expect(markdown()).toContain("Doctors.");
     expect(markdown()).toMatch(/## Users\n[\s\S]*Nurse/);
+});
+
+test("an issue a change settles is shown by the change alone, and several additions to a section all stand", () => {
+    const own = issue("2.1 Surfaces", "30 seats");
+    const missing = { ...issue("4. Delivery", ""), id: "m", quote: null, category: "missing" as const };
+    setIssues(editor, [own, missing]);
+    const add = (id: string, after: string) => ({ ...edit("4. Delivery", "", after), id, settles: ["m"] });
+    proposeEdits(editor, [
+        { ...edit("2.1 Surfaces", "30 seats", "40 seats"), settles: ["x"] },
+        add("a", "First."),
+        add("b", "Second."),
+    ]);
+    const review = () => reviewOf(editor.state);
+    expect(review().open).toEqual([]);
+    expect(proposedIn(review()).map(({ issue }) => issue.id)).toEqual(["x", "m", "m"]);
+    expect(review().changes).toHaveLength(3);
+    rejectChanges(editor, [review().changes[0]!]);
+    expect(review().open.map(({ id }) => id)).toEqual(["x"]);
+    acceptChanges(editor, review().changes);
+    expect(markdown()).toMatch(/First\.\n\nSecond\./);
+});
+
+test("an issue goes with the words an accepted change rewrites, even if nobody said it settles it", () => {
+    setIssues(editor, [issue("2.1 Surfaces", "30 seats")]);
+    const ids = () => reviewOf(editor.state).open.map(({ id }) => id);
+    expect(ids()).toEqual(["x"]);
+    proposeEdits(editor, [edit("2.1 Surfaces", "30 seats", "30 or 40 seats")]);
+    expect(ids()).toEqual(["x"]);
+    acceptChanges(editor, reviewOf(editor.state).changes);
+    expect(ids()).toEqual([]);
+    editor.commands.undo();
+    expect(ids()).toEqual(["x"]);
+});
+
+test("a change that a newer one replaced is still known, so that it isn't proposed again", () => {
+    const first = { ...edit("2.1 Surfaces", "30 seats", "40 seats"), id: "first" };
+    proposeEdits(editor, [first]);
+    proposeEdits(editor, [{ ...first, id: "second", after: "50 seats" }]);
+    const { edits, seen } = reviewOf(editor.state);
+    expect(edits.map(({ id }) => id)).toEqual(["second"]);
+    expect(seen).toEqual(["first", "second"]);
 });
 
 test("another's edits in a table stay in their cells", () => {

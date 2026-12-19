@@ -12,7 +12,7 @@ import type { Db } from "./db.js";
 import { UUID } from "./projects.js";
 
 const ISSUE = `json_build_object('id', i."id", 'category', i."category", 'quote', i."quote", 'section', i."section",
-    'summary', i."summary", 'explanation', i."explanation", 'suggestion', i."suggestion", 'against', i."against",
+    'summary', i."summary", 'explanation', i."explanation", 'against', i."against",
     'dismissed', i."dismissed")`;
 
 /** Everything the review ever found in a document, open or not. */
@@ -89,13 +89,12 @@ export async function issuesCaught(db: Db, organizationId: string): Promise<numb
     return row!.caught;
 }
 
-const values = ({ category, quote, section, summary, explanation, suggestion, against }: FoundIssue) => [
+const values = ({ category, quote, section, summary, explanation, against }: FoundIssue) => [
     category,
     quote,
     section,
     summary,
     explanation,
-    suggestion,
     against && JSON.stringify(against),
 ];
 
@@ -103,13 +102,13 @@ export async function storeIssues(tx: Db, documentId: string, { added, changed, 
     for (const issue of added)
         await tx.query(
             `INSERT INTO "document_issue" ("documentId", "category", "quote", "section", "summary", "explanation",
-                                           "suggestion", "against") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                                           "against") VALUES ($1, $2, $3, $4, $5, $6, $7)`,
             [documentId, ...values(issue)],
         );
     for (const { id, issue } of changed)
         await tx.query(
             `UPDATE "document_issue" SET "category" = $2, "quote" = $3, "section" = $4, "summary" = $5,
-                 "explanation" = $6, "suggestion" = $7, "against" = $8 WHERE "id" = $1`,
+                 "explanation" = $6, "against" = $7 WHERE "id" = $1`,
             [id, ...values(issue)],
         );
     if (gone.length) await tx.query(`DELETE FROM "document_issue" WHERE "id" = ANY($1)`, [gone]);

@@ -76,7 +76,6 @@ const QUICKLY = {
     section: "2. Energy",
     summary: "“Quickly” can't be tested",
     explanation: "Nobody can refuse a slow one.",
-    suggestion: "Generators start within 10 seconds and cover the depot.",
     against: null,
 };
 const WARRANTY = {
@@ -85,7 +84,6 @@ const WARRANTY = {
     section: "3. Penalties",
     summary: "No ceiling for the penalties",
     explanation: "They could grow without end.",
-    suggestion: "Penalties stop at 10% of the price.",
     against: null,
 };
 
@@ -450,8 +448,75 @@ test("projects and the overview follow the open issues", { skip }, async () => {
     const [issue] = (await api().documents.get({ id })).issues.filter(({ quote }) => quote === null);
     await api().documents.dismissIssue({ id, issueId: issue.id, dismissed: true });
     assert.equal((await project()).issues, 1);
-    await edit(id, QUICKLY.quote, QUICKLY.suggestion);
+    await edit(id, "start quickly", "start within 10 seconds");
     assert.deepEqual([(await project()).status, (await project()).issues], ["inProgress", 0]);
     assert.equal(await listed("inProgress"), 0);
     assert.equal((await api().overview.get()).caught, before.caught + 2, "settled ones still count");
 });
+
+test(
+    "an issue goes once the changes proposed for it are accepted, and stays if one is rejected",
+    { skip },
+    async () => {
+        const document = await written();
+        const { id } = document;
+        await drain(reviewer(document, [QUICKLY, WARRANTY]));
+        const issues = async () => (await api().documents.get({ id })).issues;
+        const { id: missing } = (await issues()).find(({ quote }) => quote === null);
+        const asked = [];
+        const assist = async (input, { onEdit }) => {
+            asked.push(input.issue);
+            const edits = ["Penalties stop at 10%.", "They are per day."].map((after) => ({
+                section: "3. Penalties",
+                before: "",
+                after,
+            }));
+            edits.forEach(onEdit);
+            return {
+                text: "Done.",
+                edits,
+                offers: [],
+                comparison: null,
+                issues: { found: [], cleared: [] },
+                asked: [],
+                settled: [],
+            };
+        };
+        const fix = async (issue) => {
+            const caller = createCallerFactory(appRouter)({
+                db,
+                session: {
+                    user: { id: member, email: `${member}@example.com`, name: "T" },
+                    activeOrganizationId: organizationId,
+                },
+                storage: {},
+                agent: { configured: () => true, assist },
+            });
+            const request = { id, text: "Fix it", quote: null, section: "3. Penalties", locale: "en", issue };
+            let done;
+            for await (const event of await caller.documents.ask(request)) done = event;
+            return done.message.edits;
+        };
+        const settle = (edit, state) => api().documents.settleEdits({ id, edits: [edit.id], state });
+
+        const first = await fix(missing);
+        assert.deepEqual(
+            first.map(({ issueId }) => issueId),
+            [missing, missing],
+        );
+        await settle(first[0], "accepted");
+        await settle(first[1], "rejected");
+        assert.equal((await issues()).length, 2);
+
+        const second = await fix(missing);
+        await settle(second[0], "accepted");
+        assert.equal((await issues()).length, 2, "one still waits");
+        await settle(second[1], "accepted");
+        assert.deepEqual(
+            (await issues()).map(({ category }) => category),
+            ["ambiguity"],
+        );
+        await fix(missing);
+        assert.deepEqual(asked, [missing, missing, undefined], "one that is gone is no longer named");
+    },
+);

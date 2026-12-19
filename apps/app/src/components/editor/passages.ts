@@ -122,11 +122,6 @@ export function endOfSection(doc: Node, title: string): number | undefined {
     return end;
 }
 
-export const sectionContains = (doc: Node, title: string, text: string) => {
-    const body = findSection(doc, title)?.body;
-    return body !== undefined && doc.textBetween(body.from, body.to, "\n").includes(text);
-};
-
 /** The text of the heading a position comes under, empty above the first one. */
 export function headingAt(doc: Node, position: number): string {
     let title = "";

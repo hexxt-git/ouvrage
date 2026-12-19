@@ -224,7 +224,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         summary: "The business requirements allow one working day, not two",
                         explanation:
                             "BR-2 was approved with a limit of 1 working day, which is also the objective.",
-                        suggestion: "The client receives the report within 1 working day of the visit.",
                         against: {
                             title: VISITS_TITLE,
                             section: "4. Business requirements",
@@ -237,7 +236,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         section: "5.2 Photos",
                         summary: "“Quickly” can't be tested",
                         explanation: "No time is given, so neither the developer nor the pilot can check it.",
-                        suggestion: "The application must open the camera in less than 1 second.",
                     },
                 ],
             },
@@ -260,8 +258,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         summary: "“Good enough” can't be tested",
                         explanation:
                             "No speed or type of network is given, so photos could wait for days or use up a data plan.",
-                        suggestion:
-                            "Photos must be sent over Wi-Fi, or over 4G when the inspector asks for it.",
                     },
                 ],
                 messages: [
@@ -285,7 +281,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         section: "5. Warranty",
                         summary: "The warranty has no length",
                         explanation: "Without a length and a starting point, bids can't be compared on it.",
-                        suggestion: "The tablets are under warranty for 3 years from their delivery.",
                     },
                 ],
             },

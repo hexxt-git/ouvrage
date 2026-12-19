@@ -469,12 +469,10 @@
         text-decoration-style: solid;
         text-decoration-thickness: 2.5px;
     }
-    .document :is(.change-old, .change-line) .issue,
-    .document .issue[data-active="fix"] {
+    .document :is(.change-old, .change-line) .issue {
         background: none;
         text-decoration: none;
     }
-    .document .issue[data-active="fix"].word-removed,
     .document .issue .word-removed {
         background: var(--color-removed-strong);
         text-decoration: line-through 1.5px var(--color-removed-mark);
@@ -485,10 +483,10 @@
     .document :is(.change-old, .change-line) .fresh {
         animation: none;
     }
-    .document .issue[data-hovered]:not([data-active="fix"]) {
+    .document .issue[data-hovered] {
         background: color-mix(in srgb, var(--issue) 18%, transparent);
     }
-    .document .issue[data-active=""] {
+    .document .issue[data-active] {
         background: color-mix(in srgb, var(--issue) 28%, transparent);
     }
     .document .fresh {

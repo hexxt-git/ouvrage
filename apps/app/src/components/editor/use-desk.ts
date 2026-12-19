@@ -12,6 +12,7 @@ import { headingAt } from "./passages";
 import {
     leaveIssue,
     openIssue,
+    proposedIn,
     proposeEdits,
     reviewOf,
     setIssues,
@@ -77,18 +78,19 @@ export function useDesk(document: DocumentDetails) {
 
     // Those of a colleague's request arrive with the messages.
     useEffect(() => {
-        const shown = new Set(reviewOf(editor.state).edits.map((edit) => edit.id));
+        const { edits, seen } = reviewOf(editor.state);
+        const shown = new Set(edits.map((edit) => edit.id));
         const settled = messages.flatMap(({ edits }) =>
             edits.filter(({ id, state }) => state !== "pending" && shown.has(id)).map(({ id }) => id),
         );
         if (settled.length) withdrawEdits(editor, settled);
         const waiting = messages.flatMap(({ edits }) =>
-            edits.filter(({ id, state }) => state === "pending" && !shown.has(id)),
+            edits.filter(({ id, state }) => state === "pending" && !seen.includes(id)),
         );
         if (waiting.length) proposeEdits(editor, waiting, false);
     }, [editor, messages]);
 
-    const { open: openIssues } = useReview(editor);
+    const review = useReview(editor);
 
     const reading = document.review === "reading";
     const [asked, setAsked] = useState(false);
@@ -105,7 +107,7 @@ export function useDesk(document: DocumentDetails) {
 
     return {
         ...actions,
-        issuesOpen: openIssues.length,
+        issuesOpen: review.open.length + new Set(proposedIn(review).map(({ issue }) => issue.id)).size,
         document,
         editor,
         editable,
@@ -138,13 +140,14 @@ export function useDesk(document: DocumentDetails) {
                 answered: id,
             });
         },
-        /** Asks about an issue at once, with its passage. */
-        askIssue({ summary, quote, section }: OpenIssue) {
+        /** Has the assistant propose the change that settles an issue. */
+        fixIssue({ id, summary, quote, section }: OpenIssue) {
             openIssue(editor, null);
             assistant.ask({
-                text: t("editor.askIssue", { summary, interpolation: { escapeValue: false } }),
+                text: t("editor.fixRequest", { summary, interpolation: { escapeValue: false } }),
                 quote,
                 section,
+                issue: id,
             });
         },
         subject,

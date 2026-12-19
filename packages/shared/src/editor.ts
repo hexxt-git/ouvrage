@@ -22,8 +22,6 @@ export type ReviewIssue = {
     section: string;
     summary: string;
     explanation: string;
-    /** What to put in the quote's place, or to add at the end of the section when there is no quote. */
-    suggestion: string | null;
     /** The other side of a contradiction. */
     against: {
         document: Pick<ProjectDocument, "id" | "title" | "kind">;
@@ -54,8 +52,43 @@ export type ProposedEdit = {
     image?: string;
     /** The issue it settles, if any. */
     issueId: string | null;
+    /** The same, when it settles several or comes from the chat. */
+    settles?: string[];
     state: EditState;
 };
+
+/** The issues an edit settles once it is accepted. */
+export const issuesOf = ({ issueId, settles = [] }: Pick<ProposedEdit, "issueId" | "settles">): string[] => [
+    ...new Set(issueId ? [issueId, ...settles] : settles),
+];
+
+/**
+ * The issues that are settled now that these edits were accepted: nothing proposed for them still waits, or was
+ * rejected.
+ */
+export function settledBy(messages: Pick<AssistantMessage, "edits">[], accepted: string[]): string[] {
+    const edits = messages.flatMap((message) => message.edits);
+    const touched = new Set(edits.filter(({ id }) => accepted.includes(id)).flatMap(issuesOf));
+    const last = messages.filter((message) => message.edits.some(({ id }) => accepted.includes(id))).at(-1);
+    return [...touched].filter((issue) =>
+        last!.edits.every((edit) => edit.state === "accepted" || !issuesOf(edit).includes(issue)),
+    );
+}
+
+/** The chat once these edits became `state`, and the issues that are left. */
+export function withSettled(
+    messages: AssistantMessage[],
+    issues: ReviewIssue[],
+    edits: string[],
+    state: EditState,
+) {
+    const after = messages.map((message) => ({
+        ...message,
+        edits: message.edits.map((edit) => (edits.includes(edit.id) ? { ...edit, state } : edit)),
+    }));
+    const settled = state === "accepted" ? settledBy(after, edits) : [];
+    return { messages: after, issues: issues.filter(({ id }) => !settled.includes(id)) };
+}
 
 /** Something the agent looked up: in the library, the list of documents, a whole text or page, or on the web. */
 export type AssistantStep = {
@@ -194,6 +227,8 @@ export const askAssistantSchema = z.object({
         .optional(),
     /** The question of the document's list whose answer this puts in the text. */
     answered: id.optional(),
+    /** The issue this asks to fix. */
+    issue: id.optional(),
     /** The reader's: entries are looked up in it. The answer is in the language of the request. */
     locale: z.enum(LOCALES),
 });

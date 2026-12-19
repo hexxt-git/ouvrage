@@ -94,6 +94,9 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
                 others,
                 issues: standing(markdown, known),
                 prepared,
+                accepted: messages.flatMap(({ edits }) =>
+                    edits.filter(({ state }) => state === "accepted").map(({ after }) => after),
+                ),
                 history: saidIn(messages),
             },
             { ...options, signal: stop ? AbortSignal.any([stop, late]) : late },

@@ -1361,8 +1361,9 @@
         "issueOf": "{{current}} sur {{count}}",
         "previousIssue": "Problème précédent",
         "nextIssue": "Problème suivant",
-        "askAboutIssue": "Interroger l'assistant",
-        "askIssue": "Explique ce problème et comment le régler : {{summary}}",
+        "fixIssue": "Corriger avec l'assistant",
+        "fixRequest": "Corrige ce problème : {{summary}}",
+        "fixProposed": "Correction proposée",
         "inAnswer_one": "{{count}} modification dans cette réponse",
         "inAnswer_other": "{{count}} modifications dans cette réponse",
         "became": {

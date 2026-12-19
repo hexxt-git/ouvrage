@@ -6,19 +6,21 @@ import { cn } from "@ouvrage/ui/cn";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ouvrage/ui/collapsible";
 import { CategoryMark } from "./category-mark";
 import { useChatList } from "./document-view";
-import { hoverIssue, openIssue, useReview } from "./review";
+import { goToChange, hoverIssue, openIssue, proposedIn, useReview } from "./review";
 import type { Desk } from "./use-desk";
 
 type Props = { desk: Desk; /** An issue was opened in the text. */ onOpen?: () => void };
 
+const rowClass =
+    "flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-button px-2 text-start text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-hover";
+
 /** What is left to settle and how far the review is, over where one writes. It stays open until it is folded. */
 export function ChatIssues({ desk, onOpen }: Props) {
     const { t } = useTranslation();
-    const { editor, document, checking, check } = desk;
-    const { open } = useReview(editor);
+    const { document, checking, check, issuesOpen } = desk;
     const [list, setList] = useChatList();
     const dismissed = useDismissed(desk);
-    const listed = open.length > 0 || dismissed.length > 0;
+    const listed = issuesOpen > 0 || dismissed.length > 0;
     if (!listed && !document.review) return null;
     return (
         <Collapsible
@@ -31,7 +33,7 @@ export function ChatIssues({ desk, onOpen }: Props) {
         >
             <div className="flex h-10.5 items-center gap-1 pe-1.5">
                 <CollapsibleTrigger className="h-full shrink-0 rounded-none rounded-ss-card ps-3.5 pe-2.5 font-semibold text-ink tabular-nums focus-visible:ring-inset">
-                    {t("editor.issues", { count: open.length })}
+                    {t("editor.issues", { count: issuesOpen })}
                 </CollapsibleTrigger>
                 {document.review && (
                     <>
@@ -68,7 +70,9 @@ export function ChatIssues({ desk, onOpen }: Props) {
 /** In the order of the text, a line each. One opens in the text, where it is settled. */
 function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dismissed: string[] }) {
     const { t } = useTranslation();
-    const { open, active, hovered } = useReview(editor);
+    const review = useReview(editor);
+    const { open, active, current, hovered } = review;
+    const proposed = new Map(proposedIn(review).map((item) => [item.issue.id, item]));
     const list = useRef<HTMLUListElement>(null);
     useEffect(() => {
         list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
@@ -78,6 +82,26 @@ function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dism
             ref={list}
             className="relative max-h-[min(11rem,30vh)] overflow-y-auto px-1.5 pb-1.5 font-display"
         >
+            {[...proposed.values()].map(({ issue: { id, category, summary }, change }) => (
+                <li key={id}>
+                    <BaseButton
+                        aria-current={(change === current && !active) || undefined}
+                        title={summary}
+                        onClick={() => {
+                            goToChange(editor, change);
+                            onOpen?.();
+                        }}
+                        className={rowClass}
+                    >
+                        <CategoryMark category={category} />
+                        <span className="min-w-0 flex-1 truncate font-medium text-ink-soft">{summary}</span>
+                        <span className="sr-only">{t(`editor.categories.${category}`)}</span>
+                        <span className="shrink-0 text-[13px] font-medium text-added-mark">
+                            {t("editor.fixProposed")}
+                        </span>
+                    </BaseButton>
+                </li>
+            ))}
             {open.map(({ id, category, summary, section }) => (
                 <li key={id}>
                     <BaseButton
@@ -89,10 +113,7 @@ function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dism
                             openIssue(editor, id);
                             onOpen?.();
                         }}
-                        className={cn(
-                            "flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-button px-2 text-start text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-hover",
-                            id === hovered && "bg-hover",
-                        )}
+                        className={cn(rowClass, id === hovered && "bg-hover")}
                     >
                         <CategoryMark category={category} />
                         <span className="min-w-0 flex-1 truncate font-medium text-ink">{summary}</span>

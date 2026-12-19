@@ -2,7 +2,7 @@ import type { Fragment, Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Extension, useEditorState, type Editor } from "@tiptap/react";
-import type { ProposedEdit, ReviewIssue } from "@ouvrage/shared";
+import { issuesOf, type ProposedEdit, type ReviewIssue } from "@ouvrage/shared";
 import { diffWords, type DiffPart } from "./diff";
 import {
     contentOf,
@@ -14,7 +14,6 @@ import {
     findPassage,
     lineAt,
     replacePassage,
-    sectionContains,
     type Range,
 } from "./passages";
 
@@ -37,13 +36,13 @@ export type Change = Range & {
 type Review = {
     issues: ReviewIssue[];
     edits: PlacedEdit[];
+    /** The ids of all that was ever proposed, with those a newer one took the place of. */
+    seen: string[];
     /** Where each issue stands; one that has no place is settled. */
     places: Record<string, Range>;
     /** In the order of the text, without those a pending edit deals with. */
     open: OpenIssue[];
     changes: Change[];
-    /** What the active issue suggests, as a change in the text that isn't proposed yet. */
-    fix: Change | null;
     active: string | null;
     hovered: string | null;
     /** The change that previous and next start from. */
@@ -70,10 +69,10 @@ const key = new PluginKey<Review>("review");
 const EMPTY: Review = {
     issues: [],
     edits: [],
+    seen: [],
     places: {},
     open: [],
     changes: [],
-    fix: null,
     active: null,
     hovered: null,
     current: null,
@@ -122,25 +121,9 @@ function findMoved(tr: Transaction, { before, section, image, blocks }: Proposed
     );
 }
 
-const wordings = new WeakMap<ReviewIssue, string>();
-
-/** The words of what an issue suggests adding, without their Markdown, as `sectionContains` reads a section. */
-function wordingOf(editor: Editor, issue: ReviewIssue) {
-    const known = wordings.get(issue);
-    if (known !== undefined || !issue.suggestion) return known;
-    const content = contentOf(editor.schema, editor.markdown!.parse(issue.suggestion));
-    const words = content.textBetween(0, content.size, "\n");
-    wordings.set(issue, words);
-    return words;
-}
-
 /** The server counts open issues by the same rule (`stands` in its `issues.ts`). */
-function placeOf(editor: Editor, doc: Node, issue: ReviewIssue, known?: Range): Range | undefined {
-    if (issue.quote) return known ?? findPassage(doc, issue.section, issue.quote);
-    const added = wordingOf(editor, issue);
-    if (added && sectionContains(doc, issue.section, added)) return;
-    return known ?? findHeading(doc, issue.section);
-}
+const placeOf = (doc: Node, { quote, section }: ReviewIssue, known?: Range): Range | undefined =>
+    known ?? (quote ? findPassage(doc, section, quote) : findHeading(doc, section));
 
 function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
     const lines = new Map<number, Change>();
@@ -174,7 +157,8 @@ function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
             continue;
         }
         if (!edit.before) {
-            lines.set(-edit.from, {
+            // Several may go to the end of the same section.
+            lines.set(-edit.from - lines.size / 1e6, {
                 id: edit.id,
                 edits: [edit],
                 from: edit.from,
@@ -211,28 +195,6 @@ function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
         change.parts = diffWords(text, after);
     }
     return [...lines.values()].sort((a, b) => a.to - b.to);
-}
-
-/** Null when there is nothing to suggest, or when its line has proposed changes already. */
-function fixOf(editor: Editor, doc: Node, { open, active, changes }: Review): Change | null {
-    const issue = open.find(({ id }) => id === active);
-    if (!issue || issue.suggestion === null) return null;
-    const { id, section, quote, suggestion } = issue;
-    const at = gapOf(doc, issue);
-    if (!quote && at === undefined) return null;
-    const { from, to } = at === undefined ? issue : { from: at, to: at };
-    if (quote && changes.some((change) => from >= change.from && to <= change.to)) return null;
-    const edit: PlacedEdit = {
-        id,
-        section,
-        before: quote ?? "",
-        after: suggestion,
-        issueId: id,
-        state: "pending",
-        from,
-        to,
-    };
-    return changesOf(editor, doc, [edit])[0]!;
 }
 
 /** Widgets are only empty boxes: React draws in them, through `ReviewHosts`. */
@@ -313,7 +275,7 @@ function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
                 ? Decoration.inline(from, to, {
                       class: `issue issue-${category}`,
                       "data-issue": id,
-                      ...(id === review.active && { "data-active": review.fix ? "fix" : "" }),
+                      ...(id === review.active && { "data-active": "" }),
                       ...(id === review.hovered && { "data-hovered": "" }),
                   })
                 : box(gapHost(id), gap, 2),
@@ -322,7 +284,6 @@ function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
         decorations.push(
             gap === undefined ? box(settleHost(id), under(doc, from), -1) : box(settleHost(id), gap, 3),
         );
-        if (review.fix) decorations.push(...marksOf(review.fix));
     }
     for (const { from, to } of review.fresh)
         decorations.push(Decoration.inline(from, to, { class: "fresh" }));
@@ -438,6 +399,7 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                                     : (follow(tr, edit) ?? findMoved(tr, edit));
                                 return range ? [{ ...edit, ...range }] : [];
                             });
+                            next.seen = [...value.seen, ...propose.map(({ id }) => id)];
                             for (const edit of propose) {
                                 const added = !edit.before && !edit.image;
                                 const at = added ? endOfSection(tr.doc, edit.section) : undefined;
@@ -460,17 +422,21 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                             for (const issue of next.issues) {
                                 const before = value.issues.find(({ id }) => id === issue.id);
                                 const moved =
-                                    before && before.quote !== issue.quote && placeOf(editor, tr.doc, issue);
+                                    before && before.quote !== issue.quote && placeOf(tr.doc, issue);
                                 if (moved) {
                                     next.places[issue.id] = moved;
                                     continue;
                                 }
-                                const known = value.places[issue.id];
-                                const range = placeOf(editor, tr.doc, issue, known && follow(tr, known));
+                                // Someone who types in a passage doesn't lose its issue at every key. Once a change
+                                // is accepted, or the server has spoken, only the words themselves count.
+                                const typing = !patch.issues && !patch.fresh;
+                                const known =
+                                    typing || issue.id === next.active ? value.places[issue.id] : undefined;
+                                const range = placeOf(tr.doc, issue, known && follow(tr, known));
                                 if (range) next.places[issue.id] = range;
                             }
                             next.changes = changesOf(editor, tr.doc, next.edits);
-                            const handled = new Set(next.edits.map(({ issueId }) => issueId));
+                            const handled = new Set(next.edits.flatMap(issuesOf));
                             next.open = next.issues
                                 .filter(
                                     ({ id, dismissed }) => !dismissed && !handled.has(id) && next.places[id],
@@ -481,7 +447,6 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                         if (!next.open.some(({ id }) => id === next.active)) next.active = null;
                         if (!next.changes.some(({ id }) => id === next.current))
                             next.current = next.changes[0]?.id ?? null;
-                        next.fix = fixOf(editor, tr.doc, next);
                         next.decorations = decorate(tr.doc, next, storage.hosts);
                         return next;
                     },
@@ -523,6 +488,15 @@ export const proposeEdits = (editor: Editor, edits: ProposedEdit[], reveal = tru
 /** Takes edits back that are no longer proposed. */
 export const withdrawEdits = (editor: Editor, ids: string[]) => dispatch(editor, { settled: ids });
 
+/** The issues a change waits for, which are then shown by it alone, in the order of the text. */
+export const proposedIn = ({ issues, changes }: Review) =>
+    changes.flatMap(({ id, edits }) => {
+        const ids = edits.flatMap(issuesOf);
+        return issues
+            .filter((issue) => ids.includes(issue.id) && !issue.dismissed)
+            .map((issue) => ({ issue, change: id }));
+    });
+
 /** The changes still waiting for some edits, each with one edit of its line. */
 export const changesFor = (changes: Change[], ids: string[]): Change[] =>
     changes.flatMap((change) =>
@@ -556,31 +530,6 @@ const following = (open: OpenIssue[], id: string) => {
     return (open[at + 1] ?? open[at - 1])?.id ?? null;
 };
 
-/** Puts the issue's fix in the text, as one step to undo, and opens the next issue. */
-export function acceptIssue(editor: Editor, id: string) {
-    const { open } = reviewOf(editor.state);
-    const issue = open.find((item) => item.id === id);
-    if (!issue || issue.suggestion === null) return;
-    const { tr } = editor.state;
-    let fresh: Range | undefined;
-    if (issue.quote) fresh = replacePassage(tr, issue, issue.suggestion);
-    else {
-        const at = endOfSection(tr.doc, issue.section);
-        if (at === undefined) return;
-        const content = contentOf(editor.schema, editor.markdown!.parse(issue.suggestion));
-        tr.insert(at, content);
-        fresh = { from: at, to: at + content.size };
-    }
-    const next = following(open, id);
-    editor.view.dispatch(
-        tr.setMeta(key, {
-            fresh: fresh ? [fresh] : [],
-            active: next,
-            ...(next && { reveal: true }),
-        } satisfies Action),
-    );
-}
-
 /** Opens the next issue before this one goes; taking it out of the list is the caller's. */
 export function leaveIssue(editor: Editor, id: string) {
     const next = following(reviewOf(editor.state).open, id);
@@ -599,7 +548,8 @@ export function acceptChanges(editor: Editor, changes: Change[]): string[] {
     const { tr } = editor.state;
     const fresh: Range[] = [];
     const edits = changes.flatMap((change) => change.edits.map((edit) => ({ edit, added: change.added })));
-    edits.sort((a, b) => b.edit.from - a.edit.from);
+    // Those that go to the same place are put in from the last, so that they read in order.
+    edits.reverse().sort((a, b) => b.edit.from - a.edit.from);
     for (const { edit, added } of edits) {
         const size = tr.doc.content.size;
         let range: Range | undefined;

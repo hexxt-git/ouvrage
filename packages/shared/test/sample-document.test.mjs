@@ -36,11 +36,12 @@ test("settled edits and dismissed issues are remembered", () => {
     const store = sampleDocumentStore();
     const { edits } = store.ask({ id, text: "Give every deadline a date", quote: null, section: null });
     store.settleEdits(id, [edits[0].id], "accepted");
-    store.dismissIssue(id, "i1", true);
+    store.dismissIssue(id, "i5", true);
     const document = store.get(id);
     assert.deepEqual(
         document.messages.at(-1).edits.map(({ state }) => state),
         ["accepted", ...edits.slice(1).map(() => "pending")],
     );
-    assert.equal(document.issues.find((issue) => issue.id === "i1").dismissed, true);
+    assert.equal(document.issues.find((issue) => issue.id === "i5").dismissed, true);
+    assert.ok(!document.issues.some((issue) => issue.id === "i1"), "its change was accepted");
 });

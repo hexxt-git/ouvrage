@@ -2,6 +2,7 @@ import {
     DOCUMENTS_PAGE_SIZE,
     VERSION_AT_MOST_MS,
     VERSION_REST_MS,
+    settledBy,
     withDetail,
     type AssistantMessage,
     type DetailId,
@@ -21,7 +22,7 @@ import {
 import { readText, stands } from "../issues.js";
 import type { Db } from "./db.js";
 import { deleteDocumentQuestions } from "./interviews.js";
-import { documentIssues } from "./issues.js";
+import { documentIssues, storeIssues } from "./issues.js";
 import { PROJECT_PEOPLE, UUID } from "./projects.js";
 import { beingRead } from "./reviews.js";
 
@@ -284,6 +285,21 @@ export async function settleProposals(
         id,
         JSON.stringify(messages),
     ]);
+    const settled = state === "accepted" ? settledBy(messages, edits).filter((own) => UUID.test(own)) : [];
+    if (!settled.length) return true;
+    const made = messages.flatMap((message) => message.edits).filter((edit) => edits.includes(edit.id));
+    const gone = (await documentIssues(tx, id)).filter(({ id, quote }) => {
+        if (!settled.includes(id)) return false;
+        // One whose words were changed goes by itself, still counts as caught, and comes back with an undo.
+        return !made.some(
+            ({ before, after }) =>
+                quote &&
+                before &&
+                (before.includes(quote) || quote.includes(before)) &&
+                !after.includes(quote),
+        );
+    });
+    await storeIssues(tx, id, { added: [], changed: [], gone: gone.map((issue) => issue.id) });
     return true;
 }
 

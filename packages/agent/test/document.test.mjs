@@ -188,7 +188,6 @@ const finding = (more = {}) => ({
     quote: "sous 4 mois",
     summary: "4 mois ici, 6 au calendrier",
     explanation: "Le calendrier dit 6 mois.",
-    suggestion: "sous 6 mois",
     against: null,
     ...more,
 });
@@ -201,7 +200,6 @@ test("findings quote the document as it is written, and say where", async () => 
             finding({
                 section: "Objet",
                 quote: "- Livraison en 6 mois",
-                suggestion: null,
                 against: { document: "doc-2", section: "Dates", quote: "Livraison en 8 mois" },
             }),
             finding({
@@ -209,7 +207,6 @@ test("findings quote the document as it is written, and say where", async () => 
                 section: "2. Calendrier",
                 quote: null,
                 summary: "Pas de garantie",
-                suggestion: `- Garantie [x](knowledge:ouvrage/no%2Fno)`,
             }),
         ),
     );
@@ -222,24 +219,16 @@ test("findings quote the document as it is written, and say where", async () => 
         section: "3. Dates",
         quote: "Livraison en 8 mois",
     });
-    assert.equal(third.suggestion, "- Garantie x");
+    assert.deepEqual([third.quote, third.section], [null, "2. Calendrier"]);
 });
 
 test("a finding that can't be placed is sent back while the others are kept", async () => {
     const { agent, heard } = playing(
         report(finding(), finding({ quote: "sous 9 mois", summary: "Inventé" })),
-        report(
-            finding({
-                category: "ambiguity",
-                quote: "à Blida",
-                summary: "Quel dépôt",
-                suggestion: "[à préciser]",
-            }),
-        ),
+        report(finding({ category: "style", quote: "à Blida" })),
         report(
             finding({
                 quote: "60 camions",
-                suggestion: null,
                 against: { document: "doc-9", section: "x", quote: "y" },
             }),
         ),
@@ -247,7 +236,7 @@ test("a finding that can't be placed is sent back while the others are kept", as
     const { found } = await agent.review(reviewing());
     assert.equal(found.length, 1);
     assert.match(heard.answers[0], /Inventé": "sous 9 mois" isn't in the document word for word/);
-    assert.match(heard.answers[1], /no blank to fill in/);
+    assert.match(heard.answers[1], /"style" isn't one of/);
 });
 
 test("what people dismissed doesn't come back, nor the same passage twice", async () => {
@@ -266,6 +255,16 @@ test("what people dismissed doesn't come back, nor the same passage twice", asyn
     assert.match(heard.prompts[0], /Dismissed by people/);
     const { found } = await playing(report(finding(), finding())).agent.review(reviewing());
     assert.equal(found.length, 1);
+});
+
+test("while people write, it finds no fault with its own words that they accepted", async () => {
+    const accepted = ["Le fournisseur livre **60 camions** à Blida, sous 4 mois."];
+    const issues = [{ ...finding(), id: "i1", dismissed: false, quote: "ailleurs", summary: "x" }];
+    const review = async (more) =>
+        (await playing(report(finding())).agent.review(reviewing({ accepted, issues, ...more }))).found
+            .length;
+    assert.equal(await review({ quick: true }), 0);
+    assert.equal(await review({ quick: false }), 1, "a whole reading may");
 });
 
 const assisting = (more = {}) => ({
@@ -420,6 +419,37 @@ test("words that stand twice are refused, a list becomes a table only whole", as
         blocks: true,
     });
     assert.deepEqual([edits[1].before, edits[1].after], ["{#users}", ""]);
+});
+
+test("a change says which issues it settles, not only which words it shares with them", async () => {
+    const late = {
+        ...WARRANTY,
+        id: "i8",
+        category: "ambiguity",
+        section: "1. Objet",
+        quote: "sous 4\u00a0mois",
+    };
+    const shown = { ...WARRANTY, explanation: "Rien ne couvre les pannes." };
+    const propose = (before, after, settles) => ({
+        tool: "propose_edit",
+        given: { section: before ? "1. Objet" : "2. Calendrier", before, after, ...(settles && { settles }) },
+    });
+    const { agent, heard } = playing(
+        propose("sous 4 mois", "sous 6 mois", []),
+        propose("", "Garantie deux ans.", ["i99"]),
+        propose("", "Garantie deux ans.", ["i7"]),
+        { tool: "clear_issues", given: { settled: [{ id: "i7", by: "x" }] } },
+        "Deux changements attendent.",
+    );
+    const { edits, issues } = await agent.assist(assisting({ issues: [shown, late] }));
+    assert.deepEqual(
+        edits.map(({ settles }) => settles),
+        [undefined, ["i7"]],
+    );
+    assert.match(heard.refusals[0], /No open issue is called i99/);
+    assert.match(heard.refusals[1], /i7 stays until the change/);
+    assert.deepEqual(issues.cleared, []);
+    assert.match(heard.prompts[0], /Why: Rien ne couvre les pannes\./);
 });
 
 test("a person's name put on a file's link stays, with the file after it", async () => {

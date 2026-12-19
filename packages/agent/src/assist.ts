@@ -56,7 +56,8 @@ ${ISSUE_RULES}
 - Between two requests you read along and keep this list while people write. It is yours: you know what is in it and what they changed since you last spoke.
 - Asked whether the document is good, to check it, or what is wrong or missing: read all of it, call report_issues with what isn't in the list yet and clear_issues with what is settled, then reply in one or two sentences: your verdict, how many issues are open, and the one that matters the most. Never write the issues out in the reply, nor offer to: they are in the text.
 - Asked for anything else, don't look for issues and don't call report_issues, unless the request itself makes two passages contradict each other. Never speak of issues in that reply.
-- Leave an issue in the list when you propose the change that settles it: it goes once that is accepted.
+- A change that settles open issues gives their ids in \`settles\`: they go from the list once it is accepted, and come back if it is rejected. Never clear them yourself.
+- Asked to fix issues: for each one, propose the change that settles it, wherever it has to be made; one change settles several when they are about the same words. When two passages contradict each other, change the one that the rest of the document, the other documents or what people said show to be wrong. Where only people can decide, don't make a fact up nor leave a blank: call ask_questions. Then say in a sentence or two what you changed, and what is left to decide.
 
 # Open questions
 
@@ -118,7 +119,7 @@ export function assistPrompt(
         `This kind can't go without: ${KIND_GUIDES[kind].checks}.`,
         ...(documents.length ? ["", ...documents] : []),
         ...(passages ? ["", "From the library, what may bear on the request:", passages] : []),
-        ...issuesText(input.issues ?? []),
+        ...issuesText(input.issues ?? [], { whole: true }),
         ...preparedText(input.prepared),
         ...saidText(history),
         ...(edited.length ? ["", "What people changed since your last answer:", ...editedText(edited)] : []),
@@ -130,6 +131,9 @@ export function assistPrompt(
               ]
             : []),
         ...(!quote && section ? ["", `The person is reading "${section}".`] : []),
+        ...(input.issue
+            ? ["", `The request is to fix the issue ${input.issue} of the list, and no other.`]
+            : []),
         ...(files.length
             ? [
                   "",
@@ -241,13 +245,22 @@ export async function assistDocument(
                               markdown,
                               others: input.others ?? [],
                               issues: input.issues ?? [],
+                              waiting: () => [
+                                  ...edits.flatMap(({ settles = [] }) => settles),
+                                  ...(edits.length && input.issue ? [input.issue] : []),
+                              ],
                               settle: (text) => look.citations.settle(text),
                           },
                           issues,
                       ),
                       ...[proposeEditTool, replaceBlocksTool].map((tool) =>
                           announced(
-                              tool(markdown, edits, (added) => images.settle(look.citations.settle(added))),
+                              tool(
+                                  markdown,
+                                  edits,
+                                  (added) => images.settle(look.citations.settle(added)),
+                                  input.issues,
+                              ),
                           ),
                       ),
                       announced(

@@ -19,7 +19,8 @@ import {
 export type ListedIssue = Pick<
     ReviewIssue,
     "id" | "category" | "quote" | "section" | "summary" | "dismissed"
->;
+> &
+    Partial<Pick<ReviewIssue, "explanation">>;
 
 /** What a run did to the list: nothing is changed until the caller does it. */
 export type IssueChanges = {
@@ -38,26 +39,28 @@ export const ISSUE_RULES = `You keep the list of this document's issues. Each on
 - contradiction: two passages that can't both hold: figures, dates, durations, quantities, who does what, names. Do the arithmetic: totals of tables, a start plus a duration against an end date, percentages against 100, the same quantity given twice. Compare with the other documents of the project too.
 - missing: what this kind of document can't go without and that isn't anywhere in it, or what a rule in the library or of the company requires. Search the whole document before saying that something is missing. ${PUBLIC_RULE}
 - ambiguity: words two parties will read differently, with consequences: no figure, no date, nobody in charge, a condition nobody can check, an obligation one can get out of, a right without a limit.
-- repetition: the same requirement said twice, when the two can drift apart.
+- repetition: the same requirement said twice, when the two can drift apart. A goal, a story or a test that restates the condition of the requirement it goes with isn't one, and two passages that agree never are a contradiction.
 
 How to use report_issues:
 
 - Few, and none when the text is sound. Each must be worth interrupting someone for, and true of the text as written. No style, spelling, layout or wording that is merely improvable, no general advice, nothing that the document itself marks as still open (a line "To be specified" or "À préciser", a blank in brackets), nothing in the list already, nothing dismissed or close to it, nothing people said is intended.
 - One finding per problem, on the passage to change. If two passages disagree, report the one that is more likely wrong, once.
-- quote: the passage copied character for character from the document, without Markdown marks, inside one paragraph, one list item or one table cell. As short as the change allows, but a whole clause or sentence if the suggestion replaces it. Null only when something is absent.
+- quote: the passage copied character for character from the document, without Markdown marks, inside one paragraph, one list item or one table cell. Only the words that are wrong, enough of them to be understood alone. Null only when something is absent.
 - section: the heading it comes under, as written. For something absent, the heading where it belongs.
-- suggestion: the exact text that takes the place of the quote, in the same language and style, that fits in the sentence around it as it is. Plain text. When something is absent, the Markdown to add at the end of the section. It holds no comment, no blank to fill in, no figure or fact of your own: only what the documents, the company's rules or the library give. When only people can decide, null, and the explanation says what they have to decide.
 - against: for a contradiction with another document, its address, the heading and the passage, copied the same way. For one inside the document, null, and quote the other side in the explanation.
 - summary: what is wrong, under 70 characters, concrete: "Delivery in 4 months, but 6 in the calendar".
-- explanation: one to three plain sentences: why it matters here, and the arithmetic or the rule behind it. It is final: work it out before you write it, with no second thoughts, no "no, see". Name a section of this document by its heading; a tag only leads to another document or to the library. Cite the passage of the library when a rule comes from it. ${CITE_RULE}
+- explanation: one to three plain sentences: why it matters here, and the arithmetic or the rule behind it. When only people can decide, what they have to decide. Never a new wording: people ask for the fix when they want it. It is final: work it out before you write it, with no second thoughts, no "no, see". Name a section of this document by its heading; a tag only leads to another document or to the library. Cite the passage of the library when a rule comes from it. ${CITE_RULE}
 - Write in the language of the document.
 
 clear_issues takes an issue off the list, by its id, once the text settles it, with the words that do. One whose passage is gone goes by itself, and one people dismissed stays dismissed.`;
 
 /** The list as the model reads it. */
-export function issuesText(issues: ListedIssue[]): string[] {
-    const line = ({ id, category, section, quote, summary }: ListedIssue, named: boolean) =>
-        `- ${named ? `${id}: ` : ""}${category} in "${section}"${quote ? `, on "${quote}"` : ""}: ${summary}`;
+export function issuesText(issues: ListedIssue[], { whole = false } = {}): string[] {
+    const line = ({ id, category, section, quote, summary, explanation }: ListedIssue, named: boolean) =>
+        [
+            `- ${named ? `${id}: ` : ""}${category} in "${section}"${quote ? `, on "${quote}"` : ""}: ${summary}`,
+            ...(whole && named && explanation ? [`  Why: ${explanation}`] : []),
+        ].join("\n");
     const open = issues.filter(({ dismissed }) => !dismissed);
     const dismissed = issues.filter(({ dismissed }) => dismissed);
     return [
@@ -83,7 +86,6 @@ type Written = {
     quote?: string | null;
     summary: string;
     explanation: string;
-    suggestion?: string | null;
     against?: { document: string; section: string; quote: string } | null;
 };
 
@@ -121,18 +123,6 @@ function settleFinding(
         throw new Refused(
             `No heading reads "${written.section}". The headings are: ${sections.map(({ heading }) => heading).join("; ")}.`,
         );
-    const given = written.suggestion?.trim() || null;
-    const suggestion = given && (quote ? plain(given.replace(/\s*\n\s*/g, " ")) : settle(given));
-    if (suggestion && suggestion === quote) throw new Refused("The suggestion is the same as the quote.");
-    if (
-        suggestion &&
-        /\[(?:…|\.\.\.|[^\]]*(?:compléter|préciser|specify|fill)[^\]]*)\](?!\()|_{3,}|\bXX+\b/i.test(
-            suggestion,
-        )
-    )
-        throw new Refused(
-            "A suggestion goes in as it is: no blank to fill in. Give null when people must decide.",
-        );
     let against: FoundIssue["against"] = null;
     if (written.against) {
         const other = others.find(({ id }) => isAddress(written.against!.document, id));
@@ -163,7 +153,6 @@ function settleFinding(
         section: section.heading,
         summary: summary.slice(0, 160),
         explanation,
-        suggestion,
         against,
     };
 }
@@ -189,6 +178,7 @@ export function issueTools(
         others,
         issues,
         edited,
+        waiting = () => [],
         settle,
     }: {
         markdown: string;
@@ -196,6 +186,8 @@ export function issueTools(
         issues: ListedIssue[];
         /** Only these changes can have settled an issue; any reason will do without them. */
         edited?: EditedSection[] | null;
+        /** The ids of those a change was proposed for. */
+        waiting?: () => string[];
         /** Checks the tags of what people will read. */
         settle: (markdown: string) => string;
     },
@@ -219,7 +211,6 @@ export function issueTools(
                     quote: Type.Union([Type.String(), Type.Null()]),
                     summary: Type.String(),
                     explanation: Type.String(),
-                    suggestion: Type.Union([Type.String(), Type.Null()]),
                     against: Type.Optional(
                         Type.Union([
                             Type.Object({
@@ -276,6 +267,8 @@ export function issueTools(
             const wrong: string[] = [];
             for (const { id, by } of settled) {
                 if (!open.some((issue) => issue.id === id)) wrong.push(`No open issue is called ${id}.`);
+                else if (waiting().includes(id))
+                    wrong.push(`${id} stays until the change you proposed for it is accepted.`);
                 else if (edited && !isChange(edited, by))
                     wrong.push(`${id} stays: "${by}" isn't among the words that were added or removed.`);
                 else if (!changes.cleared.includes(id)) changes.cleared.push(id);

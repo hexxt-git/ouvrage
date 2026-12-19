@@ -129,6 +129,7 @@ export class DocumentIssue {
     explanation: string;
 
     @Column({ type: "text", nullable: true })
+    /** No longer used. */
     suggestion: string | null;
 
     @Column({ type: "jsonb", nullable: true })

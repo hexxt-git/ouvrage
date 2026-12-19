@@ -160,6 +160,8 @@ export type ReviewInput = Background & {
     /** Every issue of the list, those people dismissed too. */
     issues: ListedIssue[];
     prepared?: Prepared;
+    /** What the agent proposed and people accepted, as Markdown. */
+    accepted?: string[];
     /** What was said about it in the chat. */
     history?: Pick<AssistantMessage, "from" | "text">[];
     /** The other documents of the project, to check the one against. */
@@ -187,6 +189,8 @@ export type AssistInput = Background & {
     prepared?: Prepared;
     /** Its list of issues, those people dismissed too. */
     issues?: ListedIssue[];
+    /** The id of the open issue the request is to fix: every change proposed is for it. */
+    issue?: string;
     /** The other documents of the project, to hold a passage against. */
     others?: OtherDocument[];
     /** What people changed in the text since the last answer. */

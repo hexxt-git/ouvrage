@@ -470,8 +470,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                         summary: "« Dans les meilleurs délais » n'engage à rien",
                         explanation:
                             "Aucune durée n'est donnée : le retard d'une réserve ne pourrait être ni constaté ni sanctionné.",
-                        suggestion:
-                            "Les réserves du contrôleur doivent être levées dans les dix jours ouvrables qui suivent leur notification.",
                     },
                 ],
                 messages: [
@@ -526,7 +524,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                         summary: "Six laboratoires sont construits, pas cinq",
                         explanation:
                             "L'expression des besoins approuvée en demande six, et le tableau des fournitures compte six armoires et 96 paillasses, soit 16 pour chacun des six.",
-                        suggestion: "Les six laboratoires reçoivent chacun 16 postes de deux élèves.",
                         against: {
                             title: NEEDS_TITLE,
                             section: "3. Besoins",
@@ -650,8 +647,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                         summary: "Ni taux ni plafond pour les pénalités",
                         explanation:
                             "Sans taux, la clause ne peut pas être appliquée. Il faut un montant par jour de retard et un plafond.",
-                        suggestion:
-                            "Chaque jour de retard donne lieu à une pénalité de 1/1000 du montant du marché, plafonnée à 10 % de ce montant.",
                     },
                     {
                         category: "ambiguity",
@@ -660,8 +655,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                         summary: "« Rapide » et « forte affluence » ne sont pas mesurables",
                         explanation:
                             "Chaque candidat supposera une charge différente, et la recette ne pourra pas vérifier ce point.",
-                        suggestion:
-                            "Le portail doit afficher chaque page en moins de 2 secondes avec 800 étudiants connectés en même temps.",
                     },
                 ],
             },

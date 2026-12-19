@@ -4,7 +4,6 @@ import { sampleDocument, sampleDocumentStore } from "@ouvrage/shared/sample-docu
 import { editorExtensions } from "./extensions";
 import {
     acceptChanges,
-    acceptIssue,
     openIssue,
     proposeEdits,
     rejectChanges,
@@ -68,27 +67,6 @@ test("an issue follows its passage through edits, and goes with it", () => {
     expect(open()).toContain("i1");
 });
 
-test("accepting puts the fix in the text, opens the next issue, and can be undone", () => {
-    openIssue(editor, "i1");
-    acceptIssue(editor, "i1");
-    expect(editor.getText()).toContain("start within 10 seconds");
-    expect(review().active).toBe("i2");
-    editor.commands.undo();
-    expect(editor.getText()).toContain("start quickly");
-    expect(open()).toContain("i1");
-});
-
-test("a repetition is taken out without a trace, and something missing is added to its section", () => {
-    acceptIssue(editor, "i5");
-    expect(editor.getMarkdown()).toMatch(/received during the contract\.\s*$/);
-    expect(editor.getMarkdown()).toContain("by the contractor. The contractor must work with experienced");
-    acceptIssue(editor, "i6");
-    expect(editor.getMarkdown()).toMatch(
-        /twelve months later\.\n\nThe contractor remains liable[^\n]+\n\n## 8/,
-    );
-    expect(open()).not.toContain("i6");
-});
-
 test("stepping goes round all the issues, both ways", () => {
     const seen = review().open.map(() => {
         stepIssue(editor, 1);
@@ -136,16 +114,20 @@ test("an issue found again about new words moves to them", () => {
     expect(textOf("i1")).toBe("Backup generators start quickly");
 });
 
-test("a missing list is settled once it is added", () => {
-    const [issue] = sampleDocument().issues.filter(({ id }) => id === "i6");
-    setIssues(editor, [{ ...issue!, suggestion: "The contractor gives:\n\n- **plans**\n- keys" }]);
-    expect(open()).toEqual(["i6"]);
-    acceptIssue(editor, "i6");
-    expect(open()).toEqual([]);
-});
+const ask = (text: string, issue?: string) =>
+    sampleDocumentStore().ask({ id: "kora-oran", text, quote: null, section: null, issue, locale: "en" })!
+        .edits;
 
-const ask = (text: string) =>
-    sampleDocumentStore().ask({ id: "kora-oran", text, quote: null, section: null, locale: "en" })!.edits;
+test("a repetition is taken out without a trace, and something missing is added to its section", () => {
+    proposeEdits(editor, [...ask("Fix it", "i5"), ...ask("Fix it", "i6")]);
+    expect(open()).toEqual(["i1", "i2", "i3", "i4"]);
+    acceptChanges(editor, review().changes);
+    expect(editor.getMarkdown()).toMatch(/received during the contract\.\s*$/);
+    expect(editor.getMarkdown()).toContain("by the contractor. The contractor must work with experienced");
+    expect(editor.getMarkdown()).toMatch(
+        /twelve months later\.\n\nThe contractor remains liable[^\n]+\n\n## 8/,
+    );
+});
 
 test("proposed edits wait as one change per line, and leave the text alone until accepted", () => {
     const before = editor.getMarkdown();

@@ -1357,8 +1357,9 @@
         "issueOf": "{{current}} of {{count}}",
         "previousIssue": "Previous issue",
         "nextIssue": "Next issue",
-        "askAboutIssue": "Ask about it",
-        "askIssue": "Explain this issue and how to settle it: {{summary}}",
+        "fixIssue": "Fix with assistant",
+        "fixRequest": "Fix this issue: {{summary}}",
+        "fixProposed": "Fix proposed",
         "inAnswer_one": "{{count}} change in this answer",
         "inAnswer_other": "{{count}} changes in this answer",
         "became": {

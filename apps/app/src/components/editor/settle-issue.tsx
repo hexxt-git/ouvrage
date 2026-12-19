@@ -10,11 +10,8 @@ import { Icon } from "@ouvrage/ui/icon";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { cn } from "@ouvrage/ui/cn";
 import { CATEGORY_TEXT, CategoryName } from "./category-mark";
-import { AddedWording } from "./changes";
-import { DiffLine } from "./diff-view";
 import { issueKeys } from "./open-issue";
 import {
-    acceptIssue,
     gapHost,
     hostsOf,
     hoverIssue,
@@ -64,7 +61,7 @@ export function Gaps({ editor }: { editor: Editor }) {
     });
 }
 
-/** The open issue, under its passage: why it is one and what to do about it. Its fix is marked in the passage itself. */
+/** The open issue, under its passage: why it is one. The assistant fixes it when it is asked to. */
 export function SettleIssue({ desk }: { desk: Desk }) {
     const { editor } = desk;
     const { active, open } = useReview(editor);
@@ -84,7 +81,7 @@ export function SettleIssue({ desk }: { desk: Desk }) {
 }
 
 function OpenLine({
-    desk: { editor, editable, document, dismiss, askIssue, answering },
+    desk: { editor, editable, document, dismiss, fixIssue, answering },
     issue,
     at,
     count,
@@ -95,9 +92,9 @@ function OpenLine({
     count: number;
 }) {
     const { t } = useTranslation();
-    const { reveal, inText, fix } = useReview(editor);
+    const { reveal, inText } = useReview(editor);
     const line = useRef<HTMLDivElement>(null);
-    const { id, category, summary, explanation, against, quote, suggestion } = issue;
+    const { id, category, summary, explanation, against } = issue;
 
     useEffect(() => {
         if (inText) line.current!.scrollIntoView({ block: "nearest" });
@@ -106,7 +103,6 @@ function OpenLine({
 
     return (
         <div ref={line} role="group" aria-label={summary} onKeyDown={issueKeys(editor, issue, dismiss)}>
-            {fix?.added && <AddedWording editor={editor} content={fix.added} className="mb-2" />}
             <SettleLine
                 about={
                     <>
@@ -127,45 +123,29 @@ function OpenLine({
                                 onStep={(step) => stepIssue(editor, step)}
                             />
                         )}
-                        <Button
-                            variant="ghost"
-                            disabled={answering !== null && !answering.failed}
-                            className={settleButton}
-                            onClick={() => askIssue(issue)}
-                        >
-                            {t("editor.askAboutIssue")}
-                        </Button>
                         {editable && (
                             <>
                                 <Button
                                     variant="outline"
-                                    data-main={suggestion === null ? "" : undefined}
                                     className={settleButton}
                                     onClick={() => dismiss(id)}
                                 >
                                     {t("editor.dismiss")}
                                 </Button>
-                                {suggestion !== null && (
-                                    <Button
-                                        data-main=""
-                                        className={settleButton}
-                                        onClick={() => acceptIssue(editor, id)}
-                                    >
-                                        {t("editor.accept")}
-                                    </Button>
-                                )}
+                                <Button
+                                    data-main=""
+                                    disabled={answering !== null && !answering.failed}
+                                    focusableWhenDisabled
+                                    className={settleButton}
+                                    onClick={() => fixIssue(issue)}
+                                >
+                                    {t("editor.fixIssue")}
+                                </Button>
                             </>
                         )}
                     </>
                 }
-            >
-                {/* Its line has proposed changes of its own, so the fix isn't marked there. */}
-                {!fix && suggestion !== null && (
-                    <div className="w-full font-sans text-[15px] leading-5.5 text-ink">
-                        <DiffLine before={quote ?? ""} after={suggestion} />
-                    </div>
-                )}
-            </SettleLine>
+            />
         </div>
     );
 }

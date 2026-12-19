@@ -14,7 +14,7 @@ import {
     share,
     today,
 } from "./material.js";
-import { sectionsOf } from "./sections.js";
+import { locate, plain, sectionsOf } from "./sections.js";
 import type { Run } from "./session.js";
 import { ISSUE_RULES, issuesText, issueTools, type IssueChanges } from "./tools/issues.js";
 
@@ -129,5 +129,10 @@ export async function reviewDocument(
             return "You ran out of room. Call `report_issues` now with what you found, or stop if there is nothing.";
         },
     });
+    // What it wrote itself and people accepted is settled: finding fault with it at once would never end.
+    if (quick) {
+        const own = (input.accepted ?? []).flatMap((text) => text.split("\n").map(plain));
+        changes.found = changes.found.filter(({ quote }) => !quote || locate(own, quote) === null);
+    }
     return changes;
 }

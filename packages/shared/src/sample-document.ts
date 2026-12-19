@@ -1,12 +1,13 @@
-import type {
-    AskAssistantInput,
-    AssistantMessage,
-    AssistantStep,
-    DocumentDetails,
-    DocumentVersion,
-    EditState,
-    ProposedEdit,
-    ReviewIssue,
+import {
+    withSettled,
+    type AskAssistantInput,
+    type AssistantMessage,
+    type AssistantStep,
+    type DocumentDetails,
+    type DocumentVersion,
+    type EditState,
+    type ProposedEdit,
+    type ReviewIssue,
 } from "./editor.js";
 import { withDetail, type DetailId } from "./details.js";
 import type { DocumentStatus } from "./documents.js";
@@ -92,8 +93,6 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         summary: "“Start quickly” can't be tested",
         explanation:
             "Bidders will each assume another delay, and nobody can refuse a slow generator at acceptance.",
-        suggestion:
-            "Backup generators start within 10 seconds and cover operating theatres, intensive care and emergency for at least 72 hours.",
         against: null,
     },
     {
@@ -103,7 +102,6 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         section: "5. Schedule",
         summary: "It opens before the building is handed over",
         explanation: "30 months from 1 March 2027 end on 1 September 2029, three months after the opening.",
-        suggestion: "the hospital opens to patients on 1 December 2029",
         against: {
             document: { id: "kora-network", title: "Network of 12 hospitals", kind: "brd" },
             section: "3.2 Openings",
@@ -118,7 +116,6 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         summary: "“As soon as possible” weakens the 30 months",
         explanation:
             "A court could read it as a goal instead of a deadline. The sentence before already says when.",
-        suggestion: "The 30-month deadline is binding.",
         against: null,
     },
     {
@@ -129,8 +126,6 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         summary: "No rate and no limit for the penalties",
         explanation:
             "Without a rate the clause can't be applied. Public works contracts usually set a daily rate and a ceiling.",
-        suggestion:
-            "For each day of delay the contractor pays 1/3000 of the contract price. Penalties stop at 10% of that price, after which Kora Health may end the contract.",
         against: null,
     },
     {
@@ -140,7 +135,6 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         section: "9. Confidentiality",
         summary: "Already written in 2. Scope",
         explanation: "The same rule in two places can be changed in one and forgotten in the other.",
-        suggestion: "",
         against: null,
     },
     {
@@ -151,11 +145,19 @@ const ISSUES: Omit<ReviewIssue, "dismissed">[] = [
         summary: "No warranty period for the building",
         explanation:
             "Cahiers des charges for construction in Algeria normally state the contractor's ten-year liability.",
-        suggestion:
-            "The contractor remains liable for ten years for defects that threaten the strength of the buildings.",
         against: null,
     },
 ];
+
+/** How the assistant fixes each of them. */
+const FIXES: Record<string, string> = {
+    i1: "Backup generators start within 10 seconds and cover all critical areas for at least 72 hours.",
+    i2: "the hospital opens to patients on 1 December 2029",
+    i3: "The 30-month deadline is binding.",
+    i4: "For each day of delay the contractor pays 1/3000 of the contract price. Penalties stop at 10% of that price, after which Kora Health may end the contract.",
+    i5: "",
+    i6: "The contractor remains liable for ten years for defects that threaten the strength of the buildings.",
+};
 
 const HOUR = 3_600_000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR);
@@ -311,24 +313,35 @@ export function demoAddition({ markdown }: DocumentDetails, prompt: string, answ
 }
 
 /** The assistant's answer; its edits are in `document` word for word. */
-function replyTo(document: DocumentDetails, { text, quote, section }: AskAssistantInput): Script {
+function replyTo(
+    document: DocumentDetails,
+    { text, quote, section, issue: asked }: AskAssistantInput,
+): Script {
     const script = SCRIPTS[text];
     if (script && document.id === "kora-oran")
         return {
             ...script,
             edits: script.edits.filter(({ before }) => document.markdown.includes(before)),
         };
-    if (!quote || !section) return { text: UNSCRIPTED, edits: [] };
     const issue = document.issues.find(
-        (item) => item.quote && item.suggestion && (quote.includes(item.quote) || item.quote.includes(quote)),
+        (item) =>
+            item.id in FIXES &&
+            (item.id === asked ||
+                (quote && item.quote && (quote.includes(item.quote) || item.quote.includes(quote)))),
     );
     if (issue)
         return {
-            text: `${issue.explanation} I propose this wording instead.`,
+            text: `${issue.explanation} Here is the wording I propose.`,
             edits: [
-                { section: issue.section, before: issue.quote!, after: issue.suggestion!, issueId: issue.id },
+                {
+                    section: issue.section,
+                    before: issue.quote ?? "",
+                    after: FIXES[issue.id]!,
+                    issueId: issue.id,
+                },
             ],
         };
+    if (!quote || !section) return { text: UNSCRIPTED, edits: [] };
     const after = TIGHTER.reduce((found, [pattern, closer]) => found.replace(pattern, closer), quote);
     if (after === quote) return { text: UNSCRIPTED, edits: [] };
     return {
@@ -469,12 +482,7 @@ export function sampleDocumentStore(opened = openDocument) {
                 issues: issues.map((issue) => (issue.id === issueId ? { ...issue, dismissed } : issue)),
             })),
         settleEdits: (id: string, edits: string[], state: EditState) =>
-            change(id, ({ messages }) => ({
-                messages: messages.map((message) => ({
-                    ...message,
-                    edits: message.edits.map((edit) => (edits.includes(edit.id) ? { ...edit, state } : edit)),
-                })),
-            })),
+            change(id, ({ messages, issues }) => withSettled(messages, issues, edits, state)),
         setStatus: (id: string, status: DocumentStatus) => change(id, () => ({ status })),
         rename: (id: string, title: string) => change(id, () => ({ title })),
         setDetail: (id: string, field: DetailId, value: string) =>

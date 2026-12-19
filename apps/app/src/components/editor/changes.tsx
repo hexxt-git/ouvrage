@@ -7,10 +7,12 @@ import { useTranslation } from "react-i18next";
 import type { EditState } from "@ouvrage/shared";
 import { Button } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
+import { CategoryName } from "./category-mark";
 import { useChangeName } from "./change-name";
 import {
     acceptChanges,
     hostsOf,
+    proposedIn,
     rejectChanges,
     settleHost,
     stepChange,
@@ -86,14 +88,27 @@ export function AddedWording({
 
 function CurrentChange({ editor, change, onSettle }: { editor: Editor; change: Change; onSettle: Settle }) {
     const { t } = useTranslation();
-    const { changes } = useReview(editor);
+    const review = useReview(editor);
+    const { changes } = review;
+    const settles = proposedIn(review).filter((item) => item.change === change.id);
     const editable = useEditable(editor);
     const count = changes.length;
     const name = useChangeName()(change.edits[0]!);
     return (
         <div role="group" aria-label={t("editor.changes", { count })}>
             <SettleLine
-                about={<p className="text-pretty">{name}</p>}
+                about={
+                    settles.length ? (
+                        settles.map(({ issue: { id, category, summary } }) => (
+                            <div key={id}>
+                                <CategoryName category={category} />
+                                <p className="font-semibold text-pretty text-ink">{summary}</p>
+                            </div>
+                        ))
+                    ) : (
+                        <p className="text-pretty">{name}</p>
+                    )
+                }
                 actions={
                     <>
                         {count > 1 && (

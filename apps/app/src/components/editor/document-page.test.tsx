@@ -55,6 +55,13 @@ async function ask(request: string) {
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 }
 
+/** Has the assistant fix the first issue, and accepts what it proposes. */
+async function fixFirst() {
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await userEvent.click(await screen.findByRole("button", { name: "Fix with assistant" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+}
+
 const text = async () => (await screen.findByRole("textbox", { name: /Oran hospital/ })).textContent;
 
 test("everything has a name", async () => {
@@ -113,16 +120,17 @@ test("the keyboard opens what can be done with a line", async () => {
         expect(menu.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeTruthy();
 });
 
-test("an issue is opened, fixed, and the next one opens", async () => {
+test("the assistant fixes an issue, which leaves the list once its change is accepted", async () => {
     show();
     await text();
-    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    const list = within(screen.getByRole("region", { name: "Issues" }));
+    expect(list.getByRole("button", { name: "6 issues" })).toBeTruthy();
+    await fixFirst();
     expect(await text()).toContain("start within 10 seconds");
-    expect(await screen.findByText(/30 months from 1 March 2027/)).toBeTruthy();
+    expect(await list.findByRole("button", { name: "5 issues" })).toBeTruthy();
 });
 
-test("an issue opens from the list, can be asked about, and one missing something shows where", async () => {
+test("an issue opens from the list, the assistant is told which to fix, and one missing something shows where", async () => {
     const asked: unknown[] = [];
     const handlers = documentHandlers({ pace: 1 });
     show({
@@ -140,9 +148,10 @@ test("an issue opens from the list, can be asked about, and one missing somethin
     expect(
         screen.getByRole("button", { name: `Missing: ${missing.summary}` }).getAttribute("aria-expanded"),
     ).toBe("true");
-    await userEvent.click(within(card).getByRole("button", { name: "Ask about it" }));
+    await userEvent.click(within(card).getByRole("button", { name: "Fix with assistant" }));
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toMatchObject({ section: "7. Acceptance", quote: null });
+    expect(asked[0]).toMatchObject({ section: "7. Acceptance", quote: null, issue: "i6" });
+    expect(await list.findByRole("button", { name: /Fix proposed/ })).toBeTruthy();
     expect(screen.queryByRole("group", { name: missing.summary })).toBeNull();
 });
 
@@ -467,8 +476,7 @@ test("it says how far the review is, and an edit puts it behind", async () => {
     show(documentHandlers({ pace: 1, change: (document) => ({ ...document, review: "done" }) }));
     await text();
     expect(await screen.findByText("The text was checked after the last edit.")).toBeTruthy();
-    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await fixFirst();
     expect(
         await screen.findByText("The latest edits haven't been checked yet.", undefined, { timeout: 3000 }),
     ).toBeTruthy();
@@ -492,8 +500,7 @@ test("a check can be asked for, of what is on the screen", async () => {
         },
     });
     await text();
-    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await fixFirst();
     const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Check now" });
     await userEvent.click(button);
     expect(await screen.findByText("Checking the text…")).toBeTruthy();
@@ -542,8 +549,7 @@ test("what a colleague wrote meanwhile is merged with what is written here", asy
         },
     });
     await text();
-    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await fixFirst();
     await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3000 });
     for (const written of [await text(), sent[1]!.markdown]) {
         expect(written).toContain("start within 10 seconds");
@@ -557,8 +563,7 @@ test("without a connection the changes stay on the device, and are saved when th
     };
     show({ ...documentHandlers({ pace: 1 }), "documents.save": down });
     await text();
-    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await fixFirst();
     expect(await screen.findByText("Offline, kept here")).toBeTruthy();
     cleanup();
 

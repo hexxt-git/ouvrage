@@ -127,15 +127,12 @@ const holds = (lines: string[], quote: string) => {
 
 /**
  * Whether what an issue is about is still in the text: its passage, under its heading or anywhere if no heading
- * reads like that any more; or, for something absent, the heading of a section where the suggestion wasn't added.
+ * reads like that any more; or, for something absent, its section.
  * The editor places issues by the same rule (`placeOf` in its `review.ts`).
  */
-export function stands(text: DocumentText, issue: Pick<ReviewIssue, "section" | "quote" | "suggestion">) {
+export function stands(text: DocumentText, issue: Pick<ReviewIssue, "section" | "quote">) {
     const section = sectionOf(text, issue.section);
-    if (issue.quote) return holds(section?.lines ?? text.lines, issue.quote);
-    if (!section) return false;
-    const added = issue.suggestion ? readText(issue.suggestion).lines : [];
-    return !added.length || !added.every((line) => section.lines.includes(line));
+    return issue.quote ? holds(section?.lines ?? text.lines, issue.quote) : section !== undefined;
 }
 
 /** The one place that says which issues are open: nobody dismissed them, and they still stand in the text. */
@@ -160,9 +157,6 @@ const SAME_PASSAGE = 0.6;
 /** Two wordings of the same finding. */
 const SAME_FINDING = 0.4;
 
-const saying = ({ summary, suggestion }: Pick<ReviewIssue, "summary" | "suggestion">) =>
-    `${summary} ${suggestion ?? ""}`;
-
 /** How surely `found` is the stored issue again; 0 when it isn't. */
 function sameness(text: DocumentText, stored: ReviewIssue, found: FoundIssue): number {
     const moved = !sectionOf(text, stored.section);
@@ -176,7 +170,7 @@ function sameness(text: DocumentText, stored: ReviewIssue, found: FoundIssue): n
         return !stands(text, stored) && like >= SAME_PASSAGE ? like : 0;
     }
     if (stored.quote || found.quote || stored.category !== found.category) return 0;
-    const like = likeness(saying(stored), saying(found));
+    const like = likeness(stored.summary, found.summary);
     // Something else absent from the same section is a new finding for whoever dismissed the first.
     return like >= SAME_FINDING ? like : stored.dismissed ? 0 : 0.01;
 }
@@ -212,7 +206,7 @@ export function reconcile({
     const left = new Set(stored);
     const contradicts = ({ against }: Pick<ReviewIssue, "against">) => {
         const other = against && others.get(against.document.id);
-        return Boolean(other && stands(other, { ...against, suggestion: null }));
+        return Boolean(other && stands(other, against));
     };
     for (const issue of found) {
         if (!stands(text, issue)) continue;
