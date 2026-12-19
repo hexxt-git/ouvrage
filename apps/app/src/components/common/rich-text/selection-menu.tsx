@@ -19,7 +19,11 @@ import { blockAt, BLOCKS, blocksIn, type BlockName } from "./blocks";
 /** Dispatch "hide" under this name to close it. */
 export const MENU = "selectionMenu";
 
-const MARKS = [
+const ASK_LINK = "asklink";
+/** Opens the form for a link on what is selected, or on the word at the caret. */
+export const askForLink = (editor: Editor) => void editor.view.dom.dispatchEvent(new Event(ASK_LINK));
+
+export const MARKS = [
     ["bold", "mod+b", (editor) => editor.chain().focus().toggleBold().run()],
     ["italic", "mod+i", (editor) => editor.chain().focus().toggleItalic().run()],
     ["strike", "mod+shift+s", (editor) => editor.chain().focus().toggleStrike().run()],
@@ -33,15 +37,26 @@ function scrollerOf(editor: Editor): HTMLElement {
     return box ?? document.body;
 }
 
+/** The word the caret is in, as what it has before and after. */
+function wordAt({ state }: Editor) {
+    const { $from } = state.selection;
+    const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, "\ufffc");
+    const [before] = /[\p{L}\p{N}_-]*$/u.exec(text.slice(0, $from.parentOffset))!;
+    const [after] = /^[\p{L}\p{N}_-]*/u.exec(text.slice($from.parentOffset))!;
+    return before || after ? { before, after } : null;
+}
+
+export const canLink = (editor: Editor) =>
+    !editor.state.selection.empty || editor.isActive("link") || wordAt(editor) !== null;
+
 /** Selects what a link at the caret would be put on: the link there, or the word. */
 function selectForLink(editor: Editor): boolean {
     const { empty, $from } = editor.state.selection;
     if (!empty) return true;
     if (editor.isActive("link")) return editor.chain().focus().extendMarkRange("link").run();
-    const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, "\ufffc");
-    const [before] = /[\p{L}\p{N}_-]*$/u.exec(text.slice(0, $from.parentOffset))!;
-    const [after] = /^[\p{L}\p{N}_-]*/u.exec(text.slice($from.parentOffset))!;
-    if (!before && !after) return false;
+    const word = wordAt(editor);
+    if (!word) return false;
+    const { before, after } = word;
     return editor
         .chain()
         .focus()
@@ -55,11 +70,14 @@ export function SelectionMenu({
     scroller,
     onAsk,
     blocks = true,
+    bar = false,
 }: {
     editor: Editor;
     scroller?: RefObject<HTMLElement | null>;
     onAsk?: () => void;
     blocks?: boolean;
+    /** A bar always shows the rest: only the form for a link comes up here. */
+    bar?: boolean;
 }) {
     const { t } = useTranslation();
     const [linking, setLinking] = useState(false);
@@ -85,11 +103,17 @@ export function SelectionMenu({
         event.stopPropagation();
         link();
     });
+    const onLink = useEffectEvent(() => editor.isEditable && link());
     useEffect(() => {
         const { dom } = editor.view;
         const key = (event: KeyboardEvent) => onKey(event);
+        const ask = () => onLink();
         dom.addEventListener("keydown", key);
-        return () => dom.removeEventListener("keydown", key);
+        dom.addEventListener(ASK_LINK, ask);
+        return () => {
+            dom.removeEventListener("keydown", key);
+            dom.removeEventListener(ASK_LINK, ask);
+        };
     }, [editor]);
 
     function ask() {
@@ -136,7 +160,7 @@ export function SelectionMenu({
                         input={address}
                         onDone={() => setLinking(false)}
                     />
-                ) : (
+                ) : bar ? null : (
                     // A press must not take the selection, and with it what the buttons act on.
                     <Toolbar
                         aria-label={t("editor.formatting")}

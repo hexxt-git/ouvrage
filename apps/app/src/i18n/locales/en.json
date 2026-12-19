@@ -48,12 +48,14 @@
         "notifications": "Notifications",
         "dismiss": "Dismiss",
         "loading": "Loading…",
-        "undo": "Undo"
+        "undo": "Undo",
+        "unreached": "Ouvrage can't be reached right now.",
+        "retry": "Try again"
     },
     "auth": {
         "signInTitle": "Get started",
         "signUpTitle": "Create your account",
-        "lede": "Ouvrage is during early access. More features will be added as soon as possible",
+        "lede": "Ouvrage is in early access. More features are coming soon.",
         "name": "Name",
         "namePlaceholder": "Your Name",
         "email": "Email",
@@ -869,7 +871,7 @@
         },
         "incompleteFirst": "Say what you need first, or give a file.",
         "import": {
-            "hint": "Keep it as the document, or have a new one written from it. {{types}}",
+            "hint": "It opens as your document, or a new one is written from it: what it is decides. {{types}}",
             "title_one": "What should become of this file?",
             "title_other": "What should become of these {{count}} files?",
             "keep_one": "Open it as the document",
@@ -885,7 +887,14 @@
             "done_one": "{{count}} document is in the project",
             "done_other": "{{count}} documents are in the project",
             "unread": "{{name}} couldn't be read. It may be empty, damaged or locked with a password.",
-            "failed": "{{name}} didn't go through. Try again."
+            "failed": "{{name}} didn't go through. Try again.",
+            "sorting_one": "Looking at your file",
+            "sorting_other": "Looking at your files",
+            "sortingBody": "Finding out what it is",
+            "askInstead": "Write a new one",
+            "keepInstead": "Open as document",
+            "asMaterial_one": "Used to answer the questions",
+            "asMaterial_other": "Used to answer the questions"
         }
     },
     "team": {
@@ -1415,7 +1424,13 @@
         "filesRejected": "Up to {{count}} files: {{types}}, {{size}} each at most.",
         "openOther": "Open the document",
         "adds": "Adds {{names}}",
-        "addsTo": "Adds to {{section}}"
+        "addsTo": "Adds to {{section}}",
+        "categoryHints": {
+            "ambiguity": "can be read in two ways",
+            "missing": "should be in the document",
+            "repetition": "is said twice",
+            "contradiction": "two passages disagree"
+        }
     },
     "tags": {
         "label": "Tag",

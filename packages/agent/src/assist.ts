@@ -10,23 +10,28 @@ import {
     CITE_RULE,
     clip,
     detailsText,
+    editedText,
     fenced,
     EFFORT_RULE,
+    IDENTITY,
     LANGUAGE,
     MATERIAL_RULE,
+    preparedText,
     PUBLIC_RULE,
+    saidText,
     today,
 } from "./material.js";
 import { languageOf } from "./questions.js";
 import type { AgentTool, Run } from "./session.js";
 import { COMPARE_RULES, compareTool } from "./tools/compare.js";
+import { ISSUE_RULES, issuesText, issueTools, type IssueChanges } from "./tools/issues.js";
 import { offerRules, offerTool } from "./tools/offer.js";
-import { proposeEditTool, type EditProposal } from "./tools/propose-edit.js";
+import { proposeEditTool, replaceBlocksTool, type EditProposal } from "./tools/propose-edit.js";
 import { proposeImageTool } from "./tools/propose-image.js";
 import { QUESTION_RULES, questionsText, questionTools, type QuestionChanges } from "./tools/questions.js";
 import type { WebSearch } from "./web-search.js";
 
-const SYSTEM_PROMPT = `You help a team in Algeria write one requirement document: you answer questions about it and propose changes to its text. You know how such documents are argued over, and you say it when a request would weaken this one.
+const SYSTEM_PROMPT = `${IDENTITY} You answer questions about it, propose changes to its text and keep its list of issues. You say it when a request would weaken this document.
 
 # Pace
 
@@ -35,13 +40,23 @@ Act at once. When the request says what to change, your first move is the calls 
 # Changing the text
 
 - Propose every change first, all the calls in one turn when you can, and write the reply after.
-- Call propose_edit once per passage; never write the new text in your reply instead. People accept or reject each change.
+- Call propose_edit once per passage, or replace_blocks once when a list, a table or whole paragraphs take another form; never write the new text in your reply instead. People accept or reject each change.
+- Never propose a change you would tell them to reject.
 - Change only what was asked, everywhere it has to change: if a figure or a date moves, so do the totals and the other passages that repeat it. Keep each passage as short as the change allows.
 - The new text has the language and the style of the document: exact, testable, no filler.
 - Never invent: a place, a means, a figure, a duration, a date or a name that the document, the person or the library didn't give is an invention, however plausible. Asked to make something precise, use what the document already says elsewhere. Where a fact is missing, still propose the exact wording, with a blank in square brackets that names it, like [start-up time, in seconds], and call ask_questions for that fact.
 - A budget stays out of a cahier des charges and of termes de référence: bidders read them. Never write it there, wherever you found it.
 - A new section goes at the end, numbered after the last one, not between two others.
 - A question gets an answer and no change. Look in the document first, then in the library.
+
+# The list of issues
+
+${ISSUE_RULES}
+
+- Between two requests you read along and keep this list while people write. It is yours: you know what is in it and what they changed since you last spoke.
+- Asked whether the document is good, to check it, or what is wrong or missing: read all of it, call report_issues with what isn't in the list yet and clear_issues with what is settled, then reply in one or two sentences: your verdict, how many issues are open, and the one that matters the most. Never write the issues out in the reply, nor offer to: they are in the text.
+- Asked for anything else, don't look for issues and don't call report_issues, unless the request itself makes two passages contradict each other. Never speak of issues in that reply.
+- Leave an issue in the list when you propose the change that settles it: it goes once that is accepted.
 
 # Open questions
 
@@ -71,8 +86,6 @@ ${MATERIAL_RULE}`;
 /** Enough for a question that needs several sources; a plain change uses none. */
 const LOOK_UPS = 14;
 const IMAGES_AT_MOST = 3;
-/** Earlier messages beyond these are left out. */
-const HISTORY = 12;
 const DOCUMENT_MAX = 400_000;
 const FILES_MAX = 160_000;
 
@@ -84,6 +97,7 @@ export function assistPrompt(
     const {
         title,
         kind,
+        edited = [],
         markdown,
         history,
         request,
@@ -94,9 +108,6 @@ export function assistPrompt(
         unread = [],
     } = input;
     const language = languageOf(request);
-    const earlier = history
-        .slice(-HISTORY)
-        .map(({ from, text }) => `${from === "person" ? "Person" : "You"}: ${clip(text, 2000)}`);
     return [
         ...backgroundText(input, { people: true }),
         "",
@@ -107,7 +118,10 @@ export function assistPrompt(
         `This kind can't go without: ${KIND_GUIDES[kind].checks}.`,
         ...(documents.length ? ["", ...documents] : []),
         ...(passages ? ["", "From the library, what may bear on the request:", passages] : []),
-        ...(earlier.length ? ["", "Said before:", ...earlier] : []),
+        ...issuesText(input.issues ?? []),
+        ...preparedText(input.prepared),
+        ...saidText(history),
+        ...(edited.length ? ["", "What people changed since your last answer:", ...editedText(edited)] : []),
         ...(quote
             ? [
                   "",
@@ -174,6 +188,7 @@ export async function assistDocument(
     const edits: EditProposal[] = [];
     const changes: QuestionChanges = { asked: [], settled: [] };
     const offers: Offer[] = [];
+    const issues: IssueChanges = { found: [], cleared: [] };
     let comparison: Comparison | null = null;
     const types = input.offers ?? [];
     let told = 0;
@@ -221,9 +236,18 @@ export async function assistDocument(
             ...(locked
                 ? []
                 : [
-                      announced(
-                          proposeEditTool(markdown, edits, (added) =>
-                              images.settle(look.citations.settle(added)),
+                      ...issueTools(
+                          {
+                              markdown,
+                              others: input.others ?? [],
+                              issues: input.issues ?? [],
+                              settle: (text) => look.citations.settle(text),
+                          },
+                          issues,
+                      ),
+                      ...[proposeEditTool, replaceBlocksTool].map((tool) =>
+                          announced(
+                              tool(markdown, edits, (added) => images.settle(look.citations.settle(added))),
                           ),
                       ),
                       announced(
@@ -257,6 +281,7 @@ export async function assistDocument(
         edits,
         offers,
         comparison,
+        issues,
         ...changes,
     };
 }

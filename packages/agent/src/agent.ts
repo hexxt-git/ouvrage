@@ -11,12 +11,14 @@ import { researchCompany } from "./research.js";
 import { reviewDocument } from "./review.js";
 import { runSession, type Run } from "./session.js";
 import { searchWeb, type WebSearch } from "./web-search.js";
+import { sortFile } from "./sort-file.js";
 import { writeDocument } from "./write.js";
 
 /** The agent over one way to run the model, one to draw and one to search the web. */
 export const createAgent = (run: Run, draw: Draw, web: WebSearch): Agent => ({
     configured: agentConfigured,
     readFile: (input, options) => readFile(run, input, options),
+    sortFile: (input, options) => sortFile(run, input, options),
     importFile: (input, options) => importFile(run, input, options),
     nextStep: (input, options) => nextStep(run, web, input, options),
     answerFrom: (input, options) => answerFrom(run, input, options),

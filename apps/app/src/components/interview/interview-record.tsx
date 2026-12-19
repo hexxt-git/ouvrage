@@ -34,12 +34,10 @@ export function InterviewRecord({
     answering,
     view,
     onViewChange,
-    onFinished,
 }: {
     answering: Answering;
     view: InterviewView;
     onViewChange: (view: InterviewView) => void;
-    onFinished: (documentId: string) => void;
 }) {
     const { t } = useTranslation();
     const scroller = useRef<HTMLDivElement>(null);
@@ -189,7 +187,7 @@ export function InterviewRecord({
                                 )}
                                 {first ? (
                                     <div className="px-7 pt-8 pb-16">
-                                        <Opening answering={answering} onFinished={onFinished} />
+                                        <Opening answering={answering} />
                                     </div>
                                 ) : asked ? (
                                     <QuestionBlock answering={answering} className={blockClass} />

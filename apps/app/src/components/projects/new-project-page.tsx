@@ -45,6 +45,8 @@ export function NewProjectPage({
     const trpc = useTRPC();
     const { data: team, isError: teamFailed } = useQuery(trpc.organizations.team.queryOptions());
     const create = useCreateProject();
+    /** The button is only disabled once the page is drawn again: a second press can come before. */
+    const sent = useRef(false);
     const kept = `new-project/${me.id}`;
     const [answers, setAnswers] = useState<Answers>(() => ({ ...EMPTY, ...unsent.read<Answers>(kept) }));
     const form = useRef<HTMLFormElement>(null);
@@ -83,7 +85,10 @@ export function NewProjectPage({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (next) return onStep(next);
+        if (sent.current) return;
+        sent.current = true;
         create.mutate(answers, {
+            onError: () => void (sent.current = false),
             onSuccess: ({ id, name }) => {
                 unsent.clear(kept);
                 toast.success(t("projects.created", { name }));

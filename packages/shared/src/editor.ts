@@ -45,6 +45,11 @@ export type ProposedEdit = {
     before: string;
     /** Plain text in place of `before`; Markdown when it is added. */
     after: string;
+    /**
+     * Whole paragraphs, lists or tables: `before` is their text, a line each, and `after` the Markdown that takes
+     * their place, empty when they only go.
+     */
+    blocks?: true;
     /** The address of an image of the text that `after`, another image, takes the place of. */
     image?: string;
     /** The issue it settles, if any. */
@@ -66,6 +71,8 @@ export type AssistantMessage = {
     id: string;
     from: "person" | "assistant";
     text: string;
+    /** Who asked; absent from older ones and from answers. */
+    by?: Person;
     /** The passage a person asked about. */
     quote: string | null;
     edits: ProposedEdit[];

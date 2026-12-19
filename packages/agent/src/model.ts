@@ -10,12 +10,12 @@ export const DEFAULT_AGENT_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 const NEAREST = getBuiltinModel("openrouter", "deepseek/deepseek-v4.1-flash-1017");
 
 /**
- * OpenRouter's default routing favours the cheapest provider, some of which are slow, and the fastest ones charge up to
- * ten times the usual price. Prices are per million tokens; 4-bit copies of the model are left out.
+ * OpenRouter's default routing favours the cheapest provider, some of which are slow: the fastest one under a ceiling is
+ * taken instead. Prices are per million tokens; 4-bit copies of the model are left out.
  */
 const routing = (waiting: boolean) => ({
     sort: "throughput",
-    max_price: waiting ? { prompt: 0.25, completion: 1 } : { prompt: 0.15, completion: 0.6 },
+    max_price: waiting ? { prompt: 0.65, completion: 2.6 } : { prompt: 0.375, completion: 1.5 },
     quantizations: ["fp8", "fp16", "bf16", "fp32", "unknown"],
 });
 

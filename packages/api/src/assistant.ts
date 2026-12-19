@@ -16,14 +16,19 @@ import {
 import { demoAddition, demoAnswer, inPieces } from "@ouvrage/shared/sample-document";
 import { runAgent } from "./agent-runs.js";
 import { background } from "./background.js";
+import { saidIn } from "./conversation.js";
 import { detailsFor } from "./details.js";
 import { imageShelf } from "./images.js";
 import { checkFiles, readUploads, textsOf } from "./interview/files.js";
+import { preparedFor } from "./interview/prepared.js";
 import { documentQuestions, questionsOf } from "./interview/questions.js";
 import type { GivenUpload } from "./interview/state.js";
 import type { Desk } from "./interview/stored.js";
+import { editedSince } from "./issues.js";
 import { logger } from "./logger.js";
-import { addMessages, type findDocument } from "./store/documents.js";
+import { changeIssues } from "./review.js";
+import { addMessages, projectTexts, textAtLastAnswer, type findDocument } from "./store/documents.js";
+import { documentIssues } from "./store/issues.js";
 import { findProject } from "./store/projects.js";
 import { streamed } from "./streamed.js";
 import { tellDocument } from "./tell.js";
@@ -33,6 +38,7 @@ type Stored = NonNullable<Awaited<ReturnType<typeof findDocument>>>;
 type GivenFiles = NonNullable<AssistantMessage["files"]>;
 type Events = AsyncGenerator<AssistantEvent, void>;
 
+const EDITED_AT_MOST = 12;
 const PIECE_MS = 45;
 const EDIT_MS = 450;
 const STEP_MS = 900;
@@ -59,28 +65,6 @@ const offersFor = ({ status, archived }: Stored, locked: boolean): OfferType[] =
     ...(locked ? [] : (["detail", "send"] as const)),
     ...(status === "draft" && !archived ? (["submit"] as const) : []),
 ];
-
-/** What was said, with what came beside the words: a later request may be about it. */
-function wordsOf({ text, files, actions = [], comparison }: AssistantMessage): string {
-    const named = (action: AssistantAction) =>
-        action.type === "open"
-            ? `open "${action.document.title}" with: ${action.prompt}`
-            : action.type === "create" || action.type === "note"
-              ? `${action.type} "${action.title}"`
-              : action.type === "detail"
-                ? `set ${action.field} to ${action.value}`
-                : action.type;
-    return [
-        text,
-        ...(files ? [`[files: ${files.map(({ name }) => name).join(", ")}]`] : []),
-        ...(actions.length ? [`[buttons offered: ${actions.map(named).join("; ")}]`] : []),
-        ...(comparison
-            ? [
-                  `[compared with ${comparison.documents.map(({ title }) => title).join(", ")}: ${comparison.findings.map(({ type, summary }) => `${type}: ${summary}`).join("; ") || "nothing found"}]`,
-              ]
-            : []),
-    ].join(" ");
-}
 
 /** An answer that is already known, as one would come from the model. False when nobody listens any more. */
 async function* played(
@@ -153,6 +137,12 @@ async function* written(ctx: Asking, request: Request): Events {
     if (input.files?.length && document.archived)
         throw new TRPCError({ code: "CONFLICT", message: "The project is archived." });
     const uploads = await checkFiles(ctx, input.files ?? []);
+    const [issues, others, before, prepared] = await Promise.all([
+        documentIssues(ctx.db, document.id),
+        projectTexts(ctx.db, ctx.organizationId, document.project.id, document.id),
+        textAtLastAnswer(ctx.db, document.id),
+        preparedFor(ctx.db, ctx.organizationId, document.project.id, document.id),
+    ]);
     const edits: ProposedEdit[] = [];
     const steps: AssistantStep[] = [];
     let files: GivenFiles | undefined;
@@ -179,10 +169,14 @@ async function* written(ctx: Asking, request: Request): Events {
                         details: detailsFor(document.kind, document.details, document.project.client),
                         settings: document.details,
                         offers: offersFor(document, locked),
-                        history: document.messages.map((message) => ({
-                            from: message.from,
-                            text: wordsOf(message),
-                        })),
+                        history: saidIn(document.messages),
+                        issues,
+                        prepared,
+                        others,
+                        edited:
+                            before === null
+                                ? []
+                                : editedSince(before, document.markdown).slice(0, EDITED_AT_MOST),
                         request: input.text,
                         quote: input.quote,
                         section: input.section,
@@ -227,6 +221,13 @@ async function* written(ctx: Asking, request: Request): Events {
         ...(asked.length && { asked: asked.map(({ prompt }) => prompt) }),
     };
     await keep(ctx, request, { message, files, changes: answer });
+    const { found, cleared } = answer.issues;
+    if (found.length || cleared.length) {
+        await ctx.db.transaction((tx) =>
+            changeIssues(tx, ctx.organizationId, document.id, answer.issues, others),
+        );
+        await tellDocument(ctx.db, ctx.organizationId, document.id);
+    }
     yield { type: "done", message };
 }
 
@@ -275,9 +276,10 @@ async function keep(
         text,
         quote,
         edits: [],
+        by: { name: ctx.session.user.name, email: ctx.session.user.email },
         ...(files && { files }),
     };
-    await addMessages(ctx.db, document.id, [request, message]);
+    await addMessages(ctx.db, document.id, [request, message], document.markdown);
     await tellDocument(ctx.db, ctx.organizationId, document.id, ctx.userId);
     if (!changes.asked.length && !changes.settled.length && !answered) return;
     const project = await findProject(ctx.db, ctx.organizationId, document.project.id, ctx.samples);

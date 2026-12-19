@@ -8,4 +8,7 @@ export { searchWeb, type WebSearch } from "./web-search.js";
 export { UnreadableFileError } from "./extract/types.js";
 export { plain } from "./sections.js";
 export type { ListedQuestion, QuestionChanges } from "./tools/questions.js";
+export type { Prepared } from "./contract.js";
+export type { EditedSection } from "./sections.js";
+export type { IssueChanges } from "./tools/issues.js";
 export type { EditProposal } from "./tools/propose-edit.js";

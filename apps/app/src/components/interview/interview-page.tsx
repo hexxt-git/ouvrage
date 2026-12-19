@@ -134,12 +134,7 @@ function Answers({
                     </SegmentedControl>
                 </div>
             )}
-            <InterviewRecord
-                answering={answering}
-                view={view}
-                onViewChange={onViewChange}
-                onFinished={onFinished}
-            />
+            <InterviewRecord answering={answering} view={view} onViewChange={onViewChange} />
         </div>,
         interview.draft ? (
             <Button

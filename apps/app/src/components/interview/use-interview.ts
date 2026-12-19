@@ -10,6 +10,7 @@ import type { Kept } from "./use-keeping";
 
 /** The live stream says when the agent is done; this is for when the stream is down. */
 const LOOK_AGAIN_MS = 4000;
+const SAID_MAX = 1000;
 
 /** A step on its way to the server. */
 type Sending = {
@@ -98,6 +99,7 @@ export function useInterview(projectId: string, interviewId: string) {
     const say = useMutation(trpc.interviews.say.mutationOptions(move));
     const [lookingIn, setLookingIn] = useState("");
     const look = useMutation(trpc.interviews.look.mutationOptions(untilReached));
+    const sort = useMutation(trpc.interviews.sortFiles.mutationOptions(untilReached));
     const resume = useMutation(trpc.interviews.resume.mutationOptions(move));
     const rethink = useMutation(trpc.interviews.rethink.mutationOptions(move));
     const typing = useMutation(
@@ -182,6 +184,13 @@ export function useInterview(projectId: string, interviewId: string) {
             return look.mutateAsync({ ...which, questionId, ...where });
         },
         attach: (files: Attachment[]) => attach.mutateAsync({ ...which, files, locale }),
+        sort: (files: Attachment[], said: string) =>
+            sort.mutateAsync({
+                projectId,
+                files: files.map(({ key, name }) => ({ key: key!, name })),
+                said: said.slice(0, SAID_MAX),
+                locale,
+            }),
         resume: () => resume.mutateAsync(which),
         rethink: () => rethink.mutateAsync(which),
         restart: () => restart.mutateAsync(which),

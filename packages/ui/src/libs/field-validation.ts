@@ -90,7 +90,10 @@ export function useFieldValidation({
             },
             { signal },
         );
-        root.addEventListener("input", hide, { capture: true, signal });
+        // After React's own listener: rendering before it puts a controlled value back over what was just typed.
+        document.addEventListener("input", (event) => root.contains(event.target as Node) && hide(), {
+            signal,
+        });
         // ui-sdk ignores `invalid` events while the field hides its error, so this has to run before its listener.
         window.addEventListener(
             "invalid",

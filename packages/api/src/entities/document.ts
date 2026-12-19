@@ -62,6 +62,10 @@ export class Document {
     @Column({ type: "text", nullable: true })
     reviewedText: string | null;
 
+    /** The text the assistant's last answer was about, to tell what people changed since. */
+    @Column({ type: "text", nullable: true })
+    answeredText: string | null;
+
     /** When the first edit since the last version was made; null when that version is the text as it stands. */
     @Column({ type: "timestamptz", nullable: true })
     pendingSince: Date | null;

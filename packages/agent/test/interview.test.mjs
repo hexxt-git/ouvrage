@@ -147,6 +147,9 @@ test("what is said at any time answers questions in their form, with a reply", a
 });
 
 test("what never fits an answer is noted rather than lost", async () => {
+    const ended = playing(take({ answers: [], noted: false, reply: "Je l'écris.", enough: true }));
+    const heard = await ended.agent.listen({ ...interview(), question: null, said: "Écrivez-le maintenant" });
+    assert.equal(heard.enough, true);
     const wrong = take({ answers: [{ question: "nope", value: 1 }], noted: false, reply: "Bien." });
     const { agent } = playing(wrong, wrong, wrong);
     const taken = await agent.listen({ ...interview(), question: null, said: "x" });

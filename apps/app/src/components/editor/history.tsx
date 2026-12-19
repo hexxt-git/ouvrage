@@ -126,7 +126,7 @@ function ComparedText({ rows, first }: { rows: DiffRow<Line>[]; first: boolean }
     return (
         <div className="relative flex min-w-0 flex-1">
             <div ref={scroller} className="relative min-w-0 flex-1 overflow-y-auto px-12 pt-10 pb-40">
-                <article className="document compared mx-auto max-w-180">
+                <article className="document compared mx-auto max-w-200">
                     {rows.map((row, index) => (
                         <div key={index} data-start={starts.includes(index) ? index : undefined}>
                             <ComparedLine row={row} />

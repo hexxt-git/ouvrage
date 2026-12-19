@@ -250,11 +250,21 @@ export async function deleteDocument(
     return { title: row.title };
 }
 
-export async function addMessages(db: Db, id: string, messages: AssistantMessage[]) {
-    await db.query(`UPDATE "document" SET "messages" = "messages" || $2::jsonb WHERE "id" = $1`, [
-        id,
-        JSON.stringify(messages),
-    ]);
+/** `markdown` is the text the answer was given about. */
+export async function addMessages(db: Db, id: string, messages: AssistantMessage[], markdown: string) {
+    await db.query(
+        `UPDATE "document" SET "messages" = "messages" || $2::jsonb, "answeredText" = $3 WHERE "id" = $1`,
+        [id, JSON.stringify(messages), markdown],
+    );
+}
+
+/** Null before the first answer. */
+export async function textAtLastAnswer(db: Db, id: string): Promise<string | null> {
+    const [row]: { answeredText: string | null }[] = await db.query(
+        `SELECT "answeredText" FROM "document" WHERE "id" = $1`,
+        [id],
+    );
+    return row?.answeredText ?? null;
 }
 
 export async function settleProposals(
@@ -491,6 +501,12 @@ export async function documentTexts(
         [organizationId, except ?? null],
     );
 }
+
+/** The other documents of a project, with their text. */
+export const projectTexts = async (db: Db, organizationId: string, projectId: string, except: string) =>
+    (await documentTexts(db, organizationId, except))
+        .filter(({ project }) => project.id === projectId)
+        .map(({ id, title, kind, markdown }) => ({ id, title, kind, markdown }));
 
 /** Changes whenever what `documentTexts` gives does. */
 export async function textsVersion(db: Db, organizationId: string): Promise<string> {

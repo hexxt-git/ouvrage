@@ -29,6 +29,7 @@ const SYSTEM_PROMPT = `Someone is interviewed for a requirement document. Beside
 - \`answers\`: for each of the questions listed that their words answer or correct, its id and the whole new value. A correction keeps what it doesn't touch: "make it 80 tankers" changes that count alone. Only what they said, or what follows by plain arithmetic: no usual value, no guess. When their words give only a part that the form of the value can't hold, leave the question out: \`noted\` keeps it. Asking about a question isn't answering it.
 - \`noted\`: true when they said something the document or the next questions must take into account and that isn't wholly in \`answers\`: a fact, a requirement, a wish, a refusal, how they want the document or the interview to go. False for a mere question, thanks or small talk.
 - \`reply\`: one to three short sentences to them, plain words, polite form ("vous" in French). Say what you did with it in their terms, without repeating it all. To a question, answer it from the material, the library or the web. ${EFFORT_RULE} Link a page you rely on as [title](address). General knowledge only when it is certain; say so when you don't know. Never promise what the document will hold beyond what they said, and never ask the next question: the screen does.
+- \`enough\`: true only when they ask to stop the questions or to have the document written now. Then \`reply\` says that it is being written from what they gave.
 - \`open\`: when what they want is to change a document that exists rather than write a new one, its address and the request to make there, worded as they would. A button takes them to it: say so in \`reply\`. Never for a document that is only alike.
 - Never invent a figure, a law or a threshold. ${CITE_RULE}
 
@@ -65,6 +66,7 @@ type Taken = {
     answers?: { question: string; value?: unknown }[];
     noted?: boolean;
     reply?: string;
+    enough?: boolean;
     open?: { address: string; prompt: string };
 };
 
@@ -113,10 +115,11 @@ export async function listen(
                     ),
                     noted: Type.Optional(Type.Boolean()),
                     reply: Type.Optional(Type.String()),
+                    enough: Type.Optional(Type.Boolean()),
                     open: Type.Optional(Type.Object(openSchema)),
                 }),
                 execute: async (_, given) => {
-                    const { answers = [], noted = false, reply = "", open } = given as Taken;
+                    const { answers = [], noted = false, reply = "", enough, open } = given as Taken;
                     const wrong: string[] = [];
                     const taken = new Map<string, Answer>();
                     for (const { question: id, value } of answers) {
@@ -148,6 +151,7 @@ export async function listen(
                         noted: noted || wrong.length > 0,
                         reply: text,
                         offer,
+                        ...(enough && { enough }),
                     };
                     return { ...said("Done."), terminate: true };
                 },

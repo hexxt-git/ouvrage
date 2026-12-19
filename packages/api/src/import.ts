@@ -1,13 +1,13 @@
 import { setTimeout } from "node:timers/promises";
 import { TRPCError } from "@trpc/server";
 import { UnreadableFileError } from "@ouvrage/agent";
-import type { ImportedDocument, Locale } from "@ouvrage/shared";
+import type { FileRole, ImportedDocument, Locale } from "@ouvrage/shared";
 import { runAgent } from "./agent-runs.js";
 import { storeDocument } from "./interview/document.js";
 import type { Desk } from "./interview/stored.js";
 import { logger } from "./logger.js";
 import { checkUpload, inTurn } from "./reading.js";
-import { scheduleReview } from "./review.js";
+import { scheduleReview, wakeReviewer } from "./review.js";
 
 /** Less than the proxy in front of the server waits for an answer. */
 const WAIT_MS = 45_000;
@@ -19,6 +19,35 @@ const KEPT_MS = 10 * 60_000;
 const underWay = new Map<string, Promise<ImportedDocument>>();
 
 type ImportContext = Pick<Desk, "db" | "agent" | "storage" | "organizationId" | "userId" | "session">;
+
+const SORT_AT_MOST_MS = 40_000;
+
+/** What files given together are; `unsure` when they differ or one can't be told, so that the person is asked. */
+export async function sortFiles(
+    ctx: ImportContext,
+    files: { key: string; name: string }[],
+    said: string,
+    locale: Locale,
+): Promise<FileRole> {
+    const uploads = await Promise.all(files.map((file) => checkUpload(ctx, file)));
+    const roles = await Promise.all(
+        uploads.map(({ key, name, mime }) =>
+            inTurn(async () => {
+                const bytes = await ctx.storage.get(key);
+                return runAgent(ctx, "sortFile", (agent, options) =>
+                    agent.sortFile(
+                        { name, mime, bytes, locale, said },
+                        { ...options, signal: AbortSignal.timeout(SORT_AT_MOST_MS) },
+                    ),
+                );
+            }).catch((error: unknown): FileRole => {
+                logger.error("agent: a file could not be sorted", { error });
+                return "unsure";
+            }),
+        ),
+    );
+    return roles.every((role) => role === roles[0]) ? roles[0]! : "unsure";
+}
 
 async function read(
     ctx: ImportContext,
@@ -40,6 +69,7 @@ async function read(
         await scheduleReview(tx, stored.id, { soon: true });
         return stored;
     });
+    wakeReviewer();
     return { id, title, incomplete };
 }
 

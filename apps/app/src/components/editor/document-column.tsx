@@ -63,7 +63,7 @@ export function DocumentColumn({
         // Centred, but never over the outline's marks: the handles stand at its very edge.
         <div
             ref={column}
-            className="relative ms-[max(3rem,calc(50%-26.5rem))] max-w-212 min-w-0 ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8"
+            className="relative ms-[max(3rem,calc(50%-29rem))] max-w-232 min-w-0 ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8"
         >
             <EditorContent editor={editor} />
             {editable && (

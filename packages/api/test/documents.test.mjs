@@ -51,7 +51,12 @@ const caller = (id, activeOrganizationId = organizationId, assist, storage = {})
         storage,
         agent: {
             configured: () => true,
-            assist: async (...given) => ({ asked: [], settled: [], ...(await assist(...given)) }),
+            assist: async (...given) => ({
+                asked: [],
+                settled: [],
+                issues: { found: [], cleared: [] },
+                ...(await assist(...given)),
+            }),
         },
     });
 
@@ -357,6 +362,7 @@ test(
                             comparison: null,
                             asked: [],
                             settled: [],
+                            issues: { found: [], cleared: [] },
                         };
                     },
                 },

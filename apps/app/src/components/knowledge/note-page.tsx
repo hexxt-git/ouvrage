@@ -147,7 +147,8 @@ export function NotePage({
                                 placeholder={t("knowledge.noteTextPlaceholder")}
                                 maxLength={NOTE_MAX}
                                 autoFocus={Boolean(note)}
-                                className="flex-1 overflow-visible text-[17px] leading-7"
+                                bar
+                                className="flex-1"
                             />
                         </div>
                         <FormError error={add.error ?? save.error} />

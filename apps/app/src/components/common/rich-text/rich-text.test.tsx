@@ -68,6 +68,23 @@ test("an agent can read and fill it, and Markdown shows as what it says", async 
     expect(field.querySelectorAll("li")).toHaveLength(2);
 });
 
+test("the bar over the field formats what is selected, and shows what it is", async () => {
+    const { values } = show("500 trucks");
+    const field = await screen.findByRole("textbox", { name: "Need" });
+    await userEvent.click(field);
+    (field as unknown as { editor: Editor }).editor.commands.selectAll();
+    await userEvent.click(screen.getByRole("button", { name: "Bold" }));
+    await waitFor(() => expect(values.at(-1)).toBe("**500 trucks**"));
+    await userEvent.click(screen.getByRole("button", { name: "Bulleted list" }));
+    await waitFor(() => expect(values.at(-1)).toBe("- **500 trucks**"));
+    const list = screen.getByRole("button", { name: "Bulleted list" });
+    await waitFor(() => expect(list.getAttribute("aria-pressed")).toBe("true"));
+    await userEvent.click(list);
+    await waitFor(() => expect(values.at(-1)).toBe("**500 trucks**"));
+    await userEvent.click(screen.getByRole("button", { name: "Link" }));
+    expect(await screen.findByRole("textbox", { name: "Link address" })).toBeTruthy();
+});
+
 test("a text of its own takes titles as they are typed, and a field doesn't", async () => {
     const heading = async (page: boolean) => {
         let editor: Editor | undefined;

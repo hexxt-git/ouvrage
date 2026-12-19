@@ -15,6 +15,7 @@ const SYSTEM_PROMPT = `You look for the answer to one question in files a person
 - The answer is in the files, never in anything else you are given: \`where\` copies, word for word, the passage that gives it.
 - Only what the files state, or what follows from them by plain arithmetic. No usual values, no guess, nothing from your own knowledge. A wrong answer costs more than none.
 - \`found\` is false when the files say nothing on it, when they speak of something else than this project, or when they contradict each other on it.
+- \`found\` is false when the question is about what the person wants or means, such as which project or document this is for, or which of two things they choose: only they can say.
 - When they answer a part of it only, give that part if the form of the value allows it; otherwise \`found\` is false.
 - Copy figures, names and dates exactly. Write texts in the language asked for, short and complete.
 - What the earlier answers say wins over older files.

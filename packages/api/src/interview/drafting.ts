@@ -30,6 +30,7 @@ export async function soFar(desk: Desk, { projectId }: InterviewKey, state: Stat
         needs,
         files,
         offered: state.offered,
+        enough: state.enough,
         kept: [
             ...(state.putAgain ?? []),
             ...stepsShown(state)
@@ -108,7 +109,7 @@ const isDue = (state: State | undefined) =>
         !state.owed &&
         !state.reading.length &&
         !unheard(state) &&
-        answered(state) >= DRAFT_AFTER &&
+        (state.enough || answered(state) >= DRAFT_AFTER) &&
         state.drafted !== state.revision &&
         state.undrafted !== state.revision,
     );

@@ -66,6 +66,7 @@ function stub(overrides = {}) {
         listen: [],
         assist: [],
         importFile: [],
+        sortFile: [],
     };
     const acts = {
         nextStep: async ({ asked }) => found(`q${asked.length}`),
@@ -373,6 +374,18 @@ test("what is said answers, corrects and adds, and the question on screen stays"
     assert.equal(calls.nextStep.length, before, "a mere question has nothing thought through again");
 });
 
+test("asked to write now, it asks nothing more and writes", { skip }, async () => {
+    const { projectId, mine, answer, asks, until, acts, calls } = await setUp();
+    await answer("need", "500 trucks");
+    await asks("q1");
+    acts.listen = async () => ({ answers: [], noted: false, reply: "I write it.", enough: true });
+    acts.nextStep = async ({ enough }) => found(enough ? null : "q2");
+    await mine.say({ projectId, locale, text: "That is enough, write it now" });
+    const now = await until(({ draft }) => draft !== null);
+    assert.equal(now.question, null);
+    assert.equal(calls.write.length, 1, "long before there are as many answers as a draft usually takes");
+});
+
 test("what couldn't be read is kept for the document", { skip }, async () => {
     const { projectId, mine, answer, asks, until, acts, calls } = await setUp();
     await answer("need", "500 trucks");
@@ -441,6 +454,24 @@ test("an answer that says nothing comes back with its words, and why", { skip },
     const { note: gone, steps } = await asks("q1");
     assert.deepEqual([gone, steps.length], [null, 1]);
     assert.deepEqual(calls.nextStep.at(-1).kept, ["need"]);
+});
+
+test("files are what all of them are, or it is for the person to say", { skip }, async () => {
+    const { projectId, caller, upload, acts } = await setUp();
+    acts.sortFile = async ({ name }) => {
+        if (name === "broken.md") throw new Error("down");
+        return name === "notes.md" ? "material" : "document";
+    };
+    const sort = (...names) =>
+        caller(amina).interviews.sortFiles({
+            projectId,
+            locale,
+            said: "",
+            files: names.map((name) => upload(amina, "x", name)).map(({ key, name }) => ({ key, name })),
+        });
+    assert.equal(await sort("a.md", "b.md"), "document");
+    assert.equal(await sort("a.md", "notes.md"), "unsure");
+    assert.equal(await sort("broken.md"), "unsure");
 });
 
 test("a file becomes a document as it is, once, however often it is asked for", { skip }, async () => {
@@ -891,7 +922,15 @@ test("the assistant works on the questions of the document, which go when it doe
     };
     const ids = async () =>
         (await questions.list({ documentId: id })).map(({ question, status }) => [question.id, status]);
-    const reply = { text: "Done.", edits: [], offers: [], comparison: null, asked: [], settled: [] };
+    const reply = {
+        text: "Done.",
+        edits: [],
+        offers: [],
+        comparison: null,
+        issues: { found: [], cleared: [] },
+        asked: [],
+        settled: [],
+    };
     const edit = { section: "Purpose", before: "", after: "48 h" };
 
     acts.assist = async () => ({ ...reply, asked: [question("place"), question("price")] });

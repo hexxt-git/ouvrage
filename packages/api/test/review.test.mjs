@@ -108,9 +108,10 @@ function reviewer({ title }, review) {
         inputs,
         configured: () => true,
         review: async (input, options) => {
-            if (input.document.title !== title) return [];
+            if (input.document.title !== title) return { found: [], cleared: [] };
             inputs.push(input);
-            return typeof review === "function" ? review(input, options) : review;
+            const made = await (typeof review === "function" ? review(input, options) : review);
+            return Array.isArray(made) ? { found: made, cleared: [] } : made;
         },
     };
 }
@@ -138,7 +139,7 @@ const age = (id, ms) =>
     );
 
 test(
-    "a text is read once it has rested a minute, and after five of edits at the latest",
+    "a text is read once it has rested some seconds, and after a minute of edits at the latest",
     { skip },
     async () => {
         const document = await written();
@@ -157,18 +158,27 @@ test(
         await edit(id, "day and night", "all day");
         await drain(agent);
         assert.equal(agent.inputs.length, 1);
-        await age(id, MINUTE + 1000);
+        await age(id, 5_000);
         await drain(agent);
         assert.equal(agent.inputs.length, 2);
+        const [first, second] = agent.inputs;
+        assert.deepEqual([first.quick, first.changed], [false, null]);
+        assert.deepEqual(
+            [second.quick, second.changed.map(({ heading }) => heading)],
+            [true, ["1. Purpose"]],
+        );
+        assert.deepEqual(
+            second.issues.map(({ summary, dismissed }) => [summary, dismissed]),
+            [[QUICKLY.summary, false]],
+        );
 
-        for (let minute = 0; minute < 6; minute++) {
+        for (let tries = 0; tries < 32 && agent.inputs.length < 3; tries++) {
             await edit(id, "# Fleet", "# Fleet ");
-            await age(id, 50_000);
             await drain(agent);
+            assert.ok(tries > 25 || agent.inputs.length === 2, "not while somebody writes");
+            await age(id, 2_000);
         }
-        await edit(id, "# Fleet", "# Fleet ");
-        await drain(agent);
-        assert.equal(agent.inputs.length, 3, "edits without a pause put it off for five minutes in all");
+        assert.equal(agent.inputs.length, 3, "edits without a pause put it off for a minute in all");
     },
 );
 
@@ -239,9 +249,10 @@ test("issues keep their id, stay dismissed, and go with their passage", { skip }
         { ...WARRANTY, summary: "The penalties have no ceiling" },
     ]);
     await drain(again);
-    assert.deepEqual(again.inputs[0].dismissed, [
-        { category: "missing", quote: null, section: "3. Penalties", summary: WARRANTY.summary },
-    ]);
+    assert.deepEqual(
+        again.inputs[0].issues.map(({ id, dismissed }) => [id, dismissed]),
+        [[second.id, true]],
+    );
     const found = await issues();
     assert.equal(found.length, 2);
     assert.equal(found.find(({ id }) => id === first.id).summary, "How quickly?");
@@ -256,6 +267,25 @@ test("issues keep their id, stay dismissed, and go with their passage", { skip }
         [second.id],
     );
     assert.equal((await api().overview.get()).issues.filter((issue) => issue.document.id === id).length, 0);
+});
+
+test("what the agent clears goes, and what it says nothing of stays", { skip }, async () => {
+    const document = await written();
+    const { id } = document;
+    const issues = async () => (await api().documents.get({ id })).issues;
+    await drain(reviewer(document, [QUICKLY, WARRANTY]));
+    await edit(id, "day and night", "all day");
+    await age(id, MINUTE);
+    await drain(reviewer(document, []));
+    assert.equal((await issues()).length, 2);
+    const { id: gone } = (await issues()).find(({ category }) => category === "missing");
+    await edit(id, "all day", "at night");
+    await age(id, MINUTE);
+    await drain(reviewer(document, { found: [], cleared: [gone] }));
+    assert.deepEqual(
+        (await issues()).map(({ summary }) => summary),
+        [QUICKLY.summary],
+    );
 });
 
 test("a contradiction leads to the other document, and goes when that one changes", { skip }, async () => {

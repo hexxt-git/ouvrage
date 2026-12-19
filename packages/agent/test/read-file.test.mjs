@@ -296,6 +296,20 @@ test("the cover and the contents of a PDF aren't sections, and numbers give the 
     assert.match(kept, /The box holds a pump/);
 });
 
+test("a file is sorted by what it says and what is said beside it", async () => {
+    const prompts = [];
+    const sorting = (...roles) =>
+        createAgent(async ({ prompt, tools }) => {
+            prompts.push(prompt);
+            for (const role of roles) await tools[0].execute("1", { role }).catch(() => {});
+        });
+    const sort = (agent, text) =>
+        agent.sortFile({ name: "a.md", mime: "", bytes: bytesOf(text), locale: "en", said: "One like this" });
+    assert.equal(await sort(sorting("nonsense", "material"), "# Goals\n\nText"), "material");
+    assert.match(prompts[0], /# Goals[\s\S]*One like this/);
+    assert.equal(await sort(sorting(), "Text"), "unsure");
+});
+
 test("a document whose kind can't be told is still taken", async () => {
     const down = importing(null);
     const { title, kind } = await imported(down, "## Fleet rules\n\nText");

@@ -216,6 +216,10 @@ export const attachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
+/** What a file given before anything else is: the document itself, or something to write it from. */
+export const FILE_ROLES = ["document", "material", "unsure"] as const;
+export type FileRole = (typeof FILE_ROLES)[number];
+
 /** A document made of a file as it stands; `incomplete` says what couldn't be taken from it. */
 export type ImportedDocument = { id: string; title: string; incomplete: string | null };
 

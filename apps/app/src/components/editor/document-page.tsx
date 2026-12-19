@@ -111,7 +111,7 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
 
 function DocumentSkeleton() {
     return (
-        <Loading className="mx-auto flex min-h-0 w-full max-w-180 flex-1 flex-col gap-3.5 overflow-hidden pt-5">
+        <Loading className="mx-auto flex min-h-0 w-full max-w-200 flex-1 flex-col gap-3.5 overflow-hidden pt-5">
             <Skeleton className="mb-6 h-9 w-4/5" />
             {[0, 1, 2].map((section) => (
                 <div key={section} className="mb-6 flex flex-col gap-3.5">

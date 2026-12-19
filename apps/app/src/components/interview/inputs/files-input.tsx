@@ -12,7 +12,8 @@ export function fileSize(bytes: number, locale: string | undefined) {
     return new Intl.NumberFormat(locale, {
         style: "unit",
         unit: UNITS[power],
-        unitDisplay: "short",
+        // Short, a byte stays "byte" whatever their number.
+        unitDisplay: power ? "short" : "long",
         maximumFractionDigits: 0,
     }).format(bytes / 1000 ** power);
 }

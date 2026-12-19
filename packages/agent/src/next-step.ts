@@ -150,7 +150,7 @@ function nextStepPrompt(
         answersText(asked, input.remarks),
         "",
         `Today is ${today(now)}. Write everything people read in ${LANGUAGE[locale]}.`,
-        count >= QUESTIONS_MAX
+        input.enough || count >= QUESTIONS_MAX
             ? "The interview is over: `question` must be null. Update the rest."
             : count >= QUESTIONS_AIM
               ? `${count} questions were asked: \`question\` is null, unless a need that is still missing was never asked about.`
@@ -221,7 +221,7 @@ function settleStep(
     { now = new Date(), lenient = false }: { now?: Date; lenient?: boolean } = {},
 ): NextStep {
     const { asked } = input;
-    if (decided.unanswered && !lenient) {
+    if (decided.unanswered && !lenient && !input.enough) {
         const { question: questionId, note } = decided.unanswered;
         const step = asked.find(({ question }) => question.id === questionId);
         if (step?.status !== "answered")
@@ -245,7 +245,7 @@ function settleStep(
     if (kind && !DOCUMENT_KINDS.includes(kind))
         throw new Refused(`"${kind}" isn't a kind: ${DOCUMENT_KINDS.join(", ")}.`);
     const answered = asked.filter(({ status }) => status === "answered");
-    if (!kind && asked.length >= KIND_AFTER)
+    if (!kind && (input.enough || asked.length >= KIND_AFTER))
         throw new Refused(
             "The kind must be settled now. Choose the closest one, and give the needs with it.",
         );
@@ -255,7 +255,7 @@ function settleStep(
     const dropped = (decided.dropped ?? []).filter((id) =>
         answered.some(({ question }) => question.id === id),
     );
-    const over = asked.length >= QUESTIONS_MAX;
+    const over = input.enough || asked.length >= QUESTIONS_MAX;
     if (!decided.question && !over) {
         const open = needs.filter(({ status }) => status === "missing");
         if (!kind) throw new Refused("The kind isn't settled: ask what settles it.");

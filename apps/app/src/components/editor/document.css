@@ -509,6 +509,16 @@
         border-radius: 8px 8px 0 0;
         background: var(--color-removed);
     }
+    .document .change-block {
+        text-decoration: line-through 1.5px var(--color-removed-mark);
+    }
+    .document .change-block + .change-block {
+        margin-top: 0;
+        border-radius: 0;
+    }
+    .document .change-block + .change-block::before {
+        content: none;
+    }
     .document .change-new {
         border-radius: 0 0 8px 8px;
         background: var(--color-added);

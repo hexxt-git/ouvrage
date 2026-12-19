@@ -8,13 +8,14 @@ import {
     LOCALES,
     REMARK_MAX,
     uploadedSchema,
+    type FileRole,
     type FoundAnswer,
     type ImportedDocument,
     type Interview,
     type ListedInterview,
     type SentQuestion,
 } from "@ouvrage/shared";
-import { importDocument } from "../import.js";
+import { importDocument, sortFiles } from "../import.js";
 import { interviewFor } from "../interview/desk.js";
 import { allInterviews } from "../interview/open.js";
 import { decline, keepReply, readSent, reply } from "../interview/sent.js";
@@ -120,6 +121,20 @@ export const interviewsRouter = router({
         .meta({ audit: false })
         .input(z.object({ files, locale }))
         .mutation(({ ctx, input }): Promise<Interview> => ctx.interview.attach(input.files, input.locale)),
+
+    /** Whether files given before anything else are the document itself or material to write one from. */
+    sortFiles: projectProcedure
+        .meta({ audit: false })
+        .input(
+            z.object({
+                files: z.array(uploadedSchema).min(1).max(20),
+                said: z.string().max(1000),
+                locale,
+            }),
+        )
+        .mutation(({ ctx, input: { files, said, locale } }): Promise<FileRole> =>
+            ctx.samples.documentStore() ? Promise.resolve("unsure") : sortFiles(ctx, files, said, locale),
+        ),
 
     /** Makes a document of a file as it stands, without any question; null while it is being read: ask again. */
     importFile: projectProcedure

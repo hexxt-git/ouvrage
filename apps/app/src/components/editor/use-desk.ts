@@ -17,11 +17,15 @@ import {
     setIssues,
     stepIssue,
     useReview,
+    withdrawEdits,
     type OpenIssue,
 } from "./review";
 import { useAssistant, useDocumentActions, type Question } from "./use-document";
 import { useQuestions } from "./use-questions";
 import { useSync } from "./use-sync";
+
+/** A check shorter than this isn't worth a word. */
+const CHECK_UNSEEN_MS = 4000;
 
 /** One open document and all that is done to it. */
 export function useDesk(document: DocumentDetails) {
@@ -74,6 +78,10 @@ export function useDesk(document: DocumentDetails) {
     // Those of a colleague's request arrive with the messages.
     useEffect(() => {
         const shown = new Set(reviewOf(editor.state).edits.map((edit) => edit.id));
+        const settled = messages.flatMap(({ edits }) =>
+            edits.filter(({ id, state }) => state !== "pending" && shown.has(id)).map(({ id }) => id),
+        );
+        if (settled.length) withdrawEdits(editor, settled);
         const waiting = messages.flatMap(({ edits }) =>
             edits.filter(({ id, state }) => state === "pending" && !shown.has(id)),
         );
@@ -82,6 +90,19 @@ export function useDesk(document: DocumentDetails) {
 
     const { open: openIssues } = useReview(editor);
 
+    const reading = document.review === "reading";
+    const [asked, setAsked] = useState(false);
+    const [late, setLate] = useState(false);
+    useEffect(() => {
+        if (!reading) return;
+        const timer = setTimeout(() => setLate(true), CHECK_UNSEEN_MS);
+        return () => {
+            clearTimeout(timer);
+            setLate(false);
+            setAsked(false);
+        };
+    }, [reading]);
+
     return {
         ...actions,
         issuesOpen: openIssues.length,
@@ -89,11 +110,13 @@ export function useDesk(document: DocumentDetails) {
         editor,
         editable,
         saving,
-        checking: check.isPending || document.review === "reading",
+        /** Worth saying: asked for, or long. The short checks while one writes go unseen. */
+        checking: check.isPending || (reading && (asked || late)),
         /** Has the review read the text now. */
         async check() {
             // It must read what is on the screen.
             await saving.flush();
+            setAsked(true);
             check.mutate({ id });
         },
         answering: assistant.answering,

@@ -8,6 +8,8 @@ import { Button as BaseButton } from "@ui-sdk/react/button";
 import { Button } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
+import { cn } from "@ouvrage/ui/cn";
+import { CATEGORY_TEXT, CategoryName } from "./category-mark";
 import { AddedWording } from "./changes";
 import { DiffLine } from "./diff-view";
 import { issueKeys } from "./open-issue";
@@ -95,7 +97,7 @@ function OpenLine({
     const { t } = useTranslation();
     const { reveal, inText, fix } = useReview(editor);
     const line = useRef<HTMLDivElement>(null);
-    const { id, summary, explanation, against, quote, suggestion } = issue;
+    const { id, category, summary, explanation, against, quote, suggestion } = issue;
 
     useEffect(() => {
         if (inText) line.current!.scrollIntoView({ block: "nearest" });
@@ -108,7 +110,8 @@ function OpenLine({
             <SettleLine
                 about={
                     <>
-                        <p className="font-semibold text-pretty text-ink">{summary}</p>
+                        <CategoryName category={category} />
+                        <p className={cn("font-semibold text-pretty", CATEGORY_TEXT[category])}>{summary}</p>
                         <RichTextView markdown={explanation} className="text-sm leading-5 text-pretty" />
                         {against && <OtherSide against={against} project={document.project.id} />}
                     </>

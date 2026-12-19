@@ -71,6 +71,8 @@ export type State = {
     putAgain?: string[];
     /** What was looked up for the draft. */
     draftLookUps?: AssistantStep[];
+    /** The person asked for the document as it is: nothing more is asked. */
+    enough?: boolean;
     /** Files still to read. Those with `fill` are then searched for answers. */
     reading: (GivenUpload & { fill: boolean })[];
     /** The files being searched for answers, and how many more questions they may answer. */
@@ -377,7 +379,11 @@ export function takeIn(state: State, remarkId: string, seen: Seen, heard: Heard 
         settle(state, questionId, { status: "answered", answer });
         remark.changed.push(questionId);
     }
-    if (!remark.noted && !remark.changed.length) return;
+    if (heard?.enough) {
+        state.enough = true;
+        state.question = null;
+    }
+    if (!remark.noted && !remark.changed.length && !heard?.enough) return;
     touch(state);
     owe(state, { stay: true });
 }

@@ -1,16 +1,16 @@
 import type { DataSource, QueryRunner } from "typeorm";
-import type { DocumentKind, DocumentSettings, DocumentStatus } from "@ouvrage/shared";
+import type { AssistantMessage, DocumentKind, DocumentSettings, DocumentStatus } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 import { UUID } from "./projects.js";
 
 /** A text is read once nobody has changed it for this long, */
-const REVIEW_REST_MS = 60_000;
+export const REVIEW_REST_MS = 4_000;
 /** and this long after the first change not read yet at the latest. */
-const REVIEW_AT_MOST_MS = 5 * 60_000;
+const REVIEW_AT_MOST_MS = 60_000;
 const REVIEW_RETRY_MS = 15 * 60_000;
 
 /**
- * When a document is due. `reviewDueAt` holds the latest moment; a minute without edits brings it forward, except
+ * When a document is due. `reviewDueAt` holds the latest moment; a short rest brings it forward, except
  * after a failure, which is recognised by a moment further from the last edit than any edit could have put it.
  */
 const DUE = `CASE WHEN d."reviewDueAt" <= d."updatedAt" + ${REVIEW_AT_MOST_MS} * interval '1 millisecond'
@@ -75,6 +75,7 @@ type DueDocument = {
     markdown: string;
     revision: number;
     reviewedText: string | null;
+    messages: AssistantMessage[];
     details: DocumentSettings;
     client: string;
 };
@@ -109,7 +110,7 @@ export async function claimReview(db: DataSource, id: string): Promise<Claim | n
         const [document]: DueDocument[] = locked
             ? await runner.query(
                   `SELECT d."id", p."organizationId", d."projectId", d."title", d."kind", d."markdown", d."revision",
-                          d."reviewedText", d."details", p."client"
+                          d."reviewedText", d."messages", d."details", p."client"
                    FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE ${CLAIMABLE} AND d."id" = $2`,
                   [new Date(), id],
               )

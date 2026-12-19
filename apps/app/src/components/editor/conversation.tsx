@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
     ASK_FILES_MAX,
@@ -20,6 +21,7 @@ import { Musing } from "@/components/common/musing";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { toTop } from "@/libs/to-top";
 import { unsent } from "@/libs/unsent";
+import { useTRPC } from "@/trpc";
 import { AnswerActions } from "./answer-actions";
 import type { Settle } from "./changes";
 import { AskedQuestions } from "./chat-questions";
@@ -65,6 +67,7 @@ export function Conversation({
     className?: string;
 }) {
     const { t } = useTranslation();
+    const { data: me } = useQuery(useTRPC().me.queryOptions());
     const list = useRef<HTMLDivElement>(null);
     const asking = answering !== null;
     const latest = messages.findLastIndex(({ from }) => from === "person");
@@ -78,7 +81,13 @@ export function Conversation({
     }, [asking]);
     const draw = (message: AssistantMessage) =>
         message.from === "person" ? (
-            <Asked key={message.id} text={message.text} quote={message.quote} files={message.files} />
+            <Asked
+                key={message.id}
+                by={message.by?.email === me?.email ? undefined : message.by?.name}
+                text={message.text}
+                quote={message.quote}
+                files={message.files}
+            />
         ) : (
             <Answer
                 key={message.id}
@@ -151,9 +160,17 @@ export function Conversation({
     );
 }
 
-const Asked = ({ text, quote, files = [] }: Pick<AssistantMessage, "text" | "quote" | "files">) => {
+const Asked = ({
+    by,
+    text,
+    quote,
+    files = [],
+}: Pick<AssistantMessage, "text" | "quote" | "files"> & {
+    /** The colleague who asked, when it wasn't the reader. */
+    by?: string;
+}) => {
     const passage = usePassage();
-    return (
+    const asked = (
         <div className="flex max-w-[84%] shrink-0 flex-col gap-1.5 self-end rounded-[18px] rounded-ee-[5px] bg-graphite px-4 py-2.5 text-surface">
             {quote && (
                 <span className="line-clamp-2 border-s-2 border-current/40 ps-2 text-[13px] leading-4.5 opacity-75">
@@ -180,6 +197,13 @@ const Asked = ({ text, quote, files = [] }: Pick<AssistantMessage, "text" | "quo
                     )}
                 </span>
             ))}
+        </div>
+    );
+    if (!by) return asked;
+    return (
+        <div className="flex shrink-0 flex-col gap-1">
+            <span className="self-end pe-1 font-display text-[13px] font-medium text-muted">{by}</span>
+            {asked}
         </div>
     );
 };

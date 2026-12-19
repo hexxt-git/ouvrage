@@ -163,7 +163,7 @@ const reviewing = (more = {}) => ({
     ...background(),
     document: { title: "Achat", kind: "cdc", markdown: MARKDOWN },
     others: [OTHER],
-    dismissed: [],
+    issues: [],
     ...more,
 });
 const finding = (more = {}) => ({
@@ -176,7 +176,7 @@ const finding = (more = {}) => ({
     against: null,
     ...more,
 });
-const report = (...findings) => ({ tool: "report", given: { findings } });
+const report = (...findings) => ({ tool: "report_issues", given: { findings } });
 
 test("findings quote the document as it is written, and say where", async () => {
     const { agent } = playing(
@@ -197,7 +197,8 @@ test("findings quote the document as it is written, and say where", async () => 
             }),
         ),
     );
-    const [first, second, third] = await agent.review(reviewing());
+    const { found } = await agent.review(reviewing());
+    const [first, second, third] = found;
     assert.equal(first.quote, "sous 4\u00a0mois");
     assert.equal(second.section, "2. Calendrier");
     assert.deepEqual(second.against, {
@@ -227,15 +228,17 @@ test("a finding that can't be placed is sent back while the others are kept", as
             }),
         ),
     );
-    const found = await agent.review(reviewing());
+    const { found } = await agent.review(reviewing());
     assert.equal(found.length, 1);
     assert.match(heard.answers[0], /Inventé": "sous 9 mois" isn't in the document word for word/);
     assert.match(heard.answers[1], /no blank to fill in/);
 });
 
 test("what people dismissed doesn't come back, nor the same passage twice", async () => {
-    const dismissed = [
+    const issues = [
         {
+            id: "i1",
+            dismissed: true,
             category: "contradiction",
             section: "1. Objet",
             quote: "Le fournisseur livre 60 camions à Blida, sous 4\u00a0mois.",
@@ -243,9 +246,10 @@ test("what people dismissed doesn't come back, nor the same passage twice", asyn
         },
     ];
     const { agent, heard } = playing(report(finding()));
-    assert.deepEqual(await agent.review(reviewing({ dismissed })), []);
+    assert.deepEqual((await agent.review(reviewing({ issues }))).found, []);
     assert.match(heard.prompts[0], /Dismissed by people/);
-    assert.equal((await playing(report(finding(), finding())).agent.review(reviewing())).length, 1);
+    const { found } = await playing(report(finding(), finding())).agent.review(reviewing());
+    assert.equal(found.length, 1);
 });
 
 const assisting = (more = {}) => ({
@@ -373,17 +377,106 @@ test("look-ups are told of as they start and end, the web's pages can be linked 
     assert.equal(text, "Voir [les seuils](https://example.com/seuils), pas ici.");
 });
 
-test("a document checked before is only checked where it changed", async () => {
-    const { agent, heard } = playing(report(finding()));
-    await agent.review(
+test("words that stand twice are refused, a list becomes a table only whole", async () => {
+    const markdown =
+        "# A\n\n## 1. Users {#users}\n\nWho:\n\n- **Patients.** They book\n- Doctors\n\n  and nurses\n\n| Who | Right |\n| --- | --- |\n| Doctors | Yes |\n| Nurses | Yes |\n";
+    const blocks = (first, last, after) => ({
+        tool: "replace_blocks",
+        given: { section: "Users {#users}", first, last, after },
+    });
+    const table = "| Who |\n| --- |\n| Patients |";
+    const { agent, heard } = playing(
+        { tool: "propose_edit", given: { section: "1. Users {#users}", before: "Yes", after: "No" } },
+        { tool: "propose_edit", given: { section: "1. Users {#users}", before: "They book", after: table } },
+        blocks("Doctors", "and nurses", table),
+        blocks("Patients", "and nurses", table),
+        { tool: "propose_edit", given: { section: "1. Users {#users}", before: " {#users}", after: "" } },
+        "Voilà.",
+    );
+    const { edits } = await agent.assist(assisting({ markdown }));
+    assert.match(heard.refusals[0], /stands more than once/);
+    assert.match(heard.refusals[1], /Use replace_blocks/);
+    assert.match(heard.refusals[2], /from "Patients\. They book" to "and nurses"/);
+    assert.deepEqual(edits[0], {
+        section: "1. Users {#users}",
+        before: "Patients. They book\nDoctors\nand nurses",
+        after: table,
+        blocks: true,
+    });
+    assert.deepEqual([edits[1].before, edits[1].after], ["{#users}", ""]);
+});
+
+const WARRANTY = {
+    id: "i7",
+    category: "missing",
+    section: "2. Calendrier",
+    quote: null,
+    summary: "Pas de garantie",
+    dismissed: false,
+};
+
+test("a text read before is read quickly where it changed, with the list and what was said at hand", async () => {
+    const clear = (id, by) => ({ tool: "clear_issues", given: { settled: [{ id, by }] } });
+    const { agent, heard } = playing(
+        clear("nope", "deux ans"),
+        clear("i7", "Le fournisseur livre"),
+        clear("i7", "garantis deux ans"),
+        report(finding()),
+    );
+    const changes = await agent.review(
         reviewing({
-            changed: ["1. Objet"],
-            missing: [{ section: "2. Calendrier", summary: "Pas de garantie" }],
+            changed: [
+                {
+                    heading: "1. Objet",
+                    before: "Le fournisseur livre 60 camions.",
+                    now: "Le fournisseur livre 60 camions, garantis deux ans.",
+                },
+            ],
+            quick: true,
+            issues: [WARRANTY],
+            history: [{ from: "person", text: "Les 60 camions, c'est voulu" }],
         }),
     );
-    assert.match(heard.prompts[0], /only the text right under these headings changed:\n- 1\. Objet/);
-    assert.match(heard.prompts[0], /- in "2\. Calendrier": Pas de garantie/);
-    assert.ok(heard.runs[0].maxTokens < 20_000);
+    assert.deepEqual([changes.found.length, changes.cleared], [1, ["i7"]]);
+    assert.match(heard.refusals[0], /No open issue is called nope/);
+    assert.match(heard.refusals[1], /i7 stays/, "words that were there before settle nothing new");
+    assert.match(heard.prompts[0], /only this changed:\nUnder "1\. Objet", BEFORE/);
+    assert.match(heard.prompts[0], /- i7: missing in "2\. Calendrier": Pas de garantie/);
+    assert.match(heard.prompts[0], /c'est voulu/);
+    assert.equal(heard.runs[0].thinking, "off");
+    const whole = playing(report());
+    await whole.agent.review(reviewing());
+    assert.equal(whole.heard.runs[0].thinking, "low");
+});
+
+test("asked how the document is, the assistant puts what it finds in the list", async () => {
+    const { agent, heard } = playing(
+        report(
+            finding({
+                against: { document: "document:p1/doc-2", section: "Dates", quote: "Livraison en 8 mois" },
+            }),
+        ),
+        { tool: "clear_issues", given: { settled: [{ id: "i7", by: "6 mois" }] } },
+        "Solide, un point à régler.",
+    );
+    const { issues, text } = await agent.assist(
+        assisting({
+            request: "Le document est bon ?",
+            others: [OTHER],
+            issues: [WARRANTY],
+            edited: [
+                { heading: "1. Objet", before: "Sous 3 mois.", now: "Sous 4 mois." },
+                { heading: "2. Calendrier", before: null, now: "Six mois." },
+            ],
+        }),
+    );
+    assert.equal(text, "Solide, un point à régler.");
+    assert.equal(issues.found[0].against.document.id, "doc-2");
+    assert.deepEqual(issues.cleared, ["i7"]);
+    assert.match(
+        heard.prompts[0],
+        /since your last answer[\s\S]*BEFORE[\s\S]*Sous 3 mois[\s\S]*NOW[\s\S]*Sous 4 mois/,
+    );
 });
 
 const listed = (id, more = {}) => ({

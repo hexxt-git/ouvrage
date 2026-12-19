@@ -9,6 +9,7 @@ import type {
     DocumentSettings,
     DocumentStatus,
     DraftPreviewSection,
+    FileRole,
     ImageExtension,
     Industry,
     Interview,
@@ -22,6 +23,8 @@ import type {
     ReviewIssue,
 } from "@ouvrage/shared";
 import type { EditProposal } from "./tools/propose-edit.js";
+import type { EditedSection } from "./sections.js";
+import type { IssueChanges, ListedIssue, OtherDocument } from "./tools/issues.js";
 import type { ListedQuestion, QuestionChanges } from "./tools/questions.js";
 
 /** What one call to the model used. */
@@ -112,7 +115,12 @@ export type InterviewSoFar = Background & {
     offered?: string[];
     /** The ids of questions that can't be sent back to the person: they were once, or a colleague answered. */
     kept?: string[];
+    /** They asked for the document now: no more questions. */
+    enough?: boolean;
 };
+
+/** What was settled before a document was written: its interview. */
+export type Prepared = Pick<InterviewSoFar, "asked" | "remarks">;
 
 /** What came of something said beside the questions. */
 export type Heard = {
@@ -122,6 +130,8 @@ export type Heard = {
     reply: string;
     /** A document that exists, when changing it is what they want. */
     offer: OpenOffer | null;
+    /** They want no more questions, and the document written from what there is. */
+    enough?: true;
 };
 
 /** What to do after an answer. */
@@ -143,14 +153,17 @@ export type NextStep = {
 export type ReviewInput = Background & {
     /** `details` is what is settled about it besides its text, a line each. */
     document: { title: string; kind: DocumentKind; markdown: string; details?: string[] };
-    /** The headings under which it changed since it was read last; null when all of it is to be checked. */
-    changed?: string[] | null;
-    /** What was found missing and still is as far as anyone knows. */
-    missing?: Pick<ReviewIssue, "section" | "summary">[];
+    /** What changed since it was read last; null when all of it is to be read. */
+    changed?: EditedSection[] | null;
+    /** Without thinking: for a text that was read before and that someone is writing. */
+    quick?: boolean;
+    /** Every issue of the list, those people dismissed too. */
+    issues: ListedIssue[];
+    prepared?: Prepared;
+    /** What was said about it in the chat. */
+    history?: Pick<AssistantMessage, "from" | "text">[];
     /** The other documents of the project, to check the one against. */
-    others: { id: string; title: string; kind: DocumentKind; markdown: string }[];
-    /** What people dismissed, so that it isn't found again. */
-    dismissed: Pick<ReviewIssue, "category" | "quote" | "section" | "summary">[];
+    others: OtherDocument[];
 };
 export type FoundIssue = Omit<ReviewIssue, "id" | "dismissed">;
 
@@ -171,6 +184,13 @@ export type AssistInput = Background & {
     section: string | null;
     /** What is still to be found out for it, and the answers its text doesn't have yet. */
     questions?: ListedQuestion[];
+    prepared?: Prepared;
+    /** Its list of issues, those people dismissed too. */
+    issues?: ListedIssue[];
+    /** The other documents of the project, to hold a passage against. */
+    others?: OtherDocument[];
+    /** What people changed in the text since the last answer. */
+    edited?: EditedSection[];
     /** What is settled about it, as it is stored. */
     settings?: DocumentSettings;
     /** The buttons it may put under its reply. */
@@ -185,6 +205,7 @@ export type Assisted = {
     edits: EditProposal[];
     offers: Offer[];
     comparison: Comparison | null;
+    issues: IssueChanges;
 } & QuestionChanges;
 
 /** A page of a website as text. `links` lead to the same site. */
@@ -213,6 +234,8 @@ export type CompanyFound = { name: string; industries: Industry[]; facts: Compan
 export type Agent = {
     configured: () => boolean;
     readFile(input: ReadFileInput, options?: RunOptions): Promise<ReadFile>;
+    /** Whether a file is the document or material for one, given what the person `said` beside it. */
+    sortFile(input: ReadFileInput & { said: string }, options?: RunOptions): Promise<FileRole>;
     /** Takes a document as it is, word for word, and says what it is. */
     importFile(input: ReadFileInput, options?: RunOptions): Promise<ImportedFile>;
     /** Decides the next question, and what the answers so far settle. */
@@ -237,7 +260,8 @@ export type Agent = {
         },
         options?: RunOptions & { onSection?: (section: DraftPreviewSection) => void },
     ): Promise<DraftPreviewSection[]>;
-    review(input: ReviewInput, options?: RunOptions): Promise<FoundIssue[]>;
+    /** Reads along: what a text nobody asked about changes in its list of issues. */
+    review(input: ReviewInput, options?: RunOptions): Promise<IssueChanges>;
     /** Who a company is, from its own website. */
     research(input: ResearchInput, options?: RunOptions): Promise<CompanyFound>;
     /** `asked` and `settled` are for the list of questions. */

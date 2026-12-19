@@ -7,8 +7,10 @@ import { diffWords, type DiffPart } from "./diff";
 import {
     contentOf,
     endOfSection,
+    findBlocks,
     findHeading,
     findImage,
+    findInHeading,
     findPassage,
     lineAt,
     replacePassage,
@@ -28,7 +30,7 @@ export type Change = Range & {
     parts: DiffPart[];
     /** What is added, for a new passage. */
     added: Fragment | null;
-    /** What is added is an image that takes the place of the one in this line. */
+    /** What is added takes the place of an image or of whole blocks; nothing is when they only go. */
     swaps?: boolean;
 };
 
@@ -110,8 +112,9 @@ function follow(tr: Transaction, range: Range): Range | undefined {
 export const MOVED = "movedBlocks";
 
 /** A passage that is taken out and put back, by a move or by undoing one, is still the same. */
-function findMoved(tr: Transaction, { before, section, image }: ProposedEdit) {
+function findMoved(tr: Transaction, { before, section, image, blocks }: ProposedEdit) {
     if (image) return findImage(tr.doc, image);
+    if (blocks) return findBlocks(tr.doc, section, before) ?? findBlocks(tr.doc, "", before);
     if (!before) return;
     return (
         findPassage(tr.doc, section, before) ??
@@ -156,6 +159,20 @@ function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
             });
             continue;
         }
+        if (edit.blocks) {
+            const { id, from, to, after } = edit;
+            lines.set(from + 0.5, {
+                id,
+                edits: [edit],
+                from,
+                to,
+                tag: "div",
+                parts: [],
+                added: after ? contentOf(editor.schema, editor.markdown!.parse(after)) : null,
+                swaps: true,
+            });
+            continue;
+        }
         if (!edit.before) {
             lines.set(-edit.from, {
                 id: edit.id,
@@ -183,7 +200,7 @@ function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
             });
     }
     for (const change of lines.values()) {
-        if (change.added) continue;
+        if (change.added || change.swaps) continue;
         const { text, start } = lineAt(doc, change.edits[0]!.from)!;
         change.edits.sort((a, b) => b.from - a.from);
         const after = change.edits.reduce((found, { from, to, after }) => {
@@ -311,7 +328,14 @@ function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
         decorations.push(Decoration.inline(from, to, { class: "fresh" }));
     for (const change of review.changes) {
         const { id, from, to, added, swaps } = change;
-        if (!added || swaps)
+        if (change.edits[0]!.blocks)
+            doc.forEach((node, offset) => {
+                const end = offset + node.nodeSize;
+                if (offset < from || end > to) return;
+                const look = { class: "change-old change-block", "data-change": id };
+                decorations.push(Decoration.node(offset, end, look));
+            });
+        else if (!added || swaps)
             decorations.push(
                 Decoration.node(from, to, { class: swaps ? "change-old" : "change-line", "data-change": id }),
                 ...marksOf(change),
@@ -320,7 +344,7 @@ function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
         // One is settled at a time, and an open issue comes first.
         if (id === review.current && !review.active)
             decorations.push(
-                added
+                added || swaps
                     ? box(settleHost(id), to, swaps ? 0 : 1)
                     : box(settleHost(id), under(doc, from + 1), -1),
             );
@@ -420,7 +444,10 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                                 const range = edit.image
                                     ? findImage(tr.doc, edit.image)
                                     : edit.before
-                                      ? findPassage(tr.doc, edit.section, edit.before)
+                                      ? edit.blocks
+                                          ? findBlocks(tr.doc, edit.section, edit.before)
+                                          : (findPassage(tr.doc, edit.section, edit.before) ??
+                                            findInHeading(tr.doc, edit.section, edit.before))
                                       : at !== undefined && { from: at, to: at };
                                 if (!range) continue;
                                 // A newer proposal for the same words takes the older one's place.
@@ -579,6 +606,11 @@ export function acceptChanges(editor: Editor, changes: Change[]): string[] {
         if (added && edit.image) {
             swapImage(tr, edit.from, added);
             range = { from: edit.from, to: edit.to };
+        } else if (edit.blocks) {
+            if (added) {
+                tr.replaceWith(edit.from, edit.to, added);
+                range = { from: edit.from, to: edit.from + added.size };
+            } else tr.delete(edit.from, edit.to);
         } else if (added) {
             tr.insert(edit.from, added);
             range = { from: edit.from, to: edit.from + added.size };

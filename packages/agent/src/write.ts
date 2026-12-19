@@ -118,7 +118,7 @@ function writePrompt(input: WriteInput, passages: string, now = new Date()): str
     ].join("\n");
 }
 
-const HEADING = /^##\s+(.+?)\s*(?:\{#([\w-]+)\})?\s*$/;
+const HEADING = /^##\s+(.+?)\s*(?:\{#([^}]+)\})?\s*$/;
 
 /** Cuts a document into its sections while it is being written. */
 class SectionReader {
@@ -160,7 +160,7 @@ class SectionReader {
     #read(line: string) {
         const [, named, id] = HEADING.exec(line) ?? [];
         if (!named) {
-            this.#open?.lines.push(line);
+            this.#open?.lines.push(line.replace(/^(#{1,6}\s.*?)\s*\{#[^}]*\}\s*$/, "$1"));
             return;
         }
         this.#close();

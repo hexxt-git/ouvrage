@@ -1,5 +1,6 @@
 import type { Node, Schema } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
+import { diffWords } from "./diff";
 
 /** A stretch of the document, as ProseMirror positions. */
 export type Range = { from: number; to: number };
@@ -34,18 +35,61 @@ function findSection(doc: Node, title: string): Section | undefined {
     return found;
 }
 
-/** Where `quote` stands under the heading `section`, or anywhere if no heading reads like that any more or none is given. */
+/**
+ * Where `quote` stands under the heading `section`, or anywhere if no heading reads like that any more or none is
+ * given. A line it is the whole of comes before one that only holds it.
+ */
 export function findPassage(doc: Node, section: string, quote: string): Range | undefined {
     const { from, to } = (section && findSection(doc, section)?.body) || { from: 0, to: doc.content.size };
     let found: Range | undefined;
+    let whole = false;
     doc.nodesBetween(from, to, (node, position) => {
-        if (found) return false;
+        if (whole) return false;
         if (!node.isTextblock) return true;
-        const at = textOf(node).indexOf(quote);
+        const text = textOf(node);
+        whole = text === quote;
+        const at = whole || !found ? text.indexOf(quote) : -1;
         if (at >= 0) found = { from: position + 1 + at, to: position + 1 + at + quote.length };
         return false;
     });
     return found;
+}
+
+/** The same in the heading itself. */
+export function findInHeading(doc: Node, section: string, quote: string): Range | undefined {
+    const heading = findHeading(doc, section);
+    const at = heading ? textOf(doc.resolve(heading.from).parent).indexOf(quote) : -1;
+    return at < 0 ? undefined : { from: heading!.from + at, to: heading!.from + at + quote.length };
+}
+
+const unspaced = (text: string) => text.replace(/\s+/g, "");
+
+/** The blocks of a section that hold these lines and nothing else. */
+export function findBlocks(doc: Node, section: string, lines: string): Range | undefined {
+    const { from, to } = (section && findSection(doc, section)?.body) || { from: 0, to: doc.content.size };
+    const wanted = unspaced(lines);
+    const blocks: (Range & { text: string })[] = [];
+    doc.forEach((node, offset) => {
+        if (offset < from || offset >= to) return;
+        let text = "";
+        node.descendants((inner) => {
+            if (inner.isTextblock) text += textOf(inner);
+            return !inner.isTextblock;
+        });
+        blocks.push({
+            from: offset,
+            to: offset + node.nodeSize,
+            text: unspaced(node.isTextblock ? textOf(node) : text),
+        });
+    });
+    for (const [at, block] of blocks.entries()) {
+        let held = "";
+        for (const next of blocks.slice(at)) {
+            held += next.text;
+            if (held === wanted) return { from: block.from, to: next.to };
+            if (!wanted.startsWith(held) || !block.text) break;
+        }
+    }
 }
 
 export const findHeading = (doc: Node, title: string) => findSection(doc, title)?.heading;
@@ -109,12 +153,30 @@ export function lineAt(doc: Node, position: number) {
 }
 
 /**
- * Puts `text` in a passage's place, in the passage's formatting. Without text the passage goes, along with a
+ * Puts `text` in a passage's place. The words both have keep their formatting and links. Without text the passage goes, along with a
  * space it leaves behind, or its whole line when nothing else is on it. Returns where the new text stands.
  */
 export function replacePassage(tr: Transaction, { from, to }: Range, text: string): Range | undefined {
     if (text) {
-        tr.insertText(text, from, to);
+        const $from = tr.doc.resolve(from);
+        const start = from - $from.parentOffset;
+        let at = from;
+        const steps: (Range & { text: string })[] = [];
+        for (const part of diffWords(textOf($from.parent).slice(from - start, to - start), text)) {
+            const last = steps.at(-1);
+            if (part.type === "added") {
+                if (last?.to === at && !last.text) last.text = part.text;
+                else steps.push({ from: at, to: at, text: part.text });
+                continue;
+            }
+            if (part.type === "removed") steps.push({ from: at, to: at + part.text.length, text: "" });
+            at += part.text.length;
+        }
+        for (const step of steps.reverse()) {
+            if (!step.text) tr.delete(step.from, step.to);
+            else if (step.from < step.to) tr.insertText(step.text, step.from, step.to);
+            else tr.insert(step.from, tr.doc.type.schema.text(step.text, marksAt(tr.doc, step.from)));
+        }
         return { from, to: from + text.length };
     }
     const $from = tr.doc.resolve(from);
@@ -131,6 +193,13 @@ export function replacePassage(tr: Transaction, { from, to }: Range, text: strin
     const end = to - $from.start();
     const loose = line[start - 1] === " " && (end === line.length || line[end] === " ");
     tr.delete(loose ? from - 1 : from, to);
+}
+
+/** The formatting of words added between others: what both sides have, or the whole line at its ends. */
+function marksAt(doc: Node, position: number) {
+    const { nodeBefore, nodeAfter, parent } = doc.resolve(position);
+    const around = nodeBefore && nodeAfter ? [nodeBefore, nodeAfter] : parent.children;
+    return (around[0]?.marks ?? []).filter((mark) => around.every(({ marks }) => mark.isInSet(marks)));
 }
 
 export const contentOf = (schema: Schema, json: unknown) => schema.nodeFromJSON(json).content;

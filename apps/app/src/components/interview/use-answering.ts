@@ -13,6 +13,7 @@ import { toast } from "@ouvrage/ui/toast";
 import type { PickedEntry } from "./answer-source";
 import { isReady, startingValue, toAnswer } from "./answers";
 import type { InterviewMoves } from "./use-interview";
+import { useImport } from "./use-import";
 import { useKeeping } from "./use-keeping";
 import { useUploads } from "./use-uploads";
 
@@ -48,8 +49,11 @@ export function useAnswering({
     const [fromFile, setFromFile] = useState<Record<string, FromFile>>({});
     const [seenUnread, setSeenUnread] = useState("");
     /** Files given before the first answer: they may be the document itself. */
-    const [given, setGiven] = useState<File[] | null>(null);
+    const [given, setGiven] = useState<{ files: File[]; sorting: boolean } | null>(null);
+    /** The files being sorted, until the person takes them back. */
+    const sorted = useRef<File[]>(null);
     const uploads = useUploads();
+    const importing = useImport(project.id, uploads, onFinished);
     const [tried, setTried] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
     /** An answer given before was changed, and what follows from it wasn't found again yet. */
@@ -172,6 +176,29 @@ export function useAnswering({
         else void finish();
     }
 
+    /** The document itself, or material for one: the agent tells, and the person is asked when it can't. */
+    async function sort(files: File[]) {
+        sorted.current = files;
+        setGiven({ files, sorting: true });
+        const said = typeof value === "string" ? value : "";
+        const role = await uploads
+            .send(files)
+            .then((sent) => moves.sort(sent, said))
+            .catch(() => "unsure" as const);
+        if (sorted.current !== files) return;
+        setGiven({ files, sorting: false });
+        if (role === "document") return void importing.start(files, { told: true });
+        if (role === "unsure") return;
+        setGiven(null);
+        toast.success(t("interview.import.asMaterial", { count: files.length }), {
+            action: {
+                label: t("interview.import.keepInstead"),
+                onAction: () => void importing.start(files),
+            },
+        });
+        void read(files, { decided: true });
+    }
+
     /** Before the first answer files are read for all they say; after that, for the question on screen. */
     async function read(files: File[], { decided = false } = {}) {
         if (!files.length || waiting) return;
@@ -182,7 +209,7 @@ export function useAnswering({
             );
         moves.clearError();
         setTried(null);
-        if (!steps.length && !interview.scripted && !decided) return setGiven(files);
+        if (!steps.length && !interview.scripted && !decided) return void sort(files);
         if (asked) forgetFile(asked.id);
         const { name } = files[0]!;
         const tell = (state: FileState) => {
@@ -272,9 +299,13 @@ export function useAnswering({
         /** Answers from them. */
         takeGiven() {
             setGiven(null);
-            void read(given!, { decided: true });
+            void read(given!.files, { decided: true });
         },
-        dropGiven: () => setGiven(null),
+        dropGiven() {
+            sorted.current = null;
+            setGiven(null);
+        },
+        importing,
         /** What became of the file used for the question on screen. */
         file,
         /** Puts back what was typed before the file was read. */
@@ -359,7 +390,7 @@ export function useFollow(scroller: RefObject<HTMLElement | null>, shown: string
             return;
         // Only a text field takes the cursor: a ring around the first of several choices looks like an answer.
         const first = block.querySelector<HTMLElement>(
-            "[data-answer] :is(input, textarea, button, [role=textbox]):not([data-file] *)",
+            "[data-answer] :is(input, textarea, button, [role=textbox]):not([data-file] *, [role=toolbar] *)",
         );
         const writes = first?.matches("textarea, [role=textbox], input:is([type='text'], :not([type]))");
         (writes ? first! : block).focus({ preventScroll: true });

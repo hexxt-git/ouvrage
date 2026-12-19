@@ -84,7 +84,7 @@ const LEFT_OUT: Record<Locale, (left: LeftOut) => string> = {
 
 const INCOMPLETE: Record<Locale, string> = { en: "Incomplete reading: ", fr: "Lecture incomplète : " };
 
-async function readPage(run: Run, piece: Piece, name: string, options: RunOptions): Promise<string> {
+export async function readPage(run: Run, piece: Piece, name: string, options: RunOptions): Promise<string> {
     let text = "";
     await run({
         ...options,

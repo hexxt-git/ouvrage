@@ -48,7 +48,9 @@
         "notifications": "Notifications",
         "dismiss": "Fermer",
         "loading": "Chargement…",
-        "undo": "Annuler"
+        "undo": "Annuler",
+        "unreached": "Ouvrage est injoignable pour le moment.",
+        "retry": "Réessayer"
     },
     "auth": {
         "signInTitle": "Commencer",
@@ -873,7 +875,7 @@
         },
         "incompleteFirst": "Dites d'abord ce qu'il vous faut, ou donnez un fichier.",
         "import": {
-            "hint": "Gardez-le tel quel, ou faites-en écrire un nouveau à partir de lui. {{types}}",
+            "hint": "Il s'ouvre comme votre cahier, ou sert à en écrire un nouveau, selon ce qu'il est. {{types}}",
             "title_one": "Que faire de ce fichier ?",
             "title_other": "Que faire de ces {{count}} fichiers ?",
             "keep_one": "L'ouvrir tel quel",
@@ -889,7 +891,14 @@
             "done_one": "{{count}} cahier est dans le projet",
             "done_other": "{{count}} cahiers sont dans le projet",
             "unread": "{{name}} n'a pas pu être lu. Il est peut-être vide, abîmé ou protégé par un mot de passe.",
-            "failed": "{{name}} n'est pas passé. Réessayez."
+            "failed": "{{name}} n'est pas passé. Réessayez.",
+            "sorting_one": "Examen de votre fichier",
+            "sorting_other": "Examen de vos fichiers",
+            "sortingBody": "Recherche de ce que c'est",
+            "askInstead": "En écrire un nouveau",
+            "keepInstead": "L'ouvrir tel quel",
+            "asMaterial_one": "Utilisé pour répondre aux questions",
+            "asMaterial_other": "Utilisés pour répondre aux questions"
         }
     },
     "team": {
@@ -1419,7 +1428,13 @@
         "filesRejected": "{{count}} fichiers au plus : {{types}}, {{size}} chacun au maximum.",
         "openOther": "Ouvrir le cahier",
         "adds": "Ajoute {{names}}",
-        "addsTo": "Ajoute à {{section}}"
+        "addsTo": "Ajoute à {{section}}",
+        "categoryHints": {
+            "ambiguity": "se lit de deux façons",
+            "missing": "devrait être dans le cahier",
+            "repetition": "est dit deux fois",
+            "contradiction": "deux passages se contredisent"
+        }
     },
     "tags": {
         "label": "Mentionner",

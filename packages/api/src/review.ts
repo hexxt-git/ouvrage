@@ -1,20 +1,24 @@
 import type { DataSource } from "typeorm";
-import { agent, type Agent } from "@ouvrage/agent";
+import { agent, type Agent, type IssueChanges } from "@ouvrage/agent";
+import type { ReviewIssue } from "@ouvrage/shared";
 import { runAgent } from "./agent-runs.js";
 import { background } from "./background.js";
+import { saidIn } from "./conversation.js";
 import { AppDataSource } from "./data-source.js";
 import { detailsFor } from "./details.js";
+import { preparedFor } from "./interview/prepared.js";
 import { changedSections, languageOf, openIn, readText, reconcile } from "./issues.js";
 import { logger } from "./logger.js";
 import { samplesFor } from "./samples.js";
 import type { Db } from "./store/db.js";
-import { documentTexts } from "./store/documents.js";
+import { projectTexts } from "./store/documents.js";
 import { documentIssues, storeIssues } from "./store/issues.js";
 import {
     claimReview,
     dueReviews,
     lockReviewed,
     postponeReview,
+    REVIEW_REST_MS,
     setReviewDue,
     settleReview,
     type Claim,
@@ -32,13 +36,43 @@ type Reader = { db: DataSource; agent: Agent };
 
 const AT_MOST_MS = 5 * 60_000;
 
+/** The issues the agent has to know of: those whose passage is gone come back by themselves if it does. */
+const standing = (markdown: string, issues: ReviewIssue[]) => {
+    const open = new Set(openIn(markdown, issues));
+    return issues.filter((issue) => issue.dismissed || open.has(issue));
+};
+
+/** Takes what the agent made of a document's issues, answering or reading along. False when it is approved, or gone. */
+export async function changeIssues(
+    tx: Db,
+    organizationId: string,
+    id: string,
+    { found, cleared }: IssueChanges,
+    others: { id: string; markdown: string }[],
+): Promise<boolean> {
+    const now = await lockReviewed(tx, id);
+    if (!now || now.status === "approved") return false;
+    const changes = reconcile({
+        text: readText(now.markdown),
+        stored: await documentIssues(tx, id),
+        found,
+        cleared,
+        others: new Map(others.map((other) => [other.id, readText(other.markdown)])),
+    });
+    await storeIssues(tx, id, changes);
+    if (changes.added.length || changes.changed.length || changes.gone.length)
+        await tellProjects(tx, organizationId);
+    return true;
+}
+
 async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: AbortSignal) {
-    const { id, organizationId, projectId, title, kind, markdown, revision, reviewedText, details, client } =
-        document;
+    const { id, organizationId, projectId, title, kind, markdown, revision } = document;
+    const { reviewedText, messages, details, client } = document;
+    const changed = changedSections(reviewedText, markdown);
     await tellDocument(db, organizationId, id);
-    const texts = await documentTexts(db, organizationId, id);
-    const others = texts.filter(({ project }) => project.id === projectId);
+    const others = await projectTexts(db, organizationId, projectId, id);
     const known = await documentIssues(db, id);
+    const prepared = await preparedFor(db, organizationId, projectId, id);
     const about = await background(
         {
             db,
@@ -55,32 +89,20 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
             {
                 ...about,
                 document: { title, kind, markdown, details: detailsFor(kind, details, client) },
-                changed: changedSections(reviewedText, markdown),
-                missing: openIn(markdown, known)
-                    .filter(({ quote }) => !quote)
-                    .map(({ section, summary }) => ({ section, summary })),
-                others: others.map(({ id, title, kind, markdown }) => ({ id, title, kind, markdown })),
-                dismissed: known
-                    .filter(({ dismissed }) => dismissed)
-                    .map(({ category, quote, section, summary }) => ({ category, quote, section, summary })),
+                changed,
+                quick: reviewedText !== null,
+                others,
+                issues: standing(markdown, known),
+                prepared,
+                history: saidIn(messages),
             },
             { ...options, signal: stop ? AbortSignal.any([stop, late]) : late },
         ),
     );
     stop?.throwIfAborted();
     await runner.manager.transaction(async (tx) => {
-        const now = await lockReviewed(tx, id);
-        if (!now || now.status === "approved") return;
-        const changes = reconcile({
-            text: readText(now.markdown),
-            stored: await documentIssues(tx, id),
-            found,
-            others: new Map(others.map((other) => [other.id, readText(other.markdown)])),
-        });
-        await storeIssues(tx, id, changes);
-        await settleReview(tx, id, revision, markdown);
-        if (changes.added.length || changes.changed.length || changes.gone.length)
-            await tellProjects(tx, organizationId);
+        if (await changeIssues(tx, organizationId, id, found, others))
+            await settleReview(tx, id, revision, markdown);
     });
 }
 
@@ -114,7 +136,7 @@ export async function reviewNext(reader: Reader, stop?: AbortSignal): Promise<bo
 }
 
 const LOOK_EVERY_MS = 10_000;
-const AT_ONCE = 3;
+const AT_ONCE = 6;
 const STOP_WITHIN_MS = 3_000;
 
 export type Reviewer = { stop(): Promise<void> };
@@ -123,6 +145,10 @@ let look: (() => void) | undefined;
 
 /** Has this process look for documents to read at once, for one somebody waits for. */
 export const wakeReviewer = () => look?.();
+
+/** The same once a text that was just changed has rested, if nobody goes on with it. */
+export const wakeReviewerLater = () => void setTimeout(wakeReviewer, REVIEW_REST_MS + REST_SPARE_MS).unref();
+const REST_SPARE_MS = 100;
 
 /** Looks for documents to read every few seconds, for as long as the process runs. */
 export function startReviewer(reader: Reader = { db: AppDataSource, agent }): Reviewer {

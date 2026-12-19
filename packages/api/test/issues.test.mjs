@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changedSections, languageOf, openIn, requirementsIn, scoreOf } from "../dist/issues.js";
+import { changedSections, editedSince, languageOf, openIn, requirementsIn, scoreOf } from "../dist/issues.js";
 
 const issue = (patch) => ({
     id: "1",
@@ -112,12 +112,14 @@ test("requirements are the sentences that oblige somebody, in both languages", (
 test("only the sections that changed are read again, unless much did", () => {
     const text =
         "# T\n\nIntro.\n\n## 1. A\n\nOne.\n\n## 2. B\n\nTwo.\n\n## 3. C\n\nThree.\n\n## 4. D\n\nFour.\n";
-    assert.deepEqual(changedSections(text, text.replace("Two.", "Deux.")), ["2. B"]);
-    assert.deepEqual(changedSections(text, text.replace("Two.", "Two.\n\n### 2.1 New\n\nMore.")), [
-        "2.1 New",
-    ]);
+    const changed = (now) => changedSections(text, now)?.map(({ heading }) => heading) ?? null;
+    assert.deepEqual(changed(text.replace("Two.", "Deux.")), ["2. B"]);
+    assert.deepEqual(changed(text.replace("Two.", "Two.\n\n### 2.1 New\n\nMore.")), ["2.1 New"]);
     assert.equal(changedSections(null, text), null, "never read");
-    assert.equal(changedSections(text, text.replace("2. B", "2. Bee")), null, "a heading changed");
+    assert.deepEqual(changed(text.replace("2. B", "2. Bee")), ["2. Bee", "2. B"]);
+    assert.deepEqual(editedSince(text, text.replace("Two.", "Deux.")), [
+        { heading: "2. B", before: "Two.\n", now: "Deux.\n" },
+    ]);
     assert.equal(
         changedSections(text, text.replace(/One|Two|Three|Four/g, "Other")),
         null,

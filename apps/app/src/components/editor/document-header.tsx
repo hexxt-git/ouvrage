@@ -123,7 +123,7 @@ export function DocumentHeader({
             <span
                 role="status"
                 title={saving === "unreached" ? t("editor.unreachedHint") : undefined}
-                className={`font-display text-sm font-medium whitespace-nowrap max-2xl:sr-only ${saving === "failed" ? "text-danger" : "text-muted"}`}
+                className={`font-display text-sm font-medium whitespace-nowrap ${saving === "saved" ? "text-muted max-2xl:sr-only" : "text-danger"}`}
             >
                 {saving === "saved"
                     ? t("editor.saved", { time: timeAgo(updatedAt, i18n.resolvedLanguage) })

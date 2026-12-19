@@ -79,6 +79,7 @@ export function interviewHandlers({
         },
         "interviews.attach": move<{ files: Attachment[] }>((interview, { files }) => interview.attach(files)),
         "interviews.say": move<{ text: string }>((interview, { text }) => interview.say(text)),
+        "interviews.sortFiles": () => "unsure",
         "interviews.importFile": () => ({ id: "d1", title: "Fleet", incomplete: null }),
         "interviews.resume": move(() => {}),
         "interviews.rethink": async () => read(),

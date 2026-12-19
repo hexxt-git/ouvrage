@@ -280,6 +280,49 @@ const edit = (section: string, before: string, after: string): ProposedEdit => (
     state: "pending",
 });
 
+test("a list is replaced whole by a table, or taken out", () => {
+    const write = () =>
+        editor.commands.setContent(
+            "## Users\n\nWho uses it.\n\n- **Patients.** They book.\n- Doctors.\n\nEnd.\n",
+            {
+                contentType: "markdown",
+            },
+        );
+    write();
+    const before = "Patients. They book.\nDoctors.";
+    const after = "| Who | What |\n| --- | --- |\n| Patients | They book |";
+    proposeEdits(editor, [{ ...edit("Users", before, after), blocks: true }]);
+    const [change] = reviewOf(editor.state).changes;
+    expect(editor.view.dom.querySelector("ul.change-old, .change-old ul")).not.toBeNull();
+    acceptChanges(editor, [change!]);
+    expect(markdown()).toMatch(/Who uses it\.\n\n\| Who[^\n]+\n\|[ -|]+\n\| Patients[^\n]+\n\nEnd\./);
+    write();
+    proposeEdits(editor, [{ ...edit("Users", before, ""), blocks: true }]);
+    acceptChanges(editor, reviewOf(editor.state).changes);
+    expect(markdown()).toMatch(/Who uses it\.\n\nEnd\./);
+});
+
+test("a change leaves the formatting and the links of the words that stay, and takes a whole line first", () => {
+    editor.commands.setContent(
+        "## Users {#users}\n\nDoctors.\n\n**Wait**: see [the minutes](https://example.com/a) for 10 days.\n\nDoctor\n",
+        { contentType: "markdown" },
+    );
+    const propose = (...edits: [string, string][]) =>
+        proposeEdits(
+            editor,
+            edits.map(([before, after], at) => ({ ...edit("Users {#users}", before, after), id: `e${at}` })),
+        );
+    propose(
+        ["Wait: see the minutes for 10 days.", "Wait: see the minutes for 12 working days."],
+        ["Doctor", "Nurse"],
+        [" {#users}", ""],
+    );
+    acceptChanges(editor, reviewOf(editor.state).changes);
+    expect(markdown()).toContain("**Wait**: see [the minutes](https://example.com/a) for 12 working days.");
+    expect(markdown()).toContain("Doctors.");
+    expect(markdown()).toMatch(/## Users\n[\s\S]*Nurse/);
+});
+
 test("an issue and a change in a cell stay there while the table changes around them", () => {
     setIssues(editor, [issue("2.1 Surfaces", "30 seats")]);
     proposeEdits(editor, [edit("2.1 Surfaces", "Triage", "Sorting")]);

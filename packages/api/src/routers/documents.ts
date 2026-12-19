@@ -34,7 +34,7 @@ import { publicUrl } from "../env.js";
 import { imagesIn, newImage } from "../images.js";
 import { openIn } from "../issues.js";
 import { userPrefix } from "../reading.js";
-import { scheduleReview, wakeReviewer } from "../review.js";
+import { scheduleReview, wakeReviewer, wakeReviewerLater } from "../review.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
@@ -187,7 +187,7 @@ export const documentsRouter = router({
                 const { markdown, revision, updatedAt } = found(sample.save(input.id, input.markdown));
                 return { saved: true, markdown, revision, updatedAt };
             }
-            return ctx.db.transaction(async (tx) => {
+            const saved = await ctx.db.transaction(async (tx) => {
                 const { result, changed, began, title, before } = allowed(
                     await saveText(tx, ctx.organizationId, ctx.userId, input),
                 );
@@ -207,6 +207,8 @@ export const documentsRouter = router({
                     });
                 return result;
             });
+            wakeReviewerLater();
+            return saved;
         }),
 
     /** Where to upload an image of the text to, and the address to write in it. */
@@ -250,7 +252,11 @@ export const documentsRouter = router({
             const sample = writableSample(ctx.samples, id);
             if (sample) return void sample.settleEdits(id, edits, state);
             found(
-                await ctx.db.transaction((tx) => settleProposals(tx, ctx.organizationId, id, edits, state)),
+                await ctx.db.transaction(async (tx) => {
+                    const settled = await settleProposals(tx, ctx.organizationId, id, edits, state);
+                    if (settled) await tellDocument(tx, ctx.organizationId, id, ctx.userId);
+                    return settled;
+                }),
             );
         }),
 

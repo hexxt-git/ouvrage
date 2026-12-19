@@ -281,6 +281,31 @@ test("a file given first is the document, or what to write one from", async () =
     expect(attach).not.toHaveBeenCalled();
 });
 
+test("the agent tells what a file given first is, and the other way stays open", async () => {
+    const stored = { key: "users/u1/k/a.pdf", name: "a.pdf", size: 1, mime: "application/pdf" };
+    vi.mocked(upload).mockReset().mockResolvedValue(stored);
+    const handlers = interviewHandlers({ patch: byAgent });
+    const attach = vi.fn(handlers["interviews.attach"]);
+    const role = vi.fn((_: unknown) => "document");
+    const given = { ...handlers, "interviews.attach": attach, "interviews.sortFiles": role } as never;
+    const { onFinished, unmount } = show({}, { handlers: given });
+    await question("What do you need?");
+    useFile("a.pdf");
+    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d1"));
+    expect(attach).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole("button", { name: "Write a new one" }));
+    await waitFor(() => expect(attach).toHaveBeenCalledTimes(1));
+    unmount();
+
+    role.mockReturnValue("material");
+    const fresh = interviewHandlers({ patch: byAgent })["interviews.get"];
+    show({}, { handlers: { ...(given as object), "interviews.get": fresh } as never });
+    await question("What do you need?");
+    useFile("a.pdf");
+    await waitFor(() => expect(attach).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "Open as document" })).toBeTruthy();
+});
+
 test("a file given first can be used for the questions, and a question sent back says why", async () => {
     vi.mocked(upload).mockReset().mockResolvedValue({ key: "k", name: "prd.pdf", size: 1, mime: "" });
     const handlers = interviewHandlers({

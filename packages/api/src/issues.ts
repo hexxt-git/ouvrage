@@ -1,4 +1,4 @@
-import { plain, type FoundIssue } from "@ouvrage/agent";
+import { EditedSection, plain, type FoundIssue } from "@ouvrage/agent";
 import type { Locale, ReviewIssue } from "@ouvrage/shared";
 
 type Section = {
@@ -87,19 +87,34 @@ function partsOf(markdown: string) {
     return parts;
 }
 
-/**
- * The headings under which the text changed since `before`. Null when the whole has to be read again: never read, a
- * heading gone or changed, or a good part of it rewritten.
- */
-export function changedSections(before: string | null, now: string): string[] | null {
-    if (before === null) return null;
+/** What changed since `before` right under each heading. */
+export function editedSince(before: string, now: string): EditedSection[] {
     const [old, parts] = [partsOf(before), partsOf(now)];
-    const headings = new Set(parts.map(({ heading }) => heading));
-    if (old.some(({ heading }) => !headings.has(heading))) return null;
+    const same = new Set(parts.map(({ heading, text }) => `${heading}\n${text}`));
+    const was = new Map(old.map(({ heading, text }) => [heading, text]));
     const known = new Set(old.map(({ heading, text }) => `${heading}\n${text}`));
-    const changed = parts.filter(({ heading, text }) => !known.has(`${heading}\n${text}`));
-    if (!changed.length || changed.length > Math.max(1, parts.length / 2)) return null;
-    return changed.some(({ heading }) => !heading) ? null : changed.map(({ heading }) => heading);
+    const there = new Set(parts.map(({ heading }) => heading));
+    return [
+        ...parts
+            .filter(({ heading, text }) => !known.has(`${heading}\n${text}`))
+            .map(({ heading, text }) => ({ heading, before: was.get(heading) ?? null, now: text })),
+        ...old
+            .filter(({ heading, text }) => !there.has(heading) && !same.has(`${heading}\n${text}`))
+            .map(({ heading, text }) => ({ heading, before: text, now: null })),
+    ];
+}
+
+/**
+ * The same when only that has to be read again. Null when the whole has to: never read, or a good part of it
+ * rewritten.
+ */
+export function changedSections(before: string | null, now: string): EditedSection[] | null {
+    if (before === null) return null;
+    const changed = editedSince(before, now);
+    const most = Math.max(2, partsOf(now).length / 2);
+    return !changed.length || changed.length > most || changed.some(({ heading }) => !heading)
+        ? null
+        : changed;
 }
 
 const sectionOf = ({ sections }: DocumentText, title: string) =>
@@ -177,18 +192,20 @@ export type Reconciled = {
 /**
  * Sets what the review found against the issues there are, for the text as it stands now. `others` gives the
  * project's other documents by id. An issue found again stays as it was worded, dismissed or not. One whose passage
- * is gone stays stored: it counts as caught, and comes back if the passage does. What isn't found again goes only
- * when no passage tells whether it is settled: something absent, or a contradiction whose other side is gone.
+ * is gone stays stored: it counts as caught, and comes back if the passage does. What isn't found again stays, unless
+ * the agent `cleared` it or it is a contradiction whose other side is gone.
  */
 export function reconcile({
     text,
     stored,
     found,
+    cleared,
     others,
 }: {
     text: DocumentText;
     stored: ReviewIssue[];
     found: FoundIssue[];
+    cleared: string[];
     others: Map<string, DocumentText>;
 }): Reconciled {
     const result: Reconciled = { added: [], changed: [], gone: [] };
@@ -216,7 +233,7 @@ export function reconcile({
         if (lapsed || match.like < SAME_FINDING) result.changed.push({ id: match.item.id, issue });
     }
     for (const issue of left) {
-        const outlived = !issue.quote || (issue.against && !contradicts(issue));
+        const outlived = cleared.includes(issue.id) || (issue.against && !contradicts(issue));
         if (!issue.dismissed && outlived && stands(text, issue)) result.gone.push(issue.id);
     }
     return result;

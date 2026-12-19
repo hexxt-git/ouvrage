@@ -95,6 +95,7 @@ export function ProposedChanges({
                             </div>
                             {change &&
                                 after &&
+                                !edit.blocks &&
                                 (edit.before || !/^#{1,6}\s/m.test(after)) &&
                                 (IMAGE.test(after) ? (
                                     <div className="relative max-h-56 overflow-y-auto px-3 pb-3 font-sans text-sm">

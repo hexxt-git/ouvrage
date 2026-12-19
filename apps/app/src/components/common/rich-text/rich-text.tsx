@@ -6,11 +6,15 @@ import { RichTextRoot } from "@ouvrage/ui/rich-text";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { BlockKeys } from "@/components/editor/block-moves";
 import { fieldContent } from "./content";
+import { FormatBar } from "./format-bar";
 import { SelectionMenu } from "./selection-menu";
 import { SlashMenu } from "./slash-menu";
 import { TagMenu } from "./tag-menu";
 
 const markdownIn = (editor: Editor) => (editor.isEmpty ? "" : editor.getMarkdown().trimEnd());
+
+const frameClass =
+    "border-edge py-3.5 text-base leading-6.5 tracking-normal focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/15";
 
 type Naming = { "aria-label": string; labelledBy?: never } | { "aria-label"?: never; labelledBy: string };
 
@@ -29,6 +33,7 @@ export function RichText({
     autoFocus = false,
     onFocus,
     bare = false,
+    bar = !single && !bare,
     tags = true,
     className,
     ...naming
@@ -50,6 +55,8 @@ export function RichText({
     onFocus?: FocusEventHandler;
     /** Without a border of its own, inside something that has one. */
     bare?: boolean;
+    /** The buttons for formatting, over the text. `className` is then for the two together. */
+    bar?: boolean;
     /** Off where there is nothing to tag yet. */
     tags?: boolean;
     className?: string;
@@ -106,7 +113,7 @@ export function RichText({
         editor.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
     }, [editor, value]);
 
-    return (
+    const field = (
         <RichTextRoot
             ref={root}
             value={value}
@@ -120,12 +127,13 @@ export function RichText({
                 editor.commands.focus("end");
             }}
             className={cn(
-                !bare && controlClass,
+                !bare && !bar && controlClass,
                 "rich-text relative cursor-text overflow-y-auto",
+                bar && "min-h-0 flex-auto px-4 py-3 text-base leading-6.5",
                 page && "rich-page -ms-12 ps-12",
-                !bare &&
-                    "border-edge py-3.5 text-base leading-6.5 tracking-normal focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/15",
-                className,
+                page && bar && "overflow-visible px-0 ps-12 pt-5 text-[17px] leading-7",
+                !bare && !bar && frameClass,
+                !bar && className,
             )}
         >
             {placeholder && !value && (
@@ -140,7 +148,23 @@ export function RichText({
             {page && <BlockHandle editor={editor} column={root} />}
             {!single && <SlashMenu editor={editor} />}
             {tags && <TagMenu editor={editor} />}
-            <SelectionMenu editor={editor} blocks={page} />
+            <SelectionMenu editor={editor} blocks={page} bar={bar} />
         </RichTextRoot>
+    );
+    if (!bar) return field;
+    return (
+        <div
+            className={cn(
+                "flex flex-col",
+                !bare && [controlClass, frameClass, "overflow-hidden px-0 py-0 font-sans font-normal"],
+                className,
+            )}
+        >
+            <FormatBar
+                editor={editor}
+                className={cn(page && "sticky top-0 z-10 -ms-2.5 w-[calc(100%+1.25rem)] bg-surface")}
+            />
+            {field}
+        </div>
     );
 }

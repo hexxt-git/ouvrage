@@ -9,22 +9,15 @@ import { RichText } from "@/components/common/rich-text/rich-text";
 import { fileTypes } from "./inputs/files-input";
 import { AnswerBar, UsedFile } from "./question-parts";
 import type { Answering } from "./use-answering";
-import { useImport } from "./use-import";
 
 const titleClass = "text-[1.75rem] leading-9 font-bold tracking-[-0.02em] text-balance text-ink";
 const noteClass = "text-[15px] leading-5.5 font-medium text-pretty text-muted";
 
 /** The first step, alone in the middle of the page: what is needed, in words or from files. */
-export function Opening({
-    answering,
-    onFinished,
-}: {
-    answering: Answering;
-    onFinished: (documentId: string) => void;
-}) {
+export function Opening({ answering }: { answering: Answering }) {
     const { t } = useTranslation();
     const { asked, interview, value, change, incomplete, headingId, given } = answering;
-    if (given) return <GivenFiles answering={answering} files={given} onFinished={onFinished} />;
+    if (given) return <GivenFiles answering={answering} given={given} />;
     const { prompt, help, input } = asked!;
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-6">
@@ -48,11 +41,12 @@ export function Opening({
                 <div className="rounded-card border border-line-strong bg-surface transition-colors focus-within:border-ring/50">
                     <RichText
                         bare
+                        bar
                         labelledBy={headingId}
                         placeholder={input.type === "longText" ? input.placeholder : undefined}
                         value={value as string}
                         onValueChange={change}
-                        className="max-h-80 min-h-36 px-5 pt-4 pb-2 text-base leading-6.5"
+                        className="max-h-88 min-h-44"
                     />
                     {incomplete && (
                         <p role="alert" className="px-5 font-display text-sm font-medium text-danger">
@@ -82,28 +76,29 @@ export function Opening({
     );
 }
 
-/** Files were given before anything else: whether they are the document or what to write it from. */
+/** Files were given before anything else. The agent tells what they are; it only asks when it can't. */
 function GivenFiles({
-    answering: { given: _, takeGiven, dropGiven, interview },
-    files,
-    onFinished,
+    answering: { takeGiven, dropGiven, uploading, importing },
+    given: { files, sorting },
 }: {
     answering: Answering;
-    files: File[];
-    onFinished: (documentId: string) => void;
+    given: NonNullable<Answering["given"]>;
 }) {
     const { t, i18n } = useTranslation();
-    const { start, current, failed, part } = useImport(interview.project.id, onFinished);
+    const { start, current, failed } = importing;
+    const part = uploading?.part ?? null;
     const count = files.length;
     const names = files.map(({ name }) => name).join(", ");
     const unescaped = { interpolation: { escapeValue: false } };
 
-    if (current)
+    if (current || sorting)
         return (
             <section aria-busy="true" className="flex flex-col items-center gap-1.5 text-center font-display">
-                <h2 className={titleClass}>{t("interview.import.busy")}</h2>
+                <h2 className={titleClass}>
+                    {t(current ? "interview.import.busy" : "interview.import.sorting", { count })}
+                </h2>
                 <p className="max-w-full truncate text-[15px] leading-5.5 font-medium text-ink-soft">
-                    {current}
+                    {current ?? names}
                 </p>
                 {part !== null && part < 1 ? (
                     <p role="status" className={`${noteClass} pt-3 tabular-nums`}>
@@ -114,11 +109,18 @@ function GivenFiles({
                             }).format(part),
                         })}
                     </p>
+                ) : !current ? (
+                    <Musing about="look" label={t("interview.import.sortingBody")} className="pt-3" />
                 ) : (
                     <>
                         <Musing about="look" label={t("interview.import.reading")} className="pt-3" />
                         <p className={`${noteClass} max-w-112 pt-3`}>{t("interview.import.leave")}</p>
                     </>
+                )}
+                {!current && (
+                    <Button variant="ghost" className="mt-3" onClick={dropGiven}>
+                        {t("common.cancel")}
+                    </Button>
                 )}
             </section>
         );

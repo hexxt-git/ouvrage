@@ -190,8 +190,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Agent: `@earendil-works/pi-coding-agent` session (`runSession`) with no built-in tools, an in-memory credential
   store and session, and custom tools only. Model: OpenRouter `deepseek/deepseek-v4.1-flash-1214` for everything, pictures
   included (`AGENT_MODEL` overrides). pi-ai's catalog predates 1214, so `model.ts` copies the nearest entry (`…-1017`) and
-  overrides id and prices; collapse it to `getBuiltinModel` once the catalog has it. It also caps the provider's price: the
-  fastest one cost ten times more. Each method takes a `Run`; tests pass a fake one, never the network. What the model
+  overrides id and prices; collapse it to `getBuiltinModel` once the catalog has it. It also caps the provider's price, high enough for the
+  fastest ones (the user's call: speed over cents). Each method takes a `Run`; tests pass a fake one, never the network. What the model
   writes is checked in code (`questions.ts`, `tags.ts`, `figures.ts`, `review.ts`), and a refusal's message is what it corrects
   itself from. Files are opened in a worker thread (`extract/`); HEIC can't be read. Without `OPENROUTER_API_KEY` the agent is
   off and `agent.status` says so.
@@ -208,6 +208,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   and ends. An edit can be settled before the answer is over: `useAssistant` holds what became of it until the server has the message.
   All of it is in `packages/api/src/assistant.ts`. It acts first: without a fact it proposes the wording with a blank in brackets, and never invents. `web-search.ts` asks OpenRouter's
   `openrouter:web_search` (Exa, under a cent). Files given with a request become sources of the project (`readUploads`).
+- A proposed edit changes words inside one line, adds at the end of a section, or replaces whole blocks (`blocks`, the tool
+  `replace_blocks`: a list that becomes a table). Words that stand twice in a section are refused: the app would take the wrong ones.
 - Looking things up (`library-tools.ts`): the library, every document (`list_documents`), whole texts (`read`), the web and the
   pages a search returned (`open_page`, never another address). How hard to search depends on the request (`EFFORT_RULE`).
   Every look-up is told through `onStep` and shown with `LookUps` (`components/common`), in the wizard too: plain rows with
@@ -216,7 +218,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   agent only offers, nothing is made, changed or sent before a person presses (the user's call). To change another document,
   the button opens it with the request written in its chat (`unsent`, `requestKey`), never edits it from afar.
   `settleAction` marks those that must not be pressed twice. `compare_documents` needs both texts read and quotes that stand in them.
-- A file given at the wizard's first step is either the document or material for one, and the person says which (`opening.tsx`).
+- A file given at the wizard's first step is either the document or material for one: the agent tells which (`agent.sortFile`, the
+  user's call), the toast offers the other, and the person is only asked when it is unsure (`opening.tsx`).
   As the document, `interviews.importFile` (`import.ts`, `agent.importFile`) keeps its text word for word, finds its title and
   kind, and opens it in the editor; it isn't added to the knowledge base, where an old copy would contradict it. Pictures are left out, and said to be.
 - An answer that says nothing ("not sure") sends its question back once, with a note (`again` in `NextStep`), rather than
@@ -225,8 +228,14 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   quote the file (`where`, checked in code). A file that doesn't fit the project makes the agent ask which one is meant.
 - A document's details (`packages/shared/src/details.ts`): client, who does the work, procedure, dates, signatories; which ones
   depends on its kind. The assistant, the review and the exports use them; the budget never goes in the text.
+- The chat and the checks are one agent (the user's call), with one list of issues (`packages/agent/src/tools/issues.ts`):
+  `assist` answers, `review` reads along and never writes to anyone. Both know the list, what was said and what changed
+  (`answeredText`, `reviewedText`), and both change the list through `changeIssues`. Asked whether a document is good, it marks
+  the text and replies in a sentence or two. An issue stays until its passage goes or the agent clears it;
+  a quick check may only clear one by quoting words that changed. Both are also told what the interview settled (`preparedFor`).
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
-  moment; a minute's rest brings it forward. A claim is an advisory lock on one connection: store only through its `runner`.
+  moment; four seconds' rest brings it forward. A text read before is read without thinking (2 seconds instead of 14); the first
+  reading and "Check now" think. A claim is an advisory lock on one connection: store only through its `runner`.
   Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
   Only the sections changed since `reviewedText` are read, the whole when much changed. `documents.check` (the "Check now" button) has
   all of it read at once, even one read already.
@@ -286,7 +295,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - Validation lives in `Field` (`packages/ui/src/libs/field-validation.ts`), never in a form: an error shows
   when focus leaves the field or on submit, and hides on the next input, not while typing. Use native
   constraints, `check` for other rules (it blocks the submit too), `dependsOn` for a field compared with
-  another, `invalid` only for server errors. Fields swapped in place need a `key`, or the error carries
+  another, `invalid` only for server errors. It listens to `input` on the document: before React's own listener, hiding the error
+  would put a controlled value back over what was typed. Fields swapped in place need a `key`, or the error carries
   over. A form clears its server error in `onValueChange`. `errorMessage(t, error)` translates Better Auth codes
   from the `errors` strings.
 - Copy says "email" ("e-mail" in French), never "mail", even where Figma does.
@@ -329,7 +339,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   (`packages/api/src/samples.ts`) show in demo workspaces only. A sidebar entry without an address (Templates) only shows
   an error toast.
 - `/projects/$id/documents/$documentId` (`components/editor`): the document editor, Tiptap 3 with Markdown in and out.
-  The chat on the left (resized, hidden), the text at 720px on the right, under a strip of the document's details; the outline is marks
+  The chat on the left (resized, hidden), the text at 800px on the right, under a strip of the document's details; the outline is marks
   at the edge that open into names on hover. No tabs (the user's call). Issues are listed, a line each, in one island with the
   files and the input (`chat-issues.tsx`), open by default. What is proposed, by an issue or by the assistant, is shown once (the user's call: no
   popover, no bar, no diff in the chat): `review.ts`, the ProseMirror plugin that keeps issues on their passages, strikes the old words and
@@ -352,7 +362,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   `createMenuController().open({ anchor, focus })`: a controlled `open` doesn't move the focus.
 - Red and green (`removed*`, `added*` tokens, `diff.ts`) are for what the AI proposes and for comparing versions;
   colleagues' edits go straight in. Each issue category has its own line as well as its colour (`issue-*`), in the text and in
-  lists (`CategoryMark`).
+  lists (`CategoryMark`); an open issue says its category in words and in colour (`CategoryName`).
 - What is dragged, resized, dropped or picked is blue (`link`, tinted `link` 14%), never ink (the user's call).
 - Law 18-07 (personal data, Algeria, amended by 25-11) is mentioned in three places only (the user's call: more was too
   much): the signed-out pages (`LawNote`, and `LawCheck` where an account is made, which nothing records), the foot of the
@@ -379,7 +389,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   knows the `Interview` shape (`packages/shared/src/interview.ts`) and has an input for each `QuestionInput` type: a new type
   needs an entry in `answers.ts`, `answer-text.tsx` and `inputs/question-input.tsx`. The questions are alone on
   the page until `kind` is known (the user's call); then the editor's page stands beside them: what is required, and the draft once `draft` is there, drawn as the editor will
-  show it. Under the question one can say anything at any time (`interviews.say`, `agent.listen`): it answers or corrects any question, is kept
+  show it. Under the question one can say anything at any time (`interviews.say`, `agent.listen`; "write it now" ends the questions: `enough`): it answers or corrects any question, is kept
   as a remark the next questions and the document take into account, or is answered; the question on screen stays. The process is the questions: a
   draft-first version was refused. On the server `interview/desk.ts` is
   the interface: `script.ts` answers in demos (from the server's memory), `agent.ts` elsewhere (state in Postgres). Never call
@@ -400,6 +410,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   colleagues still answer those sent to them at the same address. An answer stays listed until the assistant proposes edits for it
   (`answered` in `documents.ask`). Changes are told with `questions.changed`, never `document.changed`, which would fetch the
   document again under an answer that is streaming. Sending one is always a person's click: it sends an email.
+- A `RichText` of several lines has a bar of buttons over it (`FormatBar`, the user's call); single lines, the chat's input and the document
+  editor don't.
 - Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
   `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
   `Input`. With `page` (notes) it also takes titles and tables, and has the document editor's `BlockHandle`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
