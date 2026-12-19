@@ -34,6 +34,11 @@ Dev ports (chosen to coexist with the user's other projects): app 5190 (`/app/`)
 Storybook 6016, Postgres 5433, RustFS 9010. Vite at 5190 is the one origin in dev: it proxies `/api`
 to the server, `/files` to RustFS, and everything outside `/app/` to Astro. `PUBLIC_URL` is that origin.
 
+Package scripts must run unchanged in Windows `cmd`: no `VAR=x cmd` prefixes (pnpm 11 does not reliably apply
+`shellEmulator`). Dev-only environment values such as `NODE_ENV=development` go in `.env` (see `.env.example`).
+Gotcha (Windows): under `turbo` the server's `tsx watch` hangs before running any code (tsx waits on its esbuild
+service; not turbo's env mode). `pnpm --filter @ouvrage/server dev` in a second terminal works.
+
 The root `docker-compose.yml` is local infrastructure only; production is in `deploy/` (see Deployment).
 
 ## Layout

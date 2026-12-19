@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "NODE_ENV=development tsx watch --env-file-if-exists=../../.env src/index.ts",
+        "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
         "start": "node --env-file-if-exists=../../.env dist/index.js",
         "build": "tsc",
         "typecheck": "tsc --noEmit",
