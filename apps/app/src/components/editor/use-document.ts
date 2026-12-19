@@ -2,11 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import type { AssistantMessage, DocumentDetails, EditState, ExportFormat } from "@ouvrage/shared";
+import {
+    withDetail,
+    type AssistantMessage,
+    type AssistantStep,
+    type DetailId,
+    type DocumentDetails,
+    type EditState,
+    type ExportFormat,
+    type ProposedEdit,
+} from "@ouvrage/shared";
 import { toast } from "@ouvrage/ui/toast";
 import { localeOf } from "@/i18n";
+import { upload } from "@/libs/upload";
 import { useTRPC, useTRPCClient } from "@/trpc";
-import { proposeEdits } from "./review";
+import { proposeEdits, withdrawEdits } from "./review";
 import type { Saving } from "./use-sync";
 
 /** Changes the copy of a document the app already has, ahead of the server. */
@@ -52,10 +62,19 @@ export function useDocumentActions(id: string) {
             onSuccess: () => patch(() => ({ review: "reading" })),
         }),
     );
+    const detail = useMutation({
+        ...trpc.documents.setDetail.mutationOptions({ onError }),
+        // One after the other: what a field holds last is what stays.
+        scope: { id: `details:${id}` },
+    });
     return {
         status,
         restore,
         check,
+        setDetail(field: DetailId, value: string) {
+            patch(({ details }) => ({ details: withDetail(details, field, value) }));
+            detail.mutate({ id, field, value });
+        },
         dismissIssue(issueId: string, dismissed: boolean) {
             patch(({ issues }) => ({
                 issues: issues.map((issue) => (issue.id === issueId ? { ...issue, dismissed } : issue)),
@@ -98,30 +117,60 @@ export function useExport(id: string, saving: Saving) {
     return { exporting: isPending, exportAs: mutate };
 }
 
-export type Question = { text: string; quote: string | null; section: string | null };
+export type Question = {
+    text: string;
+    quote: string | null;
+    section: string | null;
+    files?: File[];
+    /** The question of the list whose answer it puts in the text. */
+    answered?: string;
+};
 /** A question on its way: what has come of the answer, or why there is none. `off` can't be tried again. */
 export type Answering = Question & {
     answer: string;
+    /** Proposed so far, as they are in the text. */
+    edits: ProposedEdit[];
+    steps: AssistantStep[];
     /** An image is on its way. */
     drawing: boolean;
     failed: "failed" | "off" | null;
 };
 
-/** Asks the assistant, shows its answer as it comes, and puts the edits it proposes in the text. */
-export function useAssistant(editor: Editor, id: string, saving: Saving) {
+type Settle = (edits: string[], state: EditState) => void;
+
+/** Asks the assistant, shows its answer as it comes, and puts each edit in the text as soon as it is proposed. */
+export function useAssistant(editor: Editor, id: string, saving: Saving, settleEdits: Settle) {
     const { i18n } = useTranslation();
     const locale = localeOf(i18n.resolvedLanguage);
     const client = useTRPCClient();
+    const trpc = useTRPC();
+    const queryClient = useQueryClient();
     const patch = usePatchDocument(id);
     const [answering, setAnswering] = useState<Answering | null>(null);
     const stream = useRef<{ unsubscribe: () => void }>(undefined);
+    /** What became of edits while their answer was still being written: the server doesn't have them yet. */
+    const early = useRef(new Map<string, EditState>());
+    /** The edits in the text that came with the answer under way. */
+    const arrived = useRef<string[]>([]);
     useEffect(() => () => stream.current?.unsubscribe(), []);
 
-    async function ask(question: Question) {
+    /** Goes up with each request and when one is stopped, so that what it was preparing is dropped. */
+    const turn = useRef(0);
+    /** Ends the answer under way. What was accepted of it stays, what waits goes. */
+    function giveUp() {
+        turn.current++;
         stream.current?.unsubscribe();
-        setAnswering({ ...question, answer: "", drawing: false, failed: null });
-        // It must read what is on the screen.
-        await saving.flush();
+        const waiting = arrived.current.filter((edit) => !early.current.has(edit));
+        if (waiting.length) withdrawEdits(editor, waiting);
+        arrived.current = [];
+        early.current = new Map();
+    }
+
+    async function ask(question: Question) {
+        giveUp();
+        setAnswering({ ...question, answer: "", edits: [], steps: [], drawing: false, failed: null });
+        const now = turn.current;
+        const { files = [], ...request } = question;
         const keep = (message: AssistantMessage, suggestions?: string[]) =>
             patch(({ messages }) => ({
                 ...(suggestions && { suggestions }),
@@ -133,6 +182,14 @@ export function useAssistant(editor: Editor, id: string, saving: Saving) {
                         edits: [],
                         text: question.text,
                         quote: question.quote,
+                        ...(files.length && {
+                            files: files.map(({ name }, at) => ({
+                                name,
+                                href:
+                                    message.steps?.find(({ id }) => id === `file-${at}`)?.found?.[0]?.href ??
+                                    null,
+                            })),
+                        }),
                     },
                     message,
                 ],
@@ -140,10 +197,23 @@ export function useAssistant(editor: Editor, id: string, saving: Saving) {
         const fail = (error: unknown) => {
             const code = (error as { data?: { code?: string } | null } | null)?.data?.code;
             const failed = code === "PRECONDITION_FAILED" ? "off" : "failed";
-            setAnswering((shown) => shown && { ...shown, failed });
+            giveUp();
+            setAnswering((shown) => shown && { ...shown, edits: [], failed });
         };
+        let given;
+        try {
+            // It must read what is on the screen.
+            [given] = await Promise.all([
+                Promise.all(files.map((file) => upload(client, file))),
+                saving.flush(),
+            ]);
+        } catch (error) {
+            if (now === turn.current) fail(error);
+            return;
+        }
+        if (now !== turn.current) return;
         const asked = client.documents.ask.subscribe(
-            { id, ...question, locale },
+            { id, ...request, ...(given.length && { files: given }), locale },
             {
                 onData(event) {
                     if (event.type === "drawing")
@@ -153,9 +223,49 @@ export function useAssistant(editor: Editor, id: string, saving: Saving) {
                             (shown) =>
                                 shown && { ...shown, answer: shown.answer + event.text, drawing: false },
                         );
-                    keep(event.message, event.suggestions);
+                    if (event.type === "edit") {
+                        proposeEdits(editor, [event.edit], !arrived.current.length);
+                        arrived.current.push(event.edit.id);
+                        return setAnswering(
+                            (shown) =>
+                                shown && { ...shown, edits: [...shown.edits, event.edit], drawing: false },
+                        );
+                    }
+                    if (event.type === "step") {
+                        const { step } = event;
+                        return setAnswering(
+                            (shown) =>
+                                shown && {
+                                    ...shown,
+                                    steps: [...shown.steps.filter(({ id }) => id !== step.id), step],
+                                },
+                        );
+                    }
+                    const settled = early.current;
+                    const { message } = event;
+                    const late = message.edits.filter(({ id }) => !arrived.current.includes(id));
+                    arrived.current = [];
+                    early.current = new Map();
+                    keep(
+                        {
+                            ...message,
+                            edits: message.edits.map((edit) => ({
+                                ...edit,
+                                state: settled.get(edit.id) ?? edit.state,
+                            })),
+                        },
+                        event.suggestions,
+                    );
                     setAnswering(null);
-                    if (event.message.edits.length) proposeEdits(editor, event.message.edits);
+                    void queryClient.invalidateQueries({
+                        queryKey: trpc.questions.list.queryKey({ documentId: id }),
+                    });
+                    if (late.length) proposeEdits(editor, late);
+                    for (const state of ["accepted", "rejected"] as const)
+                        settleEdits(
+                            [...settled].filter(([, became]) => became === state).map(([edit]) => edit),
+                            state,
+                        );
                 },
                 onError: fail,
                 // A stream that breaks opens again by itself, which would ask the same thing once more.
@@ -172,8 +282,26 @@ export function useAssistant(editor: Editor, id: string, saving: Saving) {
     return {
         answering,
         ask: (question: Question) => void ask(question),
+        settleEdits(edits: string[], state: EditState) {
+            const now = edits.filter((edit) => arrived.current.includes(edit));
+            for (const edit of now) early.current.set(edit, state);
+            if (now.length)
+                setAnswering(
+                    (shown) =>
+                        shown && {
+                            ...shown,
+                            edits: shown.edits.map((edit) =>
+                                now.includes(edit.id) ? { ...edit, state } : edit,
+                            ),
+                        },
+                );
+            settleEdits(
+                edits.filter((edit) => !now.includes(edit)),
+                state,
+            );
+        },
         stop() {
-            stream.current?.unsubscribe();
+            giveUp();
             setAnswering(null);
         },
     };

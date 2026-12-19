@@ -11,7 +11,7 @@ export function LanguageSwitch() {
             onValueChange={(value) => value && void i18n.changeLanguage(value)}
         >
             <SelectIconTrigger aria-label={t("nav.language")} title={t("nav.language")} />
-            <SelectContent align="end" sideOffset={6}>
+            <SelectContent align="end">
                 {LOCALES.map((locale) => (
                     <SelectItem key={locale} value={locale} lang={locale}>
                         <SelectItemIcon className="font-display text-help font-semibold">

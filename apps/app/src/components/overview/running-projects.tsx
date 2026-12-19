@@ -62,7 +62,6 @@ export function RunningProjects({
 }
 
 function ProjectRow({ project }: { project: Project }) {
-    const { t } = useTranslation();
     const { name, client, people } = project;
     return (
         <Link

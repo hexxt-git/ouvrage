@@ -78,7 +78,6 @@ export function TableSize({ editor, open, onClose }: { editor: Editor; open: boo
                 }}
                 side="bottom"
                 align="start"
-                sideOffset={6}
                 finalFocus={() => editor.view.dom}
             >
                 <Button

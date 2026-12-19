@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import type { Interview } from "@ouvrage/shared";
 import { InterviewPage } from "@/components/interview/interview-page";
 import { validateInterviewView } from "@/components/interview/interview-view";
 
@@ -12,6 +13,20 @@ export const Route = createFileRoute("/_authed/_workspace/projects_/$id_/new")({
                 search: { ...search, interview: crypto.randomUUID() },
                 replace: true,
             });
+    },
+    /** With a draft, what was being prepared becomes a document when its person goes elsewhere. */
+    onLeave: ({ params, search, context: { queryClient, trpc } }) => {
+        const which = { projectId: params.id, interviewId: search.interview! };
+        const held = queryClient
+            .getQueriesData<Interview>({ queryKey: trpc.interviews.get.queryKey(which) })
+            .some(([, interview]) => interview?.draft && !interview.documentId);
+        if (!held) return;
+        queryClient.removeQueries({ queryKey: trpc.interviews.get.queryKey(which) });
+        void queryClient
+            .getMutationCache()
+            .build(queryClient, trpc.interviews.leave.mutationOptions())
+            .execute(which)
+            .catch(() => {});
     },
     component: NewDocumentRoute,
 });

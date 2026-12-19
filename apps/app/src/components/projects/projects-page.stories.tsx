@@ -71,24 +71,18 @@ export const OneAsked: StoryObj = {
     decorators: [
         withApp("/projects/sahara", {
             "projects.get": () => ({
-                ...sampleProject("sahara", ME)!,
-                tasks: [
+                ...sampleProject("sahara")!,
+                questions: [
                     {
                         id: "ask",
-                        list: "mine",
-                        type: "answer",
-                        document: { id: "", title: "Supply of 500 trucks", kind: "cdc" },
-                        count: 1,
-                        ask: {
-                            id: "ask",
-                            interviewId: "first",
-                            questionId: "fleet",
-                            prompt: "Which trucks, and how many of each?",
-                            from: SARA,
-                        },
-                        summary: "",
-                        person: ME,
-                        at: new Date(Date.now() - 2 * 3_600_000),
+                        interviewId: "first",
+                        questionId: "fleet",
+                        prompt: "Which trucks, and how many of each?",
+                        title: "Supply of 500 trucks",
+                        documentId: null,
+                        from: SARA,
+                        to: [ME],
+                        mine: true,
                     },
                 ],
             }),
@@ -101,7 +95,7 @@ export const OneStarted: StoryObj = {
     decorators: [
         withApp("/projects/sahara", {
             "projects.get": () => ({
-                ...sampleProject("sahara", ME)!,
+                ...sampleProject("sahara")!,
                 interviews: [
                     {
                         id: "first",

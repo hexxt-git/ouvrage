@@ -19,7 +19,7 @@
         "dev": "tsc --watch --preserveWatchOutput",
         "build": "tsc",
         "typecheck": "tsc --noEmit",
-        "test": "node --test test/*.test.mjs"
+        "test": "node --test --test-timeout=60000 test/*.test.mjs"
     },
     "dependencies": {
         "@ouvrage/shared": "workspace:*",

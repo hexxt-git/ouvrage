@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ProjectDocument, RecentDocument } from "./documents.js";
 import type { OpenInterview } from "./interview.js";
+import type { Issue } from "./overview.js";
 
 export const PROJECT_STATUSES = ["notStarted", "inProgress", "attention", "complete"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -49,27 +50,21 @@ export type Project = {
     people: Person[];
 };
 
-export const TASK_LISTS = ["mine", "others", "done"] as const;
-/** Who a task waits on: the person reading, someone else, or nobody any more. */
-export type TaskList = (typeof TASK_LISTS)[number];
-
-/** A step someone has to take on one of the project's documents. */
-export type ProjectTask = {
+/** An interview question sent to colleagues that still waits for its answer. */
+export type ProjectQuestion = {
     id: string;
-    list: TaskList;
-    /** Answer interview questions, review a version, or fix what the AI found. */
-    type: "answer" | "review" | "fix";
-    document: Pick<ProjectDocument, "id" | "title" | "kind">;
-    /** Questions, for `answer`. */
-    count: number;
-    /** For `answer`, the question sent by `from`. Its document isn't written yet: it has no id. */
-    ask?: { id: string; interviewId: string; questionId: string; prompt: string; from: Person };
-    /** What the AI found, for `fix`. */
-    summary: string;
-    /** Who it waits on, or who did it. */
-    person: Person;
-    /** When it was asked, or done. */
-    at: Date;
+    interviewId: string;
+    questionId: string;
+    prompt: string;
+    /** The document it is for; empty until it has a name. */
+    title: string;
+    /** Null while that document isn't written. */
+    documentId: string | null;
+    from: Person;
+    /** Who can answer it. */
+    to: Person[];
+    /** The reader is one of them. Otherwise the reader sent it. */
+    mine: boolean;
 };
 
 export type EditedDocument = ProjectDocument & Pick<RecentDocument, "updatedAt">;
@@ -78,7 +73,10 @@ export type ProjectDetails = Omit<Project, "documents"> &
     Pick<CreateProjectInput, "brief"> & {
         /** The last edited first. */
         documents: EditedDocument[];
-        tasks: ProjectTask[];
+        /** What the AI review found in its documents and nobody has settled, the most pressing first. */
+        openIssues: Issue[];
+        /** Those the reader has to answer or is waiting for. */
+        questions: ProjectQuestion[];
         /** When it was put away: it is then out of the lists, and nothing in it can be changed until it is restored. */
         archivedAt: Date | null;
         /** The reader may delete it and its documents: they created it, or are an admin. */

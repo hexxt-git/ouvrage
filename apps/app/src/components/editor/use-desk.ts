@@ -2,14 +2,30 @@ import { useEffect, useState } from "react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import type { DocumentDetails } from "@ouvrage/shared";
+import {
+    ASSISTANT_REQUEST_MAX,
+    detailGroups,
+    type DetailId,
+    type DocumentDetails,
+    type DocumentQuestion,
+} from "@ouvrage/shared";
 import type { Subject } from "./conversation";
+import { useChatList } from "./document-view";
 import { editorExtensions } from "./extensions";
 import { useRememberedFolds } from "./folds";
 import { useImageUploads } from "./image-uploads";
 import { headingAt } from "./passages";
-import { leaveIssue, proposeEdits, reviewOf, setIssues, stepIssue } from "./review";
+import {
+    leaveIssue,
+    openIssue,
+    proposeEdits,
+    reviewOf,
+    setIssues,
+    stepIssue,
+    type OpenIssue,
+} from "./review";
 import { useAssistant, useDocumentActions, type Question } from "./use-document";
+import { useQuestions } from "./use-questions";
 import { useSync } from "./use-sync";
 
 /** One open document and all that is done to it. */
@@ -35,8 +51,12 @@ export function useDesk(document: DocumentDetails) {
     useRememberedFolds(editor, id);
     useImageUploads();
     const saving = useSync(editor, document);
-    const assistant = useAssistant(editor, id, saving);
-    const { dismissIssue, check, ...actions } = useDocumentActions(id);
+    const { dismissIssue, check, setDetail, settleEdits, ...actions } = useDocumentActions(id);
+    const assistant = useAssistant(editor, id, saving, settleEdits);
+    const [, setList] = useChatList();
+    const questions = useQuestions(id, () => setList("questions"));
+    /** A request that puts a setting that just changed in the text. */
+    const [offer, setOffer] = useState<string | null>(null);
     const [subject, setSubject] = useState<Subject | null>(null);
 
     useEffect(() => {
@@ -82,7 +102,49 @@ export function useDesk(document: DocumentDetails) {
         },
         answering: assistant.answering,
         stop: assistant.stop,
+        settleEdits: assistant.settleEdits,
         ask: (question: Question) => assistant.ask(question),
+        questions,
+        /** Has the answer to a question of the list put in the text. */
+        workIn({ question: { id, prompt }, answer }: DocumentQuestion) {
+            assistant.ask({
+                // The assistant has the whole answer in the list.
+                text: t("questions.workInRequest", {
+                    prompt,
+                    answer: answer?.text,
+                    interpolation: { escapeValue: false },
+                }).slice(0, ASSISTANT_REQUEST_MAX),
+                quote: null,
+                section: null,
+                answered: id,
+            });
+        },
+        offer,
+        setDetail(field: DetailId, value: string) {
+            setDetail(field, value);
+            if (field !== "client" && field !== "contractor") return;
+            const { label } = detailGroups(document.kind, document.details)
+                .flatMap(({ fields }) => fields)
+                .find((item) => item.id === field)!;
+            setOffer(
+                value
+                    ? t("editor.details.putIn", {
+                          name: t(`editor.details.fields.${label}`),
+                          value,
+                          interpolation: { escapeValue: false },
+                      })
+                    : null,
+            );
+        },
+        /** Asks about an issue at once, with its passage. */
+        askIssue({ summary, quote, section }: OpenIssue) {
+            openIssue(editor, null);
+            assistant.ask({
+                text: t("editor.askIssue", { summary, interpolation: { escapeValue: false } }),
+                quote,
+                section,
+            });
+        },
         /** A request that stands on its own, like those suggested. */
         askFor: (text: string) => assistant.ask({ text, quote: null, section: null }),
         subject,

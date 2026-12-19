@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Interview } from "@ouvrage/shared";
-import { buttonClass } from "@ouvrage/ui/button";
+import { Button, buttonClass } from "@ouvrage/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@ouvrage/ui/segmented-control";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Loading } from "@/components/common/loading";
@@ -29,6 +29,11 @@ export function InterviewPage({
     const { t } = useTranslation();
     const moves = useInterview(projectId, interviewId);
     const { interview, notFound, unavailable, archived } = moves;
+    const documentId = interview?.documentId;
+    const open = useEffectEvent(onFinished);
+    useEffect(() => {
+        if (documentId) open(documentId);
+    }, [documentId]);
 
     const page = (name: ReactNode, body: ReactNode, actions?: ReactNode) => (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -66,23 +71,16 @@ export function InterviewPage({
             </div>,
         );
     if (notFound) return page(null, null);
-    if (!interview) return page(<Skeleton className="w-36" />, <InterviewSkeleton />);
-    return page(
-        interview.project.name,
+    if (!interview || documentId) return page(<Skeleton className="w-36" />, <InterviewSkeleton />);
+    return (
         <Answers
             interview={interview}
             moves={moves}
             view={view}
             onViewChange={onViewChange}
             onFinished={onFinished}
-        />,
-        <Link
-            to="/projects/$id"
-            params={{ id: projectId }}
-            className={buttonClass("outline", "md", "shrink-0")}
-        >
-            {t("interview.later")}
-        </Link>,
+            page={(body, actions) => page(interview.project.name, body, actions)}
+        />
     );
 }
 
@@ -92,12 +90,14 @@ function Answers({
     view,
     onViewChange,
     onFinished,
+    page,
 }: {
     interview: Interview;
     moves: InterviewMoves;
     view: InterviewView;
     onViewChange: (view: InterviewView) => void;
     onFinished: (documentId: string) => void;
+    page: (body: ReactNode, actions: ReactNode) => ReactNode;
 }) {
     const { t } = useTranslation();
     const answering = useAnswering({
@@ -107,7 +107,7 @@ function Answers({
         onEdit: (edit) => onViewChange({ ...view, edit }),
         onFinished,
     });
-    return (
+    return page(
         <div className="-mx-7 -mb-7 flex min-h-0 flex-1 flex-col lg:flex-row">
             {interview.kind && (
                 <div className="flex shrink-0 border-b border-table-line px-7 py-2.5 lg:hidden">
@@ -135,7 +135,25 @@ function Answers({
                 </div>
             )}
             <InterviewRecord answering={answering} view={view} onViewChange={onViewChange} />
-        </div>
+        </div>,
+        interview.draft ? (
+            <Button
+                variant="outline"
+                className="shrink-0"
+                disabled={answering.waiting && !answering.thinking}
+                onClick={() => void answering.finish()}
+            >
+                {t("interview.saveAsIs")}
+            </Button>
+        ) : (
+            <Link
+                to="/projects/$id"
+                params={{ id: interview.project.id }}
+                className={buttonClass("outline", "md", "shrink-0")}
+            >
+                {t("interview.later")}
+            </Link>
+        ),
     );
 }
 

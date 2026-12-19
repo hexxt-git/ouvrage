@@ -38,7 +38,12 @@ export type HeldInterview = {
     restart(): Promise<Interview>;
     /** Gives the document up, with every answer. */
     discard(): Promise<void>;
-    /** The document it became, or null while the draft is still being written: ask again. */
+    /** The person goes away: with a draft it becomes a document, behind this call; without one it waits for them. */
+    leave(): Promise<void>;
+    /**
+     * The document it becomes, or null while the draft is still being written: ask again. The questions left go with
+     * the document.
+     */
     finish(): Promise<{ id: string; title: string } | null>;
 };
 

@@ -8,7 +8,7 @@ import { readImageAddress } from "@ouvrage/shared";
 import { SEED_SOURCES } from "../dist/seed-knowledge.js";
 import { SEED_PROJECTS } from "../dist/seed-projects.js";
 import { librarySources } from "../dist/store/sources.js";
-import { projectTasks } from "../dist/tasks.js";
+import { waitingQuestions } from "../dist/interview/sent.js";
 import { findDocument } from "../dist/store/documents.js";
 import { projectPage } from "../dist/store/projects.js";
 
@@ -30,7 +30,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     await clean();
 });
 
@@ -184,11 +183,16 @@ test("the seed fills a workspace that is already in use, once", { skip }, async 
     assert.equal(Buffer.from(files.get(pdf)).subarray(0, 4).toString(), "%PDF");
 
     const sara = SEED_PEOPLE[0];
-    const waiting = (project) => projectTasks(db, organizationId, project, sara);
-    const asked = (await waiting(school)).find(({ type }) => type === "answer");
-    assert.equal(asked.list, "mine");
+    const waiting = (project) => waitingQuestions({ db, organizationId }, project.id, sara.email);
+    assert.deepEqual(
+        (await waiting(school)).map(({ mine }) => mine),
+        [true],
+    );
     const tablets = entries.find(({ name }) => name.startsWith("Site"));
-    assert.equal((await waiting(tablets)).find(({ type }) => type === "answer").list, "others");
+    assert.deepEqual(
+        (await waiting(tablets)).map(({ mine }) => mine),
+        [false],
+    );
 });
 
 test("what was deleted doesn't come back, and what is new is added", { skip }, async () => {

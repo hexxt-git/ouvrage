@@ -50,7 +50,7 @@ export function InterviewPanel({
             </TabsList>
             <TabsPanel value="needs" className="flex min-h-0 flex-1 flex-col">
                 <SteelGround className={groundClass}>
-                    <Sheet className="max-w-130">
+                    <Sheet className="max-w-160">
                         <Needs interview={interview} onOpen={onOpen} />
                     </Sheet>
                 </SteelGround>
@@ -58,7 +58,7 @@ export function InterviewPanel({
             {draft && (
                 <TabsPanel value="draft" className="flex min-h-0 flex-1 flex-col">
                     <SteelGround className={groundClass}>
-                        <Sheet className="max-w-130">
+                        <Sheet className="max-w-160">
                             <Draft title={interview.title ?? ""} sections={draft} />
                         </Sheet>
                     </SteelGround>

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { LOCALES } from "./config.js";
+import type { DocumentSettings } from "./details.js";
+import { attachmentSchema } from "./interview.js";
 import { DOCUMENT_STATUSES, documentTitleSchema, type ProjectDocument } from "./documents.js";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, type ImageExtension } from "./markdown.js";
 import { ISSUE_CATEGORIES, type IssueCategory } from "./overview.js";
@@ -49,6 +51,16 @@ export type ProposedEdit = {
     state: EditState;
 };
 
+/** Something the assistant looked up before it answered: in the library, a whole text of it, or on the web. */
+export type AssistantStep = {
+    id: string;
+    type: "search" | "read" | "web";
+    /** What it looked for, or the title of what it read. */
+    query: string;
+    /** What came of it; null while it is under way. `href` is an address as tags have them, or one of the web. */
+    found: { title: string; href: string }[] | null;
+};
+
 export type AssistantMessage = {
     id: string;
     from: "person" | "assistant";
@@ -56,14 +68,23 @@ export type AssistantMessage = {
     /** The passage a person asked about. */
     quote: string | null;
     edits: ProposedEdit[];
+    /** In order; absent when it looked nothing up. */
+    steps?: AssistantStep[];
+    /** The questions it added to the document's list, as they are worded. */
+    asked?: string[];
+    /** What the person gave with it; `href` is the source it became, null when it couldn't be read. */
+    files?: { name: string; href: string | null }[];
 };
 
 /**
- * What `documents.ask` streams: the answer as it is written, then the whole message with its edits, and the
- * requests worth making next when there are new ones.
+ * What `documents.ask` streams: each edit as soon as it is proposed and the answer as it is written, then the whole
+ * message, whose edits have the same ids, and the requests worth making next when there are new ones.
  */
 export type AssistantEvent =
     | { type: "text"; text: string }
+    | { type: "edit"; edit: ProposedEdit }
+    /** A look-up that starts, then the same once something came of it. */
+    | { type: "step"; step: AssistantStep }
     /** An image is being drawn, which takes a while. */
     | { type: "drawing" }
     | { type: "done"; message: AssistantMessage; suggestions?: string[] };
@@ -80,7 +101,9 @@ export type DocumentVersion = {
 };
 
 export type DocumentDetails = ProjectDocument & {
-    project: Pick<Project, "id" | "name">;
+    project: Pick<Project, "id" | "name" | "client">;
+    /** Without a client of its own, it is for the project's. */
+    details: DocumentSettings;
     /** Its project is archived: it can only be read. */
     archived?: boolean;
     /** The reader may delete it: they created its project, or are an admin. */
@@ -145,12 +168,22 @@ export const exportDocumentSchema = z.object({
     /** For the words around the text: the cover, the contents, the signatures. */
     locale: z.enum(LOCALES),
 });
+/** Files given with one request. */
+export const ASK_FILES_MAX = 5;
+
 export const askAssistantSchema = z.object({
     id,
     text: z.string().trim().min(1).max(ASSISTANT_REQUEST_MAX),
     /** The passage it is about, and the heading it comes under. */
     quote: z.string().max(5000).nullable(),
     section: z.string().max(500).nullable(),
+    /** Uploaded by the one who asks; they become sources of the project. */
+    files: z
+        .array(attachmentSchema.required({ key: true }))
+        .max(ASK_FILES_MAX)
+        .optional(),
+    /** The question of the document's list whose answer this puts in the text. */
+    answered: id.optional(),
     /** The reader's: entries are looked up in it. The answer is in the language of the request. */
     locale: z.enum(LOCALES),
 });

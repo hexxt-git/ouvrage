@@ -205,7 +205,6 @@ export function ProjectTagger({
                     // The trigger moves as chips come and go before it.
                     anchor={row}
                     align="start"
-                    sideOffset={6}
                     className="w-72"
                 >
                     <div className="flex flex-col gap-2">

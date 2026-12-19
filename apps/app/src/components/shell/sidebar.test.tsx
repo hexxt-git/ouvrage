@@ -38,13 +38,16 @@ async function show(path: string) {
 
 const DOCUMENT = "/projects/kora/documents/kora-oran";
 
-test("a document folds the sidebar, and leaving it opens it again", async () => {
-    const router = await show(DOCUMENT);
-    expect(await screen.findByRole("button", { name: "Unfold the menu" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Projects" }).title).toBe("Projects");
-    await act(() => router.navigate({ to: "/team" as never }));
-    expect(await screen.findByRole("button", { name: "Fold the menu" })).toBeTruthy();
-});
+test.each([DOCUMENT, "/projects/kora/new"])(
+    "%s folds the sidebar, and leaving opens it again",
+    async (path) => {
+        const router = await show(path);
+        expect(await screen.findByRole("button", { name: "Unfold the menu" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Projects" }).title).toBe("Projects");
+        await act(() => router.navigate({ to: "/team" as never }));
+        expect(await screen.findByRole("button", { name: "Fold the menu" })).toBeTruthy();
+    },
+);
 
 test("once toggled by hand, the sidebar stays as it was left", async () => {
     const router = await show(DOCUMENT);

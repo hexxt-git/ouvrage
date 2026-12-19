@@ -42,7 +42,7 @@ import {
     type Span,
 } from "./content.js";
 import type { Prepared } from "./input.js";
-import { COLORS, fontFile, headingNumbers, type Look } from "./look.js";
+import { COLORS, fontFile, headingNumbers } from "./look.js";
 import { CELL_X, fitColumns, INDENT } from "./pdf/columns.js";
 import { Typesetter } from "./pdf/type.js";
 import { fitPicture } from "./picture.js";
@@ -133,7 +133,6 @@ class Body {
     private lists = 0;
     private type: Typesetter;
     private size: number;
-    private accent: string;
     private pictures: Prepared["pictures"];
     private wording: Prepared["wording"];
     /** Where the ordered lists start, each a numbering of its own. */
@@ -141,12 +140,11 @@ class Body {
 
     /** `opening` is the block that starts the text's first page. */
     constructor(
-        { look: { typeface, accent }, pictures, wording }: Pick<Prepared, "look" | "pictures" | "wording">,
+        { look: { typeface }, pictures, wording }: Pick<Prepared, "look" | "pictures" | "wording">,
         private opening?: Block,
         /** Headings start with a number, so on the left whatever their language. */
         private numbered = false,
     ) {
-        this.accent = accent;
         this.pictures = pictures;
         this.wording = wording;
         this.type = new Typesetter(typeface);
@@ -430,19 +428,19 @@ function cover({ look, title, kind, company, content, mention, details, wording 
     ];
 }
 
-function signatures({ wording, parties }: Prepared): FileChild[] {
+function signatures({ wording, parties, signatories }: Prepared): FileChild[] {
     const gutter = 18;
     const width = (TEXT_WIDTH - gutter) / 2;
     const edge = line(COLORS.strong, 6);
     const none = { top: NO_LINE, bottom: NO_LINE, left: NO_LINE, right: NO_LINE };
-    const party = (name: string) =>
+    const party = (name: string, signatory: string) =>
         new TableCell({
             width: { size: twips(width), type: WidthType.DXA },
             borders: { top: edge, bottom: edge, left: edge, right: edge },
             margins: { top: twips(10), bottom: twips(10), left: twips(12), right: twips(12) },
             children: [
                 plain(name, { style: "TableHeading", spacing: { after: twips(10) } }),
-                ...[wording.name, wording.role, wording.stamp].map((label) =>
+                ...[`${wording.name} ${signatory}`.trim(), wording.role, wording.stamp].map((label) =>
                     plain(label, { style: "TableText", spacing: { after: twips(10) } }),
                 ),
             ],
@@ -460,13 +458,13 @@ function signatures({ wording, parties }: Prepared): FileChild[] {
                     cantSplit: true,
                     height: { value: twips(190), rule: HeightRule.ATLEAST },
                     children: [
-                        party(parties[0]),
+                        party(parties[0], signatories[0]),
                         new TableCell({
                             width: { size: twips(gutter), type: WidthType.DXA },
                             borders: none,
                             children: [new Paragraph({ style: "TableText" })],
                         }),
-                        party(parties[1]),
+                        party(parties[1], signatories[1]),
                     ],
                 }),
             ],

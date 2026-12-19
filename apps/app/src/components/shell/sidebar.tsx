@@ -134,7 +134,7 @@ function RecentProjectsSkeleton() {
 }
 
 /** Pages that need the width: the sidebar folds on the way in, and opens again on the way out. */
-const WIDE_PAGE = /^\/projects\/[^/]+\/documents\//;
+const WIDE_PAGE = /^\/projects\/[^/]+\/(documents\/|new$)/;
 
 /** The navigation on the steel ground, in labelled groups; the account menu sits at the bottom. The logo folds it. */
 export function Sidebar({ me }: { me: { name: string; email: string } | null }) {

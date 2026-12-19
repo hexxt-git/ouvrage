@@ -23,7 +23,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     for (const id of [userId, otherId]) {
         await db.query(`INSERT INTO "user" ("id", "name", "email") VALUES ($1, 'T', $2)`, [
             id,
@@ -59,7 +58,9 @@ test("a published event reaches its user's stream through Postgres", { skip }, a
     await db.transaction((tx) => publish(tx, { userIds: [userId], event }));
     const { value } = await Promise.race([
         next,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("no live event within 3 s")), 3000)),
+        new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("no live event within 3 s")), 3000).unref(),
+        ),
     ]);
     controller.abort();
 
@@ -85,7 +86,8 @@ test("a user never sees another user's events", { skip }, async () => {
 
 test("a rolled back transaction announces nothing", { skip }, async () => {
     const received = [];
-    const onEnvelope = (envelope) => received.push(envelope);
+    // Other files publish in the same database.
+    const onEnvelope = (envelope) => envelope.userIds.includes(userId) && received.push(envelope);
     liveBus.on("envelope", onEnvelope);
     await db
         .transaction(async (tx) => {

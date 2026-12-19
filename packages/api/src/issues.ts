@@ -75,6 +75,33 @@ export function readText(markdown: string): DocumentText {
     return { sections, lines };
 }
 
+/** Each heading with the text right under it, down to the next heading. */
+function partsOf(markdown: string) {
+    const parts: { heading: string; text: string }[] = [{ heading: "", text: "" }];
+    let fenced = false;
+    for (const line of markdown.split("\n")) {
+        if (FENCE.test(line)) fenced = !fenced;
+        if (!fenced && /^#{1,6}\s/.test(line)) parts.push({ heading: squeeze(plain(line)), text: "" });
+        else if (line.trim()) parts.at(-1)!.text += `${line.trim()}\n`;
+    }
+    return parts;
+}
+
+/**
+ * The headings under which the text changed since `before`. Null when the whole has to be read again: never read, a
+ * heading gone or changed, or a good part of it rewritten.
+ */
+export function changedSections(before: string | null, now: string): string[] | null {
+    if (before === null) return null;
+    const [old, parts] = [partsOf(before), partsOf(now)];
+    const headings = new Set(parts.map(({ heading }) => heading));
+    if (old.some(({ heading }) => !headings.has(heading))) return null;
+    const known = new Set(old.map(({ heading, text }) => `${heading}\n${text}`));
+    const changed = parts.filter(({ heading, text }) => !known.has(`${heading}\n${text}`));
+    if (!changed.length || changed.length > Math.max(1, parts.length / 2)) return null;
+    return changed.some(({ heading }) => !heading) ? null : changed.map(({ heading }) => heading);
+}
+
 const sectionOf = ({ sections }: DocumentText, title: string) =>
     sections.find(({ heading }) => heading === squeeze(title));
 

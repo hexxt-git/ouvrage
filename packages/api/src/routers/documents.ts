@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { setTimeout } from "node:timers/promises";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { Agent } from "@ouvrage/agent";
@@ -8,6 +7,7 @@ import {
     askAssistantSchema,
     dismissIssueSchema,
     DOCUMENT_STATUSES,
+    documentDetailSchema,
     documentStatusSchema,
     exportDocumentSchema,
     listDocumentsSchema,
@@ -17,7 +17,6 @@ import {
     saveDocumentSchema,
     settleEditsSchema,
     type AssistantEvent,
-    type AssistantMessage,
     type DocumentColumn,
     type DocumentDetails,
     type ListDocumentsInput,
@@ -25,24 +24,19 @@ import {
     type DocumentStatus,
     type LogAction,
     type PresetId,
-    type ProposedEdit,
     type SavedDocument,
 } from "@ouvrage/shared";
-import { demoAnswer, inPieces } from "@ouvrage/shared/sample-document";
 import { exportDocument } from "@ouvrage/export";
-import { runAgent } from "../agent-runs.js";
+import { answerRequest, playSample } from "../assistant.js";
 import { audit } from "../audit.js";
-import { background } from "../background.js";
 import { publicUrl } from "../env.js";
-import { imageShelf, imagesIn, newImage } from "../images.js";
+import { imagesIn, newImage } from "../images.js";
 import { openIn } from "../issues.js";
-import { logger } from "../logger.js";
 import { userPrefix } from "../reading.js";
 import { scheduleReview, wakeReviewer } from "../review.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
-    addMessages,
     deleteDocument,
     documentPage,
     findDocument,
@@ -51,6 +45,7 @@ import {
     renameDocument,
     restoreText,
     saveText,
+    setDocumentDetail,
     setDocumentStatus,
     settleProposals,
 } from "../store/documents.js";
@@ -58,7 +53,6 @@ import { documentIssues, openIssues, setIssueDismissed } from "../store/issues.j
 import { forceReview } from "../store/reviews.js";
 import { organizationDetails } from "../store/organizations.js";
 import { findProject, isCreator } from "../store/projects.js";
-import { streamed } from "../streamed.js";
 import { tellDocument, tellProjects } from "../tell.js";
 import { mayRemove, organizationProcedure, router } from "../trpc.js";
 
@@ -132,17 +126,6 @@ async function stored(
     return agent.configured() ? document : { ...document, review: null };
 }
 
-const pendingAnswer = (
-    text: string,
-    edits: Pick<ProposedEdit, "section" | "before" | "after" | "image">[],
-): AssistantMessage => ({
-    id: randomUUID(),
-    from: "assistant",
-    text,
-    quote: null,
-    edits: edits.map((edit) => ({ issueId: null, ...edit, id: randomUUID(), state: "pending" })),
-});
-
 const LINK_SECONDS = 5 * 60;
 
 const STATUS_ACTIONS = {
@@ -150,8 +133,6 @@ const STATUS_ACTIONS = {
     approved: "document.approved",
     draft: "document.reopened",
 } as const satisfies Record<DocumentStatus, LogAction>;
-
-const PIECE_MS = 45;
 
 /** One of a sample's versions, the last one without an id, with its number counted from the first. */
 function versionOf({ versions }: DocumentDetails, versionId = versions[0]?.id) {
@@ -322,6 +303,32 @@ export const documentsRouter = router({
             });
         }),
 
+    /** One setting of the document: who it is for, who does the work, who signs… */
+    setDetail: organizationProcedure
+        .meta({ audit: "document.detailed" })
+        .input(documentDetailSchema)
+        .mutation(async ({ ctx, input: { id, field, value } }) => {
+            const { organizationId } = ctx;
+            const sample = writableSample(ctx.samples, id);
+            if (sample) {
+                if (sample.get(id)?.status === "approved") allowed("locked");
+                return void sample.setDetail(id, field, value);
+            }
+            await ctx.db.transaction(async (tx) => {
+                const { changed, title } = allowed(
+                    await setDocumentDetail(tx, organizationId, id, field, value),
+                );
+                if (!changed) return;
+                await audit(tx, {
+                    organizationId,
+                    actor: ctx.session.user,
+                    action: "document.detailed",
+                    subject: title,
+                });
+                await tellDocument(tx, organizationId, id, ctx.userId);
+            });
+        }),
+
     /** Deletes it for good, with its versions. A sample can't be. */
     remove: organizationProcedure
         .meta({ audit: "document.removed" })
@@ -365,8 +372,8 @@ export const documentsRouter = router({
         }),
 
     /**
-     * Streams the assistant's answer; the edits it proposes come with the last event. The run lives as long as
-     * the stream, and only a finished answer is kept.
+     * Streams the assistant's answer, with the edits it proposes as they come. The run lives as long as the
+     * stream, and only a finished answer is kept.
      */
     ask: organizationProcedure.input(askAssistantSchema).subscription(async function* ({
         ctx,
@@ -374,81 +381,9 @@ export const documentsRouter = router({
         signal,
     }): AsyncGenerator<AssistantEvent> {
         const sample = sampleStore(ctx.samples, input.id);
-        if (sample) {
-            const message = found(sample.ask(input));
-            for (const text of inPieces(message.text)) {
-                await setTimeout(PIECE_MS);
-                if (signal?.aborted) return;
-                yield { type: "text", text };
-            }
-            yield { type: "done", message };
-            return;
-        }
+        if (sample) return yield* playSample(found(sample.ask(input)), signal);
         const document = found(await findDocument(ctx.db, ctx.organizationId, input.id));
-        const { text: request, quote, section } = input;
-        const keep = async (message: AssistantMessage, suggestions?: string[]) => {
-            const asked: AssistantMessage = {
-                id: randomUUID(),
-                from: "person",
-                text: request,
-                quote,
-                edits: [],
-            };
-            await addMessages(ctx.db, document.id, [asked, message], suggestions);
-            await tellDocument(ctx.db, ctx.organizationId, document.id, ctx.userId);
-        };
-        if (ctx.member.demo) {
-            const { text, edits } = demoAnswer(document, input);
-            for (const piece of inPieces(text)) {
-                await setTimeout(PIECE_MS);
-                if (signal?.aborted) return;
-                yield { type: "text", text: piece };
-            }
-            const message = pendingAnswer(text, edits);
-            await keep(message);
-            yield { type: "done", message };
-            return;
-        }
-        let answer: Awaited<ReturnType<typeof ctx.agent.assist>>;
-        try {
-            answer = yield* streamed<AssistantEvent, typeof answer>((emit) =>
-                runAgent(ctx, "assist", async (agent, options) =>
-                    agent.assist(
-                        {
-                            ...(await background(ctx, document.project.id, input.locale, document.id)),
-                            title: document.title,
-                            kind: document.kind,
-                            markdown: document.markdown,
-                            history: document.messages.map(({ from, text }) => ({ from, text })),
-                            request,
-                            quote,
-                            section,
-                            locked: document.status === "approved" || Boolean(document.archived),
-                            images: imageShelf(ctx.storage, ctx.organizationId),
-                        },
-                        {
-                            ...options,
-                            signal,
-                            onText: (text) => emit({ type: "text", text }),
-                            onDraw: () => emit({ type: "drawing" }),
-                        },
-                    ),
-                ),
-            );
-        } catch (error) {
-            if (signal?.aborted) return;
-            if (error instanceof TRPCError) throw error;
-            logger.error("agent: the assistant failed", { error });
-            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The assistant failed." });
-        }
-        if (signal?.aborted) return;
-        const message = pendingAnswer(answer.text, answer.edits);
-        await keep(message, answer.suggestions);
-        yield {
-            type: "done",
-            message,
-            ...(answer.suggestions.length && { suggestions: answer.suggestions }),
-        };
+        yield* answerRequest(ctx, document, input, signal);
     }),
 
     /** Makes a file of the text as it stands, or of an older version, and answers with a link to download it. */
@@ -457,7 +392,6 @@ export const documentsRouter = router({
         .input(exportDocumentSchema)
         .mutation(async ({ ctx, input: { id, format, versionId, locale } }) => {
             const { db, organizationId, samples, storage, userId } = ctx;
-            const { name, email } = ctx.session.user;
             const sample = sampleStore(samples, id)?.get(id);
             const document = sample ?? found(await findDocument(db, organizationId, id));
             const latest = sample ? versionOf(sample) : await findVersion(db, id);
@@ -467,7 +401,7 @@ export const documentsRouter = router({
             const changed = latest?.markdown !== document.markdown;
             const [company, project] = await Promise.all([
                 organizationDetails(db, organizationId),
-                findProject(db, organizationId, document.project.id, { name, email }, samples),
+                findProject(db, organizationId, document.project.id, samples),
             ]);
             const markdown = older ? older.markdown : document.markdown;
             const file = await exportDocument(
@@ -483,7 +417,13 @@ export const documentsRouter = router({
                     locale,
                     company: company?.name ?? "",
                     project: document.project.name,
-                    client: project?.client ?? "",
+                    client: document.details.client ?? project?.client ?? "",
+                    contractor: document.details.contractor ?? "",
+                    reference: document.details.reference ?? "",
+                    signatories: [
+                        document.details.signatory ?? "",
+                        document.details.contractorSignatory ?? "",
+                    ],
                     date: older ? older.savedAt : document.updatedAt,
                     preset: (company?.preset ?? null) as PresetId | null,
                 },

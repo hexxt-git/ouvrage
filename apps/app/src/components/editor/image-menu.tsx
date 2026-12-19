@@ -163,7 +163,7 @@ function CaptionForm({ caption, onDone }: { caption: string; onDone: (caption: s
                 event.stopPropagation();
                 onDone(null);
             }}
-            className="flex w-max items-center gap-1 rounded-card border border-edge bg-surface p-1"
+            className="flex w-max items-center gap-1 rounded-card border border-edge bg-surface shadow-float p-1"
         >
             <Input
                 autoFocus

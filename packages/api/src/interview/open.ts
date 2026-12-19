@@ -31,15 +31,11 @@ export async function interviewsIn(reader: Reader, project: ProjectDetails): Pro
 /** Those of every project that isn't archived. */
 export async function allInterviews(reader: Reader): Promise<ListedInterview[]> {
     const { db, organizationId, samples, member } = reader;
-    const { name, email } = reader.session.user;
     const rows = await ownInterviews<Row["state"]>(db, reader, member.demo);
     const ids = [...new Set(rows.map(({ projectId }) => projectId))];
     const projects = new Map(
         await Promise.all(
-            ids.map(
-                async (id) =>
-                    [id, await findProject(db, organizationId, id, { name, email }, samples)] as const,
-            ),
+            ids.map(async (id) => [id, await findProject(db, organizationId, id, samples)] as const),
         ),
     );
     return rows.flatMap((row) => {

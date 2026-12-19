@@ -34,7 +34,7 @@ export function DialogContent({ className, ...props }: WithClass<ComponentProps<
         <BaseContent
             className={cn(
                 "fixed top-1/2 left-1/2 w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
-                "flex flex-col gap-6 rounded-panel border border-line-strong bg-surface p-7 text-ink",
+                "flex flex-col gap-6 rounded-panel border border-edge bg-surface p-7 text-ink shadow-float",
                 "transition-[opacity,scale] duration-200 ease-settle data-starting-style:scale-96 data-starting-style:opacity-0",
                 "data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none",
                 className,

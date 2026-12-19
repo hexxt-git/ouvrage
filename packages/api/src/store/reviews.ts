@@ -1,5 +1,5 @@
 import type { DataSource, QueryRunner } from "typeorm";
-import type { DocumentKind, DocumentStatus } from "@ouvrage/shared";
+import type { DocumentKind, DocumentSettings, DocumentStatus } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 import { UUID } from "./projects.js";
 
@@ -29,7 +29,7 @@ export async function setReviewDue(db: Db, documentId: string, soon: boolean) {
     );
 }
 
-/** Due now, even if this very text was read already; "locked" where nothing is read any more. */
+/** Due now and read whole, even if this very text was read already; "locked" where nothing is read any more. */
 export async function forceReview(db: Db, organizationId: string, documentId: string) {
     const [row]: { locked: boolean }[] = UUID.test(documentId)
         ? await db.query(
@@ -41,10 +41,11 @@ export async function forceReview(db: Db, organizationId: string, documentId: st
         : [];
     if (!row) return "notFound";
     if (row.locked) return "locked";
-    await db.query(`UPDATE "document" SET "reviewDueAt" = $2, "reviewedRevision" = NULL WHERE "id" = $1`, [
-        documentId,
-        new Date(),
-    ]);
+    await db.query(
+        `UPDATE "document" SET "reviewDueAt" = $2, "reviewedRevision" = NULL, "reviewedText" = NULL
+         WHERE "id" = $1`,
+        [documentId, new Date()],
+    );
     return true;
 }
 
@@ -73,6 +74,9 @@ type DueDocument = {
     kind: DocumentKind;
     markdown: string;
     revision: number;
+    reviewedText: string | null;
+    details: DocumentSettings;
+    client: string;
 };
 
 export type Claim = { document: DueDocument; runner: QueryRunner; release: () => Promise<void> };
@@ -104,7 +108,8 @@ export async function claimReview(db: DataSource, id: string): Promise<Claim | n
         locked = lock!.locked;
         const [document]: DueDocument[] = locked
             ? await runner.query(
-                  `SELECT d."id", p."organizationId", d."projectId", d."title", d."kind", d."markdown", d."revision"
+                  `SELECT d."id", p."organizationId", d."projectId", d."title", d."kind", d."markdown", d."revision",
+                          d."reviewedText", d."details", p."client"
                    FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE ${CLAIMABLE} AND d."id" = $2`,
                   [new Date(), id],
               )
@@ -127,14 +132,14 @@ export async function lockReviewed(tx: Db, id: string) {
     return row ?? null;
 }
 
-/** `revision` was read; a text that has moved on since waits for its turn again. */
-export async function settleReview(tx: Db, id: string, revision: number) {
+/** `revision`, the text `markdown`, was read; a text that has moved on since waits for its turn again. */
+export async function settleReview(tx: Db, id: string, revision: number, markdown: string) {
     await tx.query(
-        `UPDATE "document" SET "reviewedRevision" = $2,
+        `UPDATE "document" SET "reviewedRevision" = $2, "reviewedText" = $3,
              "reviewDueAt" = CASE WHEN "revision" = $2 THEN NULL
                                   ELSE "updatedAt" + ${REVIEW_AT_MOST_MS} * interval '1 millisecond' END
          WHERE "id" = $1`,
-        [id, revision],
+        [id, revision, markdown],
     );
 }
 

@@ -1,7 +1,4 @@
 {
-    "app": {
-        "name": "Ouvrage"
-    },
     "nav": {
         "main": "Principal",
         "groups": {
@@ -82,7 +79,6 @@
         "switchToSignUp": "Nouveau ici ? Créer un compte",
         "switchToSignIn": "Déjà un compte ? Connexion",
         "forgotPassword": "Mot de passe oublié ?",
-        "failed": "Échec : {{message}}",
         "verifyTitle": "Vérifiez vos e-mails",
         "verifyLede": "Nous avons envoyé un code à {{count}} chiffres à {{email}}. Saisissez-le pour confirmer votre adresse.",
         "code": "Code",
@@ -511,41 +507,11 @@
         "approved_one": "{{approved}} sur {{count}} approuvé",
         "approved_other": "{{approved}} sur {{count}} approuvés",
         "noDocuments": "Aucun cahier des charges",
-        "documentsTitle": "Cahiers des charges",
-        "noDocumentsHint": "Commencez par un premier. Vous ajouterez les autres au fur et à mesure.",
         "background": "Contexte",
         "edited": "Modifié {{time}}",
         "newDocument": "Nouveau cahier",
         "openInterview_one": "{{count}} réponse pour l'instant, {{time}}",
         "openInterview_other": "{{count}} réponses pour l'instant, la dernière {{time}}",
-        "tasks": {
-            "label": "Tâches",
-            "lists": {
-                "mine": "À vous",
-                "others": "Aux autres",
-                "done": "Fait"
-            },
-            "none": {
-                "mine": "Rien ne vous attend.",
-                "others": "Rien n'attend les autres.",
-                "done": "Rien de fait pour l'instant."
-            },
-            "answer_one": "{{count}} question à traiter",
-            "answer_other": "{{count}} questions à traiter",
-            "answered_one": "{{count}} question traitée",
-            "answered_other": "{{count}} questions traitées",
-            "review": "Relire « {{title}} »",
-            "reviewed": "« {{title}} » approuvé",
-            "actions": {
-                "answer": "Continuer",
-                "review": "Relire",
-                "fix": "Ouvrir",
-                "remind": "Relancer"
-            },
-            "fix_one": "{{count}} point à régler",
-            "fix_other": "{{count}} points à régler",
-            "askedBy": "{{name}} demande"
-        },
         "noneRunning": "Aucun projet en cours.",
         "actions": "Actions pour {{name}}",
         "archived": "Archivés",
@@ -560,20 +526,13 @@
             "locked": "Ce projet est archivé. Restaurez-le pour écrire un nouveau cahier.",
             "back": "Retour au projet"
         },
-        "more": "Plus",
-        "less": "Moins",
         "people": {
-            "open_one": "{{count}} personne sur ce projet, en ajouter",
-            "open_other": "{{count}} personnes sur ce projet, en ajouter ou en retirer",
+            "open_one": "Modifier la personne sur ce projet",
+            "open_other": "Modifier les {{count}} personnes sur ce projet",
             "title": "Personnes sur ce projet",
             "lede": "Vous pouvez leur envoyer des questions, et les cahiers attendent leur relecture. Tout l'espace de travail voit le projet.",
-            "team": "Inviter quelqu'un depuis la page Équipe"
-        },
-        "edit": {
-            "open": "Modifier les détails",
-            "title": "Détails du projet",
-            "saved": "Projet enregistré",
-            "briefHint": "L'agent le lit avant chaque question et chaque rédaction."
+            "team": "Inviter quelqu'un depuis la page Équipe",
+            "change": "Modifier"
         },
         "remove": {
             "open": "Supprimer le projet",
@@ -594,7 +553,52 @@
             "removeConfirm": "Supprimer",
             "removed": "{{title}} supprimé"
         },
-        "openInterview_zero": "Aucune réponse pour l'instant, {{time}}"
+        "openInterview_zero": "Aucune réponse pour l'instant, {{time}}",
+        "lists": {
+            "label": "Dans ce projet",
+            "documents": "Cahiers",
+            "issues": "Problèmes",
+            "files": "Fichiers et notes"
+        },
+        "banner": {
+            "approved_one": "{{approved}} cahier approuvé sur {{count}}",
+            "approved_other": "Cahiers approuvés : {{approved}} sur {{count}}",
+            "first": "Commencez le premier cahier",
+            "firstLede": "L'IA pose quelques questions, puis le rédige. Vous ajouterez les autres au fur et à mesure.",
+            "preparing": "Le premier cahier est en préparation",
+            "preparingLede": "Répondez à ses questions et l'IA le rédige.",
+            "asked": "{{name}} attend votre réponse.",
+            "questions_one": "{{count}} question attend votre réponse.",
+            "questions_other": "{{count}} questions attendent votre réponse.",
+            "issues_one": "{{count}} problème reste à régler.",
+            "issues_other": "{{count}} problèmes restent à régler.",
+            "reviews_one": "{{count}} cahier attend une approbation.",
+            "reviews_other": "{{count}} cahiers attendent une approbation.",
+            "complete": "Il ne reste rien à faire.",
+            "clear": "Aucun problème n'est ouvert et rien ne vous attend."
+        },
+        "asksYou": "{{name}} vous demande",
+        "asksYouFor": "{{name}} vous demande, pour « {{title}} »",
+        "waitingFor": "En attente de {{names}}",
+        "toApprove": "À approuver",
+        "toSettle_one": "{{count}} problème à régler",
+        "toSettle_other": "{{count}} problèmes à régler",
+        "noIssues": "La relecture n'a rien d'ouvert dans ces cahiers.",
+        "about": {
+            "title": "À propos du projet",
+            "brief": "De quoi il s'agit",
+            "noBrief": "Rien pour l'instant. L'IA le lit avant chaque question et chaque rédaction.",
+            "editBrief": "Modifier de quoi il s'agit",
+            "client": "Client ou service",
+            "noClient": "Aucun",
+            "editClient": "Modifier le client ou le service",
+            "people": "Personnes",
+            "edit": "Modifier"
+        },
+        "rename": {
+            "open": "Renommer",
+            "title": "Renommer le projet"
+        }
     },
     "musing": {
         "think": [
@@ -628,6 +632,18 @@
             "Recherche des bonnes lunettes"
         ]
     },
+    "questions": {
+        "title": "Questions ouvertes",
+        "count_one": "{{count}} question ouverte",
+        "count_other": "{{count}} questions ouvertes",
+        "answer": "Répondre",
+        "answeredBy": "{{name}} : {{answer}}",
+        "workIn": "Intégrer au texte",
+        "workInRequest": "Intégrez cette réponse au texte. {{prompt}} {{answer}}",
+        "drop": "Retirer",
+        "asked_one": "{{count}} question posée",
+        "asked_other": "{{count}} questions posées"
+    },
     "interview": {
         "record": "Vos réponses",
         "edit": "Modifier cette réponse",
@@ -635,6 +651,7 @@
         "skip": "Passer",
         "useFile": "Chercher dans un fichier",
         "later": "Continuer plus tard",
+        "saveAsIs": "Enregistrer tel quel",
         "thinking": "Choix de la question suivante",
         "reading": "Lecture de {{name}}",
         "then": "Ensuite : {{prompt}}",
@@ -933,6 +950,7 @@
                 "reopened": "A rouvert un document",
                 "restored": "A rétabli une version d'un document",
                 "renamed": "A renommé un document",
+                "detailed": "A modifié les informations d'un document",
                 "removed": "A supprimé un document"
             },
             "project": {
@@ -1188,16 +1206,12 @@
         "issues_zero": "Aucun problème ouvert",
         "issues_one": "{{count}} problème",
         "issues_other": "{{count}} problèmes",
-        "nothingLeft": "Aucun problème ouvert dans ce document.",
         "accept": "Accepter",
         "dismiss": "Ignorer",
         "dismissed_one": "{{count}} ignoré",
         "dismissed_other": "{{count}} ignorés",
         "bringBack": "Rétablir",
-        "unfoldIssues": "Afficher les problèmes",
-        "unfoldAssistant": "Afficher l'assistant",
         "outline": "Sections",
-        "sides": "Problèmes et assistant",
         "assistant": "Assistant",
         "conversation": "Conversation avec l'assistant",
         "suggested": "Demandes proposées",
@@ -1209,13 +1223,6 @@
         "reading": "Lecture du document…",
         "askFailed": "L'assistant n'a pas répondu.",
         "askAgain": "Redemander",
-        "seeChanges_one": "Voir {{count}} modification",
-        "seeChanges_other": "Voir {{count}} modifications",
-        "allAccepted_one": "{{count}} modification acceptée",
-        "allAccepted_other": "{{count}} modifications acceptées",
-        "someAccepted": "{{accepted}} modifications acceptées sur {{count}}",
-        "noneAccepted_one": "Modification refusée",
-        "noneAccepted_other": "{{count}} modifications refusées",
         "newWording": "Nouveau texte :",
         "changes_one": "{{count}} modification proposée",
         "changes_other": "{{count}} modifications proposées",
@@ -1310,7 +1317,100 @@
         "newImage": "Nouvelle image",
         "newImageIn": "Nouvelle image dans « {{section}} »",
         "withoutImage": "Ne pas demander d'image",
-        "unreachedHint": "Vos modifications sont gardées sur cet appareil jusqu'au retour du serveur."
+        "unreachedHint": "Vos modifications sont gardées sur cet appareil jusqu'au retour du serveur.",
+        "hideAssistant": "Masquer l'assistant",
+        "showAssistant": "Afficher l'assistant",
+        "resizeChat": "Redimensionner l'assistant",
+        "issueOf": "{{current}} sur {{count}}",
+        "previousIssue": "Problème précédent",
+        "nextIssue": "Problème suivant",
+        "askAboutIssue": "Interroger l'assistant",
+        "askIssue": "Explique ce problème et comment le régler : {{summary}}",
+        "inAnswer_one": "{{count}} modification dans cette réponse",
+        "inAnswer_other": "{{count}} modifications dans cette réponse",
+        "showInText": "Voir dans le texte",
+        "became": {
+            "pending": "N'est plus dans le texte",
+            "accepted": "Acceptée",
+            "rejected": "Refusée"
+        },
+        "lookUps": {
+            "count_one": "{{count}} recherche effectuée",
+            "count_other": "{{count}} recherches effectuées",
+            "running": {
+                "search": "Recherche de « {{query}} » dans la base documentaire…",
+                "read": "Lecture d'un document…",
+                "web": "Recherche de « {{query}} » sur le web…",
+                "file": "Lecture de « {{query}} »…"
+            },
+            "done": {
+                "search": "Base documentaire : « {{query}} »",
+                "read": "Document lu : « {{query}} »",
+                "web": "Web : « {{query}} »"
+            },
+            "nothing": "Aucun résultat",
+            "unread": "Impossible de lire « {{query}} »"
+        },
+        "details": {
+            "title": "Informations du document",
+            "lede": "L'assistant et la vérification s'appuient sur ces informations. Le texte ne change que si vous le modifiez.",
+            "all": "Détails",
+            "notSet": "Non renseigné",
+            "notChosen": "À choisir",
+            "putIn": "Mets le texte à jour : {{name}}, désormais {{value}}",
+            "clientHint": "Sans réponse, c'est le client du projet.",
+            "budgetHint": "N'apparaît pas dans le texte : les candidats ne doivent pas le voir.",
+            "groups": {
+                "parties": "Les parties",
+                "award": "Attribution du marché",
+                "planning": "Calendrier",
+                "signing": "Référence et signatures"
+            },
+            "fields": {
+                "client": "Client",
+                "contractor": "Entreprise",
+                "consultant": "Consultant",
+                "developer": "Développé par",
+                "builder": "Réalisé par",
+                "doneBy": "Réalisé par",
+                "worksSupervisor": "Maître d'œuvre",
+                "deliverablesApprover": "Valide les livrables",
+                "productOwner": "Responsable produit",
+                "decider": "Décideur",
+                "buyer": "Acheteur",
+                "procedure": "Procédure",
+                "bidsDue": "Remise des offres",
+                "release": "Sortie",
+                "goLive": "Mise en service",
+                "neededBy": "Pour le",
+                "budget": "Budget",
+                "reference": "Référence",
+                "signatory": "Signe pour le client",
+                "contractorSignatory": "Signe pour le prestataire"
+            },
+            "buyers": {
+                "private": "Entreprise privée",
+                "public": "Organisme public"
+            },
+            "procedures": {
+                "tender": "Appel d'offres",
+                "invited": "Candidats invités",
+                "direct": "Contrat direct",
+                "open": "Appel d'offres ouvert",
+                "openMinimum": "Appel d'offres ouvert avec exigence de capacités minimales",
+                "restricted": "Appel d'offres restreint",
+                "contest": "Concours",
+                "negotiated": "Procédure négociée",
+                "consultation": "Consultation"
+            },
+            "clearDate": "Effacer la date"
+        },
+        "missingHere": "{{category}} : {{summary}}",
+        "files": "Fichiers pour cette demande",
+        "attach": "Joindre des fichiers",
+        "readFiles_one": "Lis ce fichier et dis ce qu'il change dans le document.",
+        "readFiles_other": "Lis ces fichiers et dis ce qu'ils changent dans le document.",
+        "filesRejected": "{{count}} fichiers au plus : {{types}}, {{size}} chacun au maximum."
     },
     "tags": {
         "label": "Mentionner",

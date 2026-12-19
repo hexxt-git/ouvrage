@@ -1,15 +1,18 @@
 import type {
     AskAssistantInput,
     AssistantMessage,
+    AssistantStep,
     DocumentDetails,
     DocumentVersion,
     EditState,
     ProposedEdit,
     ReviewIssue,
 } from "./editor.js";
+import { withDetail, type DetailId } from "./details.js";
 import type { DocumentStatus } from "./documents.js";
 import type { EditedDocument, Person } from "./projects.js";
 import { SAMPLE_PROJECTS } from "./samples.js";
+import { tagLink } from "./tags.js";
 
 /** Made-up documents for what isn't built yet; `SAMPLE_PROJECTS` lists them. Only the one in Oran is complete. */
 
@@ -179,7 +182,11 @@ const VERSIONS: [string, number, Person[], string][] = [
     ["v1", 146, [NADIA], MARKDOWN.slice(0, MARKDOWN.indexOf("## 5."))],
 ];
 
-type Script = { text: string; edits: Omit<ProposedEdit, "id" | "state">[] };
+type Script = {
+    text: string;
+    edits: Omit<ProposedEdit, "id" | "state">[];
+    steps?: AssistantStep[];
+};
 
 const PENALTIES: Omit<ProposedEdit, "id" | "state"> = {
     section: "8. Penalties",
@@ -222,6 +229,24 @@ const SCRIPTS: Record<string, Script> = {
     "Write the penalties in full": {
         text: "The clause names penalties but no amount, so it can't be applied. I set a daily rate and a ceiling at the levels usual in public works contracts. Check both with your legal team.",
         edits: [PENALTIES],
+        steps: [
+            {
+                id: "step-1",
+                type: "search",
+                query: "late penalties, rate and cap",
+                found: [
+                    {
+                        title: "Penalties that hold",
+                        href: tagLink({
+                            type: "knowledge",
+                            origin: "ouvrage",
+                            id: "craft/penalties-that-hold",
+                            title: "Penalties that hold",
+                        }).href,
+                    },
+                ],
+            },
+        ],
     },
     "List the documents the bidder must supply": {
         text: "The document never says what a bid contains. I added a list at the end of the scope, with what public buyers in Algeria usually ask for.",
@@ -237,6 +262,14 @@ const SCRIPTS: Record<string, Script> = {
     "Compare it with Network of 12 hospitals": {
         text: "The two documents agree on the site, the number of beds and the bank guarantee. They disagree once: the network document opens Oran in December 2029, and section 5 here says 1 June 2029. The building is only handed over in September 2029, so December is the date that works.",
         edits: [],
+        steps: [
+            {
+                id: "step-1",
+                type: "read",
+                query: "Network of 12 hospitals",
+                found: [{ title: "Network of 12 hospitals", href: "document:kora/kora-network" }],
+            },
+        ],
     },
 };
 
@@ -258,9 +291,23 @@ const UNSCRIPTED_DEMO = "This is a sample answer: in a demo workspace, no model 
 
 /** What a demo workspace's assistant answers about a document of its own. */
 export function demoAnswer(document: DocumentDetails, input: AskAssistantInput): Script {
-    const { text, edits } = replyTo(document, input);
-    if (text === UNSCRIPTED || document.status === "approved") return { text: UNSCRIPTED_DEMO, edits: [] };
-    return { text, edits };
+    const reply = replyTo(document, input);
+    if (reply.text === UNSCRIPTED || document.status === "approved")
+        return { text: UNSCRIPTED_DEMO, edits: [] };
+    return reply;
+}
+
+/** Puts an answer at the end of the text, as a demo's assistant does. */
+export function demoAddition({ markdown }: DocumentDetails, prompt: string, answer: string): Script {
+    const section = markdown
+        .match(/^#{1,6} .+$/gm)
+        ?.at(-1)
+        ?.replace(/^#+ /, "");
+    if (!section) return { text: UNSCRIPTED_DEMO, edits: [] };
+    return {
+        text: "I put your answer at the end of the last section. Move it where it belongs.",
+        edits: [{ issueId: null, section, before: "", after: `${prompt} ${answer}` }],
+    };
 }
 
 /** The assistant's answer; its edits are in `document` word for word. */
@@ -296,7 +343,15 @@ export const sampleDocument = (): DocumentDetails => ({
     title: "Oran hospital construction",
     kind: "cdc",
     status: "draft",
-    project: { id: "kora", name: "Kora Hospital Network" },
+    project: { id: "kora", name: "Kora Hospital Network", client: "Kora Health" },
+    details: {
+        supervisor: "Atlas Engineering",
+        buyer: "private",
+        procedure: "tender",
+        dueOn: "2027-01-15",
+        reference: "KH-ORN-2026-014",
+        signatory: "Samira Haddad",
+    },
     people: [NADIA, YANIS, KARIM],
     here: [YANIS, NADIA],
     markdown: MARKDOWN,
@@ -360,7 +415,8 @@ function openDocument(id: string): DocumentDetails | undefined {
     const markdown = id === "kora-network" ? NETWORK : outlineOf(found.title, project.name);
     return {
         ...found,
-        project: { id: project.id, name: project.name },
+        project: { id: project.id, name: project.name, client: project.client },
+        details: {},
         people: project.people.slice(0, 3),
         here: [],
         markdown,
@@ -423,6 +479,8 @@ export function sampleDocumentStore(opened = openDocument) {
             })),
         setStatus: (id: string, status: DocumentStatus) => change(id, () => ({ status })),
         rename: (id: string, title: string) => change(id, () => ({ title })),
+        setDetail: (id: string, field: DetailId, value: string) =>
+            change(id, ({ details }) => ({ details: withDetail(details, field, value) })),
         /** The text it replaces is kept as a version of its own. */
         restore(id: string, versionId: string, by: Person) {
             const version = get(id)?.versions.find((item) => item.id === versionId);
@@ -440,7 +498,7 @@ export function sampleDocumentStore(opened = openDocument) {
         ask(input: AskAssistantInput): AssistantMessage | undefined {
             const document = get(input.id);
             if (!document) return;
-            const { text, edits } = replyTo(document, input);
+            const { text, edits, steps } = replyTo(document, input);
             const turn = ++made;
             const answer: AssistantMessage = {
                 id: `a${turn}`,
@@ -448,6 +506,7 @@ export function sampleDocumentStore(opened = openDocument) {
                 text,
                 quote: null,
                 edits: edits.map((edit, index) => ({ ...edit, id: `a${turn}-${index}`, state: "pending" })),
+                ...(steps && { steps }),
             };
             const asked: AssistantMessage = {
                 id: `p${turn}`,
@@ -455,6 +514,9 @@ export function sampleDocumentStore(opened = openDocument) {
                 text: input.text,
                 quote: input.quote,
                 edits: [],
+                ...(input.files?.length && {
+                    files: input.files.map(({ name }) => ({ name, href: null })),
+                }),
             };
             change(input.id, ({ messages }) => ({ messages: [...messages, asked, answer] }));
             return answer;

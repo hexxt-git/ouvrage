@@ -80,7 +80,7 @@ export function PersonCard() {
                 alignOffset={-8}
                 sideOffset={10}
                 arrowPadding={16}
-                className="group/card max-w-80 origin-(--transform-origin) overflow-visible rounded-card border border-edge bg-surface p-3 font-display text-ink outline-none transition-[opacity,scale] duration-150 ease-settle data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none"
+                className="group/card max-w-80 origin-(--transform-origin) overflow-visible rounded-card border border-edge bg-surface shadow-float p-3 font-display text-ink outline-none transition-[opacity,scale] duration-150 ease-settle data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none"
             >
                 {({ payload }) => (
                     <>

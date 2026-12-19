@@ -4,10 +4,11 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Person, ProjectDetails } from "@ouvrage/shared";
 import { buttonClass } from "@ouvrage/ui/button";
+import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@ouvrage/ui/popover";
 import { Skeleton } from "@ouvrage/ui/skeleton";
-import { Avatar, AvatarStack } from "@ouvrage/ui/table";
+import { Avatar } from "@ouvrage/ui/table";
 import { toast } from "@ouvrage/ui/toast";
 import { SearchInput } from "@/components/common/search-input";
 import { TickRow } from "@/components/common/tick-row";
@@ -15,7 +16,10 @@ import { useTRPC, useTRPCClient } from "@/trpc";
 
 const has = (people: Person[], { email }: Person) => people.some((person) => person.email === email);
 
-/** Who works on a project, and a list of the workspace to tick others in. It is saved as that list closes. */
+/** Beside the title of a part of `ProjectAbout`. */
+export const partButtonClass = "-my-1.5 -me-2.5 h-8 shrink-0 px-2.5 text-sm tracking-normal";
+
+/** A list of the workspace to tick who works on a project. It is saved as it closes. */
 export function ProjectPeople({ project: { id, people } }: { project: ProjectDetails }) {
     const { t } = useTranslation();
     const trpc = useTRPC();
@@ -45,16 +49,14 @@ export function ProjectPeople({ project: { id, people } }: { project: ProjectDet
         <Popover open={ticked !== null} onOpenChange={(open) => (open ? setTicked(shown) : close())}>
             <PopoverTrigger
                 aria-label={t("projects.people.open", { count: shown.length })}
-                className={buttonClass("ghost", "md", "gap-2 px-2 data-open:bg-hover")}
+                className={buttonClass("ghost", "md", cn(partButtonClass, "data-open:bg-hover"))}
             >
-                <AvatarStack people={shown} />
-                <Icon name="person-add" className="text-ink-soft" />
+                {t("projects.people.change")}
             </PopoverTrigger>
             <PopoverContent
                 align="end"
-                sideOffset={6}
                 aria-label={t("projects.people.title")}
-                className="flex w-84 flex-col gap-2 p-0"
+                className="flex max-h-(--available-height) w-84 flex-col gap-2 overflow-hidden p-0"
             >
                 <Choices chosen={shown} onChange={setTicked} />
             </PopoverContent>
@@ -77,7 +79,7 @@ function Choices({ chosen, onChange }: { chosen: Person[]; onChange: (people: Pe
     );
     return (
         <>
-            <div className="flex flex-col gap-3 px-4 pt-4">
+            <div className="flex shrink-0 flex-col gap-3 px-4 pt-4">
                 <div className="flex flex-col gap-0.5">
                     <h2 className="text-[15px] leading-5 font-bold text-ink">{t("projects.people.title")}</h2>
                     <p className="text-[13px] leading-4.5 font-medium text-pretty text-muted">
@@ -89,7 +91,7 @@ function Choices({ chosen, onChange }: { chosen: Person[]; onChange: (people: Pe
             <ul
                 aria-label={t("projects.people.title")}
                 aria-busy={!team && !isError}
-                className="relative flex max-h-72 flex-col overflow-y-auto px-2"
+                className="relative flex max-h-72 min-h-0 flex-col overflow-y-auto px-2"
             >
                 {listed.map(({ name, email }) => {
                     const person = { name, email };
@@ -124,7 +126,7 @@ function Choices({ chosen, onChange }: { chosen: Person[]; onChange: (people: Pe
                     </li>
                 )}
             </ul>
-            <div className="border-t border-table-line p-1.5">
+            <div className="shrink-0 border-t border-table-line p-1.5">
                 <Link
                     to="/team"
                     className={buttonClass(

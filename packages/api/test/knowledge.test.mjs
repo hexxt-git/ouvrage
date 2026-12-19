@@ -34,7 +34,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     for (const id of [organizationId, otherId])
         await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'O', $1)`, [id]);
     for (const [user, organization, role] of [
@@ -234,6 +233,22 @@ test("a project is only a tag: everything is in one place, found from any projec
         [href, `knowledge:company/${shared.id}`].toSorted(),
     );
     assert.ok(await libraryOf(fleet.id).read(href));
+
+    // What is indexed once is indexed again as soon as a source or a document changes.
+    await api.knowledge.addNote({ title: "Late", markdown: "The zirconium hinges squeak." });
+    assert.ok((await own(port.id, "zirconium hinges")).length >= 1);
+    const [written] = await db.query(
+        `INSERT INTO "document" ("projectId", "title", "kind", "markdown")
+         VALUES ($1, 'Gates', 'cdc', E'# Gates\\n\\n## Hinges\\n\\nEach molybdenum hinge is oiled.') RETURNING "id"`,
+        [port.id],
+    );
+    const origins = async (projectId, except) =>
+        (await libraryFor(db, { organizationId, projectId, locale: "en", except }).search("molybdenum hinge"))
+            .filter(({ title }) => title === "Gates")
+            .map(({ origin }) => origin);
+    assert.deepEqual(await origins(port.id), ["project"]);
+    assert.deepEqual(await origins(fleet.id), ["workspace"]);
+    assert.deepEqual(await origins(port.id, written.id), [], "not the document at hand");
 
     const unknown = [randomUUID()];
     await assert.rejects(api.knowledge.addNote({ ...note, projectIds: unknown }), { code: "NOT_FOUND" });

@@ -391,3 +391,24 @@ test("a ranking moves by its arrows, by the keys and by an agent", async () => {
     await act([{ ref: "What counts", action: "move", args: ["Range", 0] }]);
     await waitFor(() => expect(order()).toEqual(["Range", "Warranty", "Price"]));
 });
+
+test("once there is a draft it can be saved as it is, with a question still up", async () => {
+    const finish = vi.fn(() => ({ id: "d3", title: "Trucks" }));
+    const { onFinished } = show(
+        {},
+        { handlers: { ...interviewHandlers({ answered: 9, patch: byAgent }), "interviews.finish": finish } },
+    );
+    await screen.findByRole("tab", { name: "Draft" });
+    expect(screen.queryByRole("link", { name: "Continue later" })).toBeNull();
+    await act([{ ref: "Save as is", action: "press" }]);
+    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d3"));
+});
+
+test("without a draft there is only the way out, and an interview that became a document opens it", async () => {
+    const { unmount } = show({ answered: 5 });
+    expect(await screen.findByRole("link", { name: "Continue later" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save as is" })).toBeNull();
+    unmount();
+    const { onFinished } = show({ answered: 9, patch: (interview) => ({ ...interview, documentId: "d4" }) });
+    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d4"));
+});

@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { expect, test, vi } from "vitest";
-import type { Person, ProjectTask } from "@ouvrage/shared";
+import type { ProjectQuestion } from "@ouvrage/shared";
 import { sampleProject } from "@ouvrage/shared/samples";
 import { AppToaster } from "@/components/shell/app-toaster";
 import { projectHandlers } from "@/test/projects";
@@ -94,31 +94,35 @@ test("each card leads to its project's page, which shows it", async () => {
     expect(crumbs.getByText("Kora Hospital Network")).toBeTruthy();
     const row = screen.getByRole("link", { name: /Patient records system.*In review/ });
     expect(row.getAttribute("href")).toMatch(/^\/projects\/kora\/documents\/./);
-    expect(screen.getAllByText("1 of 4 approved").length).toBeGreaterThan(0);
 });
 
-test("a project opens on what waits on you, and the other lists are a tab away", async () => {
+test("a project opens on its documents, and its issues and files are a tab away", async () => {
     showProject("kora");
-    expect(await screen.findByRole("heading", { name: "5 questions to answer" })).toBeTruthy();
-    const review = screen.getByRole("link", { name: "Review: Review Patient records system" });
-    expect(review.getAttribute("href")).toMatch(/^\/projects\/kora\/documents\/./);
-    expect(screen.queryByRole("button", { name: /^Remind/ })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "1 of 4 documents approved" })).toBeTruthy();
+    expect(screen.getByText("5 issues are left to settle. 1 document is waiting for approval.")).toBeTruthy();
+    expect(
+        screen.getByRole("link", { name: /Patient records system.*To approve · 1 issue to settle/ }),
+    ).toBeTruthy();
     // The entry called "closed" lists the tabs that aren't open; it isn't a control.
     for (const entry of agent.snapshot().filter(({ component }) => component !== "closed"))
         expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("tab", { name: "On others 5" }));
-    expect(await screen.findByRole("button", { name: /^Remind/ })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /^Open: / }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("heading", { name: "5 questions to answer" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Open issues 5" }));
+    const issue = await screen.findByRole("link", { name: /No penalty clause for late handover/ });
+    expect(issue.getAttribute("href")).toBe("/projects/kora/documents/kora-oran");
+    expect(screen.queryByRole("link", { name: "Add" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("tab", { name: /^Files and notes/ }));
+    expect(await screen.findByRole("link", { name: /Notes from the visit/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add" }).getAttribute("href")).toContain("project=kora");
 });
 
-test("a project without documents asks for the first one, with no empty lists", async () => {
+test("a project without documents asks for the first one", async () => {
     showProject("sahara");
-    expect(await screen.findByRole("heading", { name: "No documents yet" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Start the first document" })).toBeTruthy();
     const links = screen.getAllByRole("link", { name: "New document" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/projects/sahara/new"]);
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByText("No documents yet")).toBeTruthy();
 });
 
 test("documents being prepared are listed with the others, each opened or deleted on its own", async () => {
@@ -133,7 +137,7 @@ test("documents being prepared are listed with the others, each opened or delete
     const interviews = [prepared("a", "Supply of 500 trucks"), prepared("b", null)];
     showProject("sahara", {
         ...projectHandlers(),
-        "projects.get": () => ({ ...sampleProject("sahara", ME)!, interviews }),
+        "projects.get": () => ({ ...sampleProject("sahara")!, interviews }),
         "interviews.discard": discard,
     } as ReturnType<typeof projectHandlers>);
     const trucks = await screen.findByRole("link", { name: /Supply of 500 trucks.*Preparing/ });
@@ -173,24 +177,64 @@ test("an archived project can only be read and restored", async () => {
     const handlers = projectHandlers();
     handlers["projects.archive"]({ id: "kora", archived: true });
     showProject("kora", handlers);
-    await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
+    const restore = await screen.findByRole("button", { name: "Restore" });
+    expect(screen.queryByRole("link", { name: "New document" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Edit|Change)/ })).toBeNull();
+    await userEvent.click(restore);
     expect(await screen.findByRole("link", { name: "New document" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit what it is about" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
 });
 
-test("an agent can change a project's details", async () => {
+test("an agent can change a project's name, and its client where it is shown", async () => {
     showProject("kora");
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Kora Hospital Network" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit details" }));
-    await screen.findByRole("dialog", { name: "Project details" });
-    const result = await agent.act({
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    await screen.findByRole("dialog", { name: "Rename the project" });
+    const renamed = await agent.act({
         steps: [
             { ref: "Project name", action: "setValue", args: ["Kora Clinics"] },
             { ref: "Save", action: "press" },
         ],
     });
-    expect(result.ok, result.error?.message).toBe(true);
+    expect(renamed.ok, renamed.error?.message).toBe(true);
     expect(await screen.findByRole("heading", { level: 1, name: "Kora Clinics" })).toBeTruthy();
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Edit the client or department" }));
+    const changed = await agent.act({
+        steps: [
+            { ref: "Client or department", action: "setValue", args: ["Ministry of Health"] },
+            { ref: "Save", action: "press" },
+        ],
+    });
+    expect(changed.ok, changed.error?.message).toBe(true);
+    expect(await screen.findByText("Ministry of Health")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Kora Clinics" })).toBeTruthy();
+});
+
+test("what a project is about is changed in place, and cancelling keeps what there was", async () => {
+    const handlers = projectHandlers();
+    const update = vi.fn(handlers["projects.update"]);
+    showProject("kora", { ...handlers, "projects.update": update });
+    const edit = () => screen.findByRole("button", { name: "Edit what it is about" });
+    const write = (text: string) =>
+        agent.act({ steps: [{ ref: "What it is about", action: "setValue", args: [text] }] });
+    await userEvent.click(await edit());
+    await screen.findByRole("textbox", { name: "What it is about" });
+    expect((await write("Dropped")).ok).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Dropped")).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+
+    await userEvent.click(await edit());
+    await screen.findByRole("textbox", { name: "What it is about" });
+    expect((await write("Twelve hospitals")).ok).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await edit();
+    expect(screen.getByText("Twelve hospitals")).toBeTruthy();
+    expect(update.mock.calls[0]![0]).toMatchObject({ id: "kora", brief: "Twelve hospitals" });
 });
 
 test("people are ticked on and off a project, and saved once the list closes", async () => {
@@ -231,49 +275,39 @@ test("deleting a project or a document waits for a person", async () => {
     expect(project.mock.calls[0]![0]).toEqual({ id: "kora" });
 });
 
-test("questions sent to people lead to where each side answers them, with no document yet", async () => {
+test("a question sent to you is answered from the project, and yours say who they wait for", async () => {
     const from = { name: "Karim Belaïd", email: "member2@example.com" };
-    const task = (list: "mine" | "others", person: Person): ProjectTask => ({
-        id: list,
-        list,
-        type: "answer",
-        document: { id: "", title: "", kind: "other" },
-        count: 1,
-        ask: {
-            id: `ask-${list}`,
-            interviewId: "first",
-            questionId: "budget",
-            prompt: `What budget, ${list}?`,
-            from,
-        },
-        summary: "",
-        person,
-        at: new Date(),
+    const question = (mine: boolean): ProjectQuestion => ({
+        id: mine ? "ask" : "sent",
+        interviewId: mine ? "theirs" : "first",
+        questionId: "budget",
+        prompt: mine ? "What budget?" : "Which depots?",
+        title: "",
+        documentId: null,
+        from: mine ? from : ME,
+        to: [mine ? ME : from],
+        mine,
     });
-    const tasks = [task("mine", ME), task("others", from)];
-    render(
-        <>
-            {withApp("/projects/sahara", {
-                "projects.get": () => ({ ...sampleProject("sahara", ME)!, tasks }),
-            })(
-                () => (
-                    <Single id="sahara" />
-                ),
-                {} as never,
-            )}
-        </>,
-    );
-    const answer = await screen.findByRole("link", { name: "Answer: What budget, mine?" });
-    expect(answer.getAttribute("href")).toBe("/projects/sahara/answer/ask-mine");
-    expect(screen.getByText(/Karim Belaïd asks/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("tab", { name: "On others 1" }));
-    const open = await screen.findByRole("link", { name: "Open: What budget, others?" });
-    expect(open.getAttribute("href")).toBe("/projects/sahara/new?interview=first&edit=budget");
+    showProject("sahara", {
+        ...projectHandlers(),
+        "projects.get": () => ({
+            ...sampleProject("sahara")!,
+            questions: [question(true), question(false)],
+            interviews: [{ id: "first", title: "Trucks", kind: null, answers: 2, updatedAt: new Date() }],
+        }),
+    } as ReturnType<typeof projectHandlers>);
+    const answer = await screen.findByRole("link", { name: "Answer: What budget?" });
+    expect(answer.getAttribute("href")).toBe("/projects/sahara/answer/ask");
+    expect(screen.getByText("Karim Belaïd asks you")).toBeTruthy();
+    expect(screen.getByText("Karim Belaïd is waiting for your answer.")).toBeTruthy();
+    const trucks = screen.getByRole("link", { name: /Trucks.*Waiting for Karim Belaïd/ });
+    expect(trucks.getAttribute("href")).toBe("/projects/sahara/new?interview=first");
+    expect(screen.queryByText("Which depots?")).toBeNull();
 });
 
-test("an unknown task list in the URL falls back to yours", () => {
-    expect(validateProjectView({ tasks: "lost" }).tasks).toBeUndefined();
-    expect(validateProjectView({ tasks: "others" }).tasks).toBe("others");
+test("an unknown list in the URL falls back to the documents", () => {
+    expect(validateProjectView({ list: "lost" }).list).toBeUndefined();
+    expect(validateProjectView({ list: "issues" }).list).toBe("issues");
 });
 
 test("an unknown status in the URL shows every project", () => {

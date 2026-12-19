@@ -60,7 +60,7 @@ export const interview = (more = {}) => ({
  * hears what a tool refuses, stops when a tool ends the turn, and takes what it is told next.
  */
 export function playing(...turns) {
-    const heard = { prompts: [], refusals: [], answers: [], runs: [], drawn: [] };
+    const heard = { prompts: [], refusals: [], answers: [], runs: [], drawn: [], searched: [] };
     const draw = async (input) => {
         heard.drawn.push(input);
         input.onUsage?.({ model: "drawer", inputTokens: 0, outputTokens: 1, costUsd: 0.01 });
@@ -94,5 +94,14 @@ export function playing(...turns) {
             prompt = input.followUp?.(false) ?? null;
         }
     };
-    return { agent: createAgent(run, draw), heard };
+    const web = async ({ query }) => {
+        heard.searched.push(query);
+        return {
+            answer: "Le seuil est de 12 millions.",
+            pages: [
+                { url: "https://example.com/seuils", title: "Seuils", text: "Le seuil est de 12 millions." },
+            ],
+        };
+    };
+    return { agent: createAgent(run, draw, web), heard };
 }

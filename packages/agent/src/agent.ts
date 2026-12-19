@@ -8,10 +8,11 @@ import { readFile } from "./read-file.js";
 import { researchCompany } from "./research.js";
 import { reviewDocument } from "./review.js";
 import { runSession, type Run } from "./session.js";
+import { searchWeb, type WebSearch } from "./web-search.js";
 import { writeDocument } from "./write.js";
 
-/** The agent over one way to run the model and one to draw. */
-export const createAgent = (run: Run, draw: Draw): Agent => ({
+/** The agent over one way to run the model, one to draw and one to search the web. */
+export const createAgent = (run: Run, draw: Draw, web: WebSearch): Agent => ({
     configured: agentConfigured,
     readFile: (input, options) => readFile(run, input, options),
     nextStep: (input, options) => nextStep(run, input, options),
@@ -19,7 +20,7 @@ export const createAgent = (run: Run, draw: Draw): Agent => ({
     write: (input, options) => writeDocument(run, draw, input, options),
     review: (input, options) => reviewDocument(run, input, options),
     research: (input, options) => researchCompany(run, input, options),
-    assist: (input, options) => assistDocument(run, draw, input, options),
+    assist: (input, options) => assistDocument(run, { draw, web }, input, options),
 });
 
-export const agent = createAgent(runSession, drawImage);
+export const agent = createAgent(runSession, drawImage, searchWeb);

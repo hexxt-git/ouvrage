@@ -23,6 +23,11 @@ export type ExportInput = {
     company: string;
     project: string;
     client: string;
+    /** Who does the work, once that is known. */
+    contractor?: string;
+    reference?: string;
+    /** Who signs for each party, the client first. */
+    signatories?: [string, string];
     date: Date;
     preset: PresetId | null;
 };
@@ -41,6 +46,8 @@ export type Prepared = {
     details: [label: string, value: string][];
     /** Who signs, in two columns. */
     parties: [string, string];
+    /** Their names, empty to be filled in by hand. */
+    signatories: [string, string];
     content: Content;
     pictures: Map<string, Picture>;
 };
@@ -82,10 +89,14 @@ export function prepare(input: ExportInput): Prepared {
     const title = name(input.title) || kind;
     const company = name(input.company);
     const client = name(input.client);
+    const [signatory, contractorSignatory] = (input.signatories ?? ["", ""]).map(name) as [string, string];
+    const contractor = name(input.contractor ?? "");
     const content = readContent(input.markdown, clean(input.title));
     const details: [string, string][] = [
+        [wording.reference, name(input.reference ?? "")],
         [wording.project, name(input.project)],
         [wording.client, client],
+        [wording.contractor, contractor],
         [wording.date, longDate(input.date, locale)],
         [wording.version, version === null ? "" : String(version)],
         [wording.status, wording.statuses[status]],
@@ -105,10 +116,13 @@ export function prepare(input: ExportInput): Prepared {
         company,
         mention: status === "approved" ? null : wording.mentions[status],
         details: details.filter(([, value]) => value),
-        parties:
-            company && client && client !== company
-                ? [wording.forParty(company), wording.forParty(client)]
-                : [wording.preparedBy, wording.approvedBy],
+        // Without a contractor the client is the second party, or the one who approves.
+        signatories: contractor ? [signatory, contractorSignatory] : ["", signatory],
+        parties: contractor
+            ? [wording.forParty(client || company), wording.forParty(contractor)]
+            : company && client && client !== company
+              ? [wording.forParty(company), wording.forParty(client)]
+              : [wording.preparedBy, wording.approvedBy],
         content: {
             ...content,
             subtitle: content.subtitle && name(content.subtitle),

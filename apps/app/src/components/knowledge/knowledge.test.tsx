@@ -287,7 +287,6 @@ test("a project shows what was given to it, and the way to the rest", async () =
     const given = await screen.findByRole("link", { name: /Notes from the visit/ });
     expect(given.getAttribute("href")).toBe("/knowledge/company/sample-kora-brief");
     expect(screen.getByRole("link", { name: /And 4 other items/ }).getAttribute("href")).toBe("/knowledge");
-    expect(screen.getByRole("link", { name: "Add" }).getAttribute("href")).toContain("project=kora");
 });
 
 test("tags of knowledge lead to their page", async () => {

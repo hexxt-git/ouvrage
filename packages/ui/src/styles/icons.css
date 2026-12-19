@@ -48,9 +48,6 @@
 @utility icon-logs {
     mask: url("../assets/icons/logs.svg") center / contain no-repeat;
 }
-@utility icon-setting {
-    mask: url("../assets/icons/setting.svg") center / contain no-repeat;
-}
 @utility icon-search {
     mask: url("../assets/icons/search.svg") center / contain no-repeat;
 }
@@ -296,4 +293,10 @@
 }
 @utility icon-file-markdown {
     mask: url("../assets/icons/file-markdown.svg") center / contain no-repeat;
+}
+@utility icon-paperclip {
+    mask: url("../assets/icons/paperclip.svg") center / contain no-repeat;
+}
+@utility icon-calendar {
+    mask: url("../assets/icons/calendar.svg") center / contain no-repeat;
 }

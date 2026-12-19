@@ -11,6 +11,14 @@ export async function tellDocument(db: Db, organizationId: string, documentId: s
     });
 }
 
+/** The list of questions of a document changed, for whoever has it open. */
+export async function tellQuestions(db: Db, organizationId: string, documentId: string) {
+    await publish(db, {
+        userIds: await memberUserIds(db, organizationId),
+        event: { type: "questions.changed", organizationId, documentId },
+    });
+}
+
 /** What projects and the overview show changed: a status, or which issues are open. */
 export async function tellProjects(db: Db, organizationId: string) {
     await publish(db, {

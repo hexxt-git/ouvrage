@@ -37,14 +37,15 @@ function ImageView({ editor, node, selected, updateAttributes, deleteNode }: Rea
         if (!image) return;
         event.preventDefault();
         const start = image.getBoundingClientRect().width;
-        const room = image.closest("td, th, li, blockquote, .document")!.getBoundingClientRect().width;
-        let now = start;
+        const around = image.closest("td, th, li, blockquote, .document")!;
+        const room = around.getBoundingClientRect().width;
+        const scale = around.matches("td, th") ? 1 : TEXT_WIDTH / room;
+        let now = start * scale;
         startDrag(event, {
             cursor: "ew-resize",
             onMove: ({ clientX }) => {
-                now = Math.round(
-                    Math.min(Math.max(start + clientX - event.clientX, IMAGE_MIN), room, TEXT_WIDTH),
-                );
+                const wide = Math.min(Math.max(start + clientX - event.clientX, IMAGE_MIN), room);
+                now = Math.round(Math.min(wide * scale, TEXT_WIDTH));
                 setDragged(now);
             },
             onEnd: (dropped) => {
@@ -54,11 +55,20 @@ function ImageView({ editor, node, selected, updateAttributes, deleteNode }: Rea
         });
     }
 
+    const size = dragged ?? width;
     return (
         <NodeViewWrapper
             as="span"
-            className={cn("image", selected && "image-selected")}
-            style={{ width: dragged ?? width ?? undefined }}
+            className={cn("image", size && "image-sized", selected && "image-selected")}
+            // A width is counted on a page `TEXT_WIDTH` wide, except in a cell.
+            style={
+                size
+                    ? {
+                          "--image-share": `${Math.min(size / TEXT_WIDTH, 1) * 100}%`,
+                          "--image-width": `${size}px`,
+                      }
+                    : undefined
+            }
         >
             {broken && (
                 <span role="alert" className="image-failure">

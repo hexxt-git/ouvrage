@@ -1,4 +1,4 @@
-import type { AssistantMessage, DocumentKind, DocumentStatus } from "@ouvrage/shared";
+import type { AssistantMessage, DocumentKind, DocumentSettings, DocumentStatus } from "@ouvrage/shared";
 import type { Db } from "./db.js";
 
 /** What the seed writes with dates in the past; the app itself never does. */
@@ -77,6 +77,7 @@ export async function insertPastDocument(
         status,
         suggestions,
         messages,
+        details,
         versions,
     }: {
         projectId: string;
@@ -85,14 +86,15 @@ export async function insertPastDocument(
         status: DocumentStatus;
         suggestions: string[];
         messages: AssistantMessage[];
+        details: DocumentSettings;
         versions: { markdown: string; editorId: string; savedAt: Date }[];
     },
 ): Promise<string> {
     const last = versions.at(-1)!;
     const [created]: { id: string }[] = await tx.query(
-        `INSERT INTO "document" ("projectId", "title", "kind", "status", "markdown", "revision", "reviewedRevision",
-                                 "suggestions", "updatedById", "updatedAt", "createdAt", "messages")
-         VALUES ($1, $2, $3, $4, $5, $6, $6, $7::jsonb, $8, $9, $10, $11::jsonb) RETURNING "id"`,
+        `INSERT INTO "document" ("projectId", "title", "kind", "status", "markdown", "revision", "reviewedRevision", "reviewedText",
+                                 "suggestions", "updatedById", "updatedAt", "createdAt", "messages", "details")
+         VALUES ($1, $2, $3, $4, $5, $6, $6, $5, $7::jsonb, $8, $9, $10, $11::jsonb, $12::jsonb) RETURNING "id"`,
         [
             projectId,
             title,
@@ -105,6 +107,7 @@ export async function insertPastDocument(
             last.savedAt,
             versions[0]!.savedAt,
             JSON.stringify(messages),
+            JSON.stringify(details),
         ],
     );
     for (const { markdown, editorId, savedAt } of versions)

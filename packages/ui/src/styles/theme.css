@@ -35,6 +35,8 @@
     --color-line-strong: #e3e7ec;
     --color-table-line: #e3e7ec;
     --color-edge: #dfe6ea;
+    --color-shade: rgb(21 15 29 / 0.13);
+    --shadow-float: 0 1px 2px var(--color-shade), 0 10px 28px -6px var(--color-shade);
     --color-hover: #ebeef2;
     --color-band: #f2f4f7;
     --color-strip: #e1e5eb;
@@ -165,6 +167,7 @@
     --color-line-strong: #222427;
     --color-table-line: #313439;
     --color-edge: #2b2e32;
+    --color-shade: rgb(0 0 0 / 0.45);
     --color-hover: #282a2e;
     --color-band: #17181b;
     --color-strip: #17181b;

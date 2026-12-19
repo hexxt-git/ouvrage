@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { Fragment } from "@tiptap/pm/model";
 import { DOMSerializer } from "@tiptap/pm/model";
@@ -9,10 +9,8 @@ import { Button } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { IconButton } from "@ouvrage/ui/icon-button";
 import { DiffText } from "./diff-text";
-import { issueKeys } from "./open-issue";
 import {
     acceptChanges,
-    acceptIssue,
     hostsOf,
     rejectChanges,
     stepChange,
@@ -21,7 +19,7 @@ import {
     type Change,
 } from "./review";
 
-type Settle = (edits: string[], state: EditState) => void;
+export type Settle = (edits: string[], state: EditState) => void;
 
 const smallButton = "h-8 px-3 text-sm tracking-normal";
 
@@ -46,47 +44,6 @@ export function Changes({ editor, onSettle }: { editor: Editor; onSettle: Settle
             )
         );
     });
-}
-
-/** The open issue's fix, drawn in the text like any other change. */
-export function IssuePreview({ editor, onDismiss }: { editor: Editor; onDismiss: (id: string) => void }) {
-    const { t } = useTranslation();
-    const { preview, active, open, reveal, inText } = useReview(editor);
-    const editable = useEditable(editor);
-    const store = hostsOf(editor);
-    const host = useSyncExternalStore(store.subscribe, store.read).get(preview?.id ?? "");
-    const issue = open.find(({ id }) => id === active);
-    useEffect(() => {
-        if (!host) return;
-        if (!inText) host.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
-        else host.firstElementChild?.scrollIntoView({ block: "nearest" });
-    }, [host, reveal, inText]);
-    if (!preview || !host || !issue) return null;
-    return createPortal(
-        <div onKeyDown={issueKeys(editor, issue, onDismiss)} className="scroll-mb-6">
-            <NewWording editor={editor} change={preview} />
-            {editable && (
-                <div className="change-actions">
-                    <Button
-                        variant="outline"
-                        className={cn(smallButton, "bg-surface")}
-                        onClick={() => onDismiss(issue.id)}
-                    >
-                        {t("editor.dismiss")}
-                    </Button>
-                    <Button
-                        data-main=""
-                        className={smallButton}
-                        onClick={() => acceptIssue(editor, issue.id)}
-                    >
-                        {t("editor.accept")}
-                    </Button>
-                </div>
-            )}
-        </div>,
-        host,
-        preview.id,
-    );
 }
 
 function NewWording({ editor, change: { parts, added, swaps, tag } }: { editor: Editor; change: Change }) {
@@ -122,10 +79,10 @@ function ChangeBody({
     const editable = useEditable(editor);
     const about = change.edits[0]!.section;
     return (
-        <>
+        <div className={cn(current && "change-current")}>
             <NewWording editor={editor} change={change} />
             {editable && (
-                <div className={cn("change-actions", current && "change-actions-current")}>
+                <div className="change-actions">
                     <Button
                         variant="outline"
                         aria-label={t("editor.rejectIn", { section: about })}
@@ -143,7 +100,7 @@ function ChangeBody({
                     </Button>
                 </div>
             )}
-        </>
+        </div>
     );
 }
 
@@ -168,12 +125,14 @@ function AddedBlocks({ editor, content }: { editor: Editor; content: Fragment })
 export function ChangesBar({ editor, onSettle }: { editor: Editor; onSettle: Settle }) {
     const { t } = useTranslation();
     const { changes, current } = useReview(editor);
+    const editable = useEditable(editor);
     if (changes.length < 2) return null;
+    const here = changes.filter(({ id }) => id === current);
     return (
         <div
             role="group"
             aria-label={t("editor.changes", { count: changes.length })}
-            className="pointer-events-auto flex items-center gap-1 rounded-card border border-edge bg-surface p-1.5 font-display"
+            className="pointer-events-auto flex items-center gap-1 rounded-card border border-edge bg-surface shadow-float p-1.5 font-display"
         >
             <IconButton
                 icon="arrow-up"
@@ -197,19 +156,30 @@ export function ChangesBar({ editor, onSettle }: { editor: Editor; onSettle: Set
                 onClick={() => stepChange(editor, 1)}
             />
             <span className="mx-1 flex-1 self-center border-s border-edge">&nbsp;</span>
-            <Button
-                variant="outline"
-                className={smallButton}
-                onClick={() => onSettle(rejectChanges(editor, changes), "rejected")}
-            >
-                {t("editor.rejectAll")}
-            </Button>
-            <Button
-                className={smallButton}
-                onClick={() => onSettle(acceptChanges(editor, changes), "accepted")}
-            >
-                {t("editor.acceptAll")}
-            </Button>
+            {editable && (
+                <>
+                    <Button
+                        variant="outline"
+                        className={smallButton}
+                        onClick={() => onSettle(rejectChanges(editor, here), "rejected")}
+                    >
+                        {t("editor.reject")}
+                    </Button>
+                    <Button
+                        className={smallButton}
+                        onClick={() => onSettle(acceptChanges(editor, here), "accepted")}
+                    >
+                        {t("editor.accept")}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className={smallButton}
+                        onClick={() => onSettle(acceptChanges(editor, changes), "accepted")}
+                    >
+                        {t("editor.acceptAll")}
+                    </Button>
+                </>
+            )}
         </div>
     );
 }

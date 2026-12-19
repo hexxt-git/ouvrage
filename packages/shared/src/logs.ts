@@ -19,6 +19,7 @@ export const LOG_ACTIONS = [
     "document.created",
     "document.edited",
     "document.renamed",
+    "document.detailed",
     "document.submitted",
     "document.approved",
     "document.reopened",

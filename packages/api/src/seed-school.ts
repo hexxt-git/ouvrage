@@ -448,6 +448,7 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
             {
                 title: "Cahier des charges : construction d'un lycée à Djelfa",
                 kind: "cdc",
+                details: { buyer: "private", procedure: "invited", reference: "GSN-2026-LYC-01" },
                 versions: [
                     {
                         by: KARIM,
@@ -635,6 +636,12 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
             {
                 title: "Cahier des charges : portail d'inscription",
                 kind: "cdc",
+                details: {
+                    buyer: "private",
+                    procedure: "tender",
+                    dueOn: "2027-02-07",
+                    reference: "GSN-2026-POR-02",
+                },
                 versions: [
                     { by: LEILA, daysAgo: 9.1, markdown: PORTAL_CDC.slice(0, PORTAL_CDC.indexOf("## 5.")) },
                     {

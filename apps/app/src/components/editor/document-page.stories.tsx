@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppShell } from "@/components/shell/app-shell";
-import { documentHandlers, withAnswer } from "@/test/documents";
+import { documentHandlers, sampleQuestions, withAnswer } from "@/test/documents";
 import { RICH_DOCUMENT } from "@/test/rich-document";
 import { LOADING, ME, withApp } from "@/test/stories";
 import { DocumentPage } from "./document-page";
@@ -39,6 +39,39 @@ export const Everything: StoryObj = {
 export const Changes: StoryObj = {
     name: "Proposed changes",
     decorators: [withApp(PATH, changes)],
+    render: () => <Page />,
+};
+export const Questions: StoryObj = {
+    name: "Open questions",
+    decorators: [
+        withApp(
+            PATH,
+            documentHandlers({
+                questions: sampleQuestions(),
+                change: (document) => ({
+                    ...document,
+                    issues: [],
+                    messages: [
+                        {
+                            id: "p1",
+                            from: "person",
+                            text: "What is missing in this document?",
+                            quote: null,
+                            edits: [],
+                        },
+                        {
+                            id: "a1",
+                            from: "assistant",
+                            text: "The payment terms and the time allowed for repairs aren't settled.",
+                            quote: null,
+                            edits: [],
+                            asked: ["When is the contractor paid?", "How fast are repairs made?"],
+                        },
+                    ],
+                }),
+            }),
+        ),
+    ],
     render: () => <Page />,
 };
 export const Checking: StoryObj = {

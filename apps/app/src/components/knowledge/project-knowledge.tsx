@@ -2,59 +2,41 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { buttonClass } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Badge } from "@ouvrage/ui/table";
-import { Card } from "@/components/common/card";
 import { Loading } from "@/components/common/loading";
 import { timeAgo } from "@/libs/time-ago";
 import { useTRPC } from "@/trpc";
-import { SourceBadge, SourceDrop, SourceIcon, SourceKind, type ListedSource } from "./source-parts";
+import { SourceBadge, SourceIcon, SourceKind, type ListedSource } from "./source-parts";
 import { useAdding } from "./use-adding";
 
 const rowClass = "flex min-h-15 items-center gap-3.5 px-5.5 py-2.5";
+const itemClass = "border-b border-table-line last:border-b-0";
 const linkClass =
     "transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** The files and notes tagged with a project, and the way to the rest of the knowledge base. */
-export function ProjectKnowledge({
-    projectId,
-    readOnly = false,
-}: {
-    projectId: string;
-    /** Nothing can be added while the project is archived. */
-    readOnly?: boolean;
-}) {
+/** The files and notes tagged with a project, and the way to the rest of the knowledge base. Fills a card's tab. */
+export function ProjectKnowledge({ projectId }: { projectId: string }) {
     const { t } = useTranslation();
     const trpc = useTRPC();
-    const { uploading, add } = useAdding(projectId);
+    const { uploading } = useAdding(projectId);
     const { data, isError } = useQuery(trpc.knowledge.ofProject.queryOptions({ projectId }));
     const empty = data?.sources.length === 0 && !uploading.length;
-    const card = (
-        <Card
-            title={t("nav.knowledgeBase")}
-            action={
-                !readOnly && (
-                    <Link
-                        to="/knowledge/note"
-                        search={{ project: projectId }}
-                        className={buttonClass("ghost", "md", "-me-2.5 shrink-0 px-3 text-sm")}
-                    >
-                        {t("knowledge.add")}
-                    </Link>
-                )
-            }
-            className="flex-1"
-        >
+    return (
+        <>
             <div className="relative min-h-0 flex-1 overflow-y-auto border-t border-table-line">
                 {isError && <Message>{t("knowledge.failed")}</Message>}
-                {!data && !isError && <Rows />}
+                {!data && !isError && (
+                    <Loading>
+                        <Rows />
+                    </Loading>
+                )}
                 {empty && <Message>{t("knowledge.emptyProject")}</Message>}
                 <ul>
                     {uploading.map(({ id, name }) => (
-                        <li key={`uploading-${id}`} className={rowClass}>
+                        <li key={`uploading-${id}`} className={cn(itemClass, rowClass)}>
                             <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-ink">
                                 {name}
                             </span>
@@ -64,7 +46,7 @@ export function ProjectKnowledge({
                         </li>
                     ))}
                     {data?.sources.map((source) => (
-                        <li key={source.id}>
+                        <li key={source.id} className={itemClass}>
                             <SourceRow source={source} />
                         </li>
                     ))}
@@ -82,13 +64,7 @@ export function ProjectKnowledge({
                     <Icon name="chevron-down" className="-rotate-90 text-muted rtl:rotate-90" />
                 </Link>
             )}
-        </Card>
-    );
-    if (readOnly) return card;
-    return (
-        <SourceDrop hint={t("knowledge.dropHere")} onFiles={add} className="flex min-h-0 flex-1 flex-col">
-            {card}
-        </SourceDrop>
+        </>
     );
 }
 
@@ -128,14 +104,3 @@ const Rows = () => (
         ))}
     </div>
 );
-
-export function ProjectKnowledgeSkeleton() {
-    const { t } = useTranslation();
-    return (
-        <Card title={t("nav.knowledgeBase")} className="flex-1">
-            <Loading className="border-t border-table-line pb-12">
-                <Rows />
-            </Loading>
-        </Card>
-    );
-}

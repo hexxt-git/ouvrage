@@ -85,6 +85,7 @@ export function writeDraft(desk: Desk, key: InterviewKey): Promise<void> {
 const isDue = (state: State | undefined) =>
     Boolean(
         state?.title &&
+        !state.documentId &&
         state.kind &&
         !state.owed &&
         !state.reading.length &&

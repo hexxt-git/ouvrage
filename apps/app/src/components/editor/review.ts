@@ -33,8 +33,6 @@ export type Change = Range & {
 };
 
 type Review = {
-    /** The open issue's fix, shown in the text as a change. */
-    preview: Change | null;
     issues: ReviewIssue[];
     edits: PlacedEdit[];
     /** Where each issue stands; one that has no place is settled. */
@@ -66,7 +64,6 @@ type Action = Partial<Pick<Review, "issues" | "active" | "hovered" | "current" |
 const key = new PluginKey<Review>("review");
 
 const EMPTY: Review = {
-    preview: null,
     issues: [],
     edits: [],
     places: {},
@@ -208,46 +205,45 @@ function host(hosts: ReviewHosts, id: string) {
     };
 }
 
-/** The box React draws an open issue in. */
-export const issueHost = (id: string) => `issue:${id}`;
+/** The box in the text that says something is missing from a section. */
+export const gapHost = (id: string) => `gap:${id}`;
 
-function previewOf(editor: Editor, doc: Node, issue: OpenIssue, changes: Change[]): Change | null {
-    if (issue.suggestion === null) return null;
-    const at = issue.quote ? undefined : endOfSection(doc, issue.section);
-    const range = at === undefined ? issue : { from: at, to: at };
-    const before = issue.quote ?? "";
-    const edit: PlacedEdit = {
-        id: issueHost(issue.id),
-        section: issue.section,
-        before,
-        after: issue.suggestion,
-        issueId: issue.id,
-        state: "pending",
-        from: range.from,
-        to: range.to,
-    };
-    const change = changesOf(editor, doc, [edit])[0]!;
-    return changes.some(({ from, to }) => from < change.to && to > change.from) ? null : change;
-}
+/** Where that box stands: there are no words to underline. */
+export const gapOf = (doc: Node, { quote, section }: ReviewIssue) =>
+    quote ? undefined : endOfSection(doc, section);
+
+/** What stands for an issue in the text, from its first piece to its last. */
+export const piecesOf = (editor: Editor, id: string) => [
+    ...editor.view.dom.querySelectorAll<HTMLElement>(
+        `[data-issue="${CSS.escape(id)}"], [data-host="${CSS.escape(gapHost(id))}"]`,
+    ),
+];
 
 function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
     const decorations: Decoration[] = [];
-    const { preview } = review;
-    for (const { id, category, from, to } of review.open)
-        if (!(preview && id === review.active && preview.parts.length))
-            decorations.push(
-                Decoration.inline(from, to, {
-                    class: `issue issue-${category}`,
-                    "data-issue": id,
-                    ...(id === review.active && { "data-active": "" }),
-                    ...(id === review.hovered && { "data-hovered": "" }),
-                }),
-            );
+    for (const issue of review.open) {
+        const { id, category, from, to } = issue;
+        const gap = gapOf(doc, issue);
+        decorations.push(
+            gap === undefined
+                ? Decoration.inline(from, to, {
+                      class: `issue issue-${category}`,
+                      "data-issue": id,
+                      ...(id === review.active && { "data-active": "" }),
+                      ...(id === review.hovered && { "data-hovered": "" }),
+                  })
+                : Decoration.widget(gap, host(hosts, gapHost(id)), {
+                      key: gapHost(id),
+                      side: 2,
+                      ignoreSelection: true,
+                      stopEvent: () => true,
+                      destroy: (element) => hosts.remove(gapHost(id), element as HTMLElement),
+                  }),
+        );
+    }
     for (const { from, to } of review.fresh)
         decorations.push(Decoration.inline(from, to, { class: "fresh" }));
-    for (const { id, from, to, parts, added, swaps } of preview
-        ? [...review.changes, preview]
-        : review.changes) {
+    for (const { id, from, to, parts, added, swaps } of review.changes) {
         if (!added || swaps) {
             decorations.push(Decoration.node(from, to, { class: "change-old", "data-change": id }));
             let at = from + 1;
@@ -313,6 +309,11 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
         return {
             "Alt-ArrowDown": () => stepIssue(this.editor, 1),
             "Alt-ArrowUp": () => stepIssue(this.editor, -1),
+            Escape: () => {
+                if (!reviewOf(this.editor.state).active) return false;
+                openIssue(this.editor, null);
+                return true;
+            },
         };
     },
 
@@ -392,8 +393,6 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                         if (!next.open.some(({ id }) => id === next.active)) next.active = null;
                         if (!next.changes.some(({ id }) => id === next.current))
                             next.current = next.changes[0]?.id ?? null;
-                        const active = next.open.find(({ id }) => id === next.active);
-                        next.preview = active ? previewOf(editor, tr.doc, active, next.changes) : null;
                         next.decorations = decorate(tr.doc, next, storage.hosts);
                         return next;
                     },
@@ -423,7 +422,16 @@ export const setIssues = (editor: Editor, issues: ReviewIssue[]) => dispatch(edi
 
 /** Shows edits as changes in the text, and scrolls to the first one unless `reveal` is false. */
 export const proposeEdits = (editor: Editor, edits: ProposedEdit[], reveal = true) =>
-    dispatch(editor, { propose: edits, active: null, current: null, ...(reveal && { reveal }) });
+    dispatch(editor, { propose: edits, ...(reveal && { active: null, current: null, reveal }) });
+
+/** Takes edits back that are no longer proposed. */
+export const withdrawEdits = (editor: Editor, ids: string[]) => dispatch(editor, { settled: ids });
+
+/** The changes still waiting for some edits, each with one edit of its line. */
+export const changesFor = (changes: Change[], ids: string[]): Change[] =>
+    changes.flatMap((change) =>
+        change.edits.filter(({ id }) => ids.includes(id)).map((edit) => ({ ...change, edits: [edit] })),
+    );
 
 export function hoverIssue(editor: Editor, id: string | null) {
     if (reviewOf(editor.state).hovered !== id) dispatch(editor, { hovered: id });

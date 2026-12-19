@@ -1,7 +1,4 @@
 {
-    "app": {
-        "name": "Ouvrage"
-    },
     "nav": {
         "main": "Main",
         "groups": {
@@ -82,7 +79,6 @@
         "switchToSignUp": "New here? Create an account",
         "switchToSignIn": "Have an account? Login",
         "forgotPassword": "Forgot password?",
-        "failed": "That didn't work: {{message}}",
         "verifyTitle": "Check your inbox",
         "verifyLede": "We sent a {{count}}-digit code to {{email}}. Enter it to confirm your address.",
         "code": "Code",
@@ -507,41 +503,11 @@
         "alone": "No one else is in this workspace yet. Invite people from Team.",
         "approved": "{{approved}} of {{count}} approved",
         "noDocuments": "No documents yet",
-        "documentsTitle": "Documents",
-        "noDocumentsHint": "Start with one. You can add the others as you go.",
         "background": "Background",
         "edited": "Edited {{time}}",
         "newDocument": "New document",
         "openInterview_one": "{{count}} answer so far, {{time}}",
         "openInterview_other": "{{count}} answers so far, the last {{time}}",
-        "tasks": {
-            "label": "Tasks",
-            "lists": {
-                "mine": "Waiting on you",
-                "others": "On others",
-                "done": "Done"
-            },
-            "none": {
-                "mine": "Nothing waits on you.",
-                "others": "Nothing waits on anyone else.",
-                "done": "Nothing done yet."
-            },
-            "answer_one": "{{count}} question to answer",
-            "answer_other": "{{count}} questions to answer",
-            "answered_one": "{{count}} question answered",
-            "answered_other": "{{count}} questions answered",
-            "review": "Review {{title}}",
-            "reviewed": "{{title}} approved",
-            "actions": {
-                "answer": "Continue",
-                "review": "Review",
-                "fix": "Open",
-                "remind": "Remind"
-            },
-            "fix_one": "{{count}} point to settle",
-            "fix_other": "{{count}} points to settle",
-            "askedBy": "{{name}} asks"
-        },
         "noneRunning": "No project is running.",
         "actions": "Actions for {{name}}",
         "archived": "Archived",
@@ -556,20 +522,13 @@
             "locked": "This project is archived. Restore it to write a new document.",
             "back": "Back to the project"
         },
-        "more": "More",
-        "less": "Less",
         "people": {
-            "open_one": "{{count}} person on this project, add others",
-            "open_other": "{{count}} people on this project, add or remove",
+            "open_one": "Change the {{count}} person on this project",
+            "open_other": "Change the {{count}} people on this project",
             "title": "People on this project",
             "lede": "Questions can be sent to them, and documents wait for their review. Everyone in the workspace sees the project.",
-            "team": "Invite someone new on the Team page"
-        },
-        "edit": {
-            "open": "Edit details",
-            "title": "Project details",
-            "saved": "Project saved",
-            "briefHint": "The agent reads it before every question and every draft."
+            "team": "Invite someone new on the Team page",
+            "change": "Change"
         },
         "remove": {
             "open": "Delete project",
@@ -590,7 +549,52 @@
             "removeConfirm": "Delete it",
             "removed": "{{title}} deleted"
         },
-        "openInterview_zero": "No answer yet, {{time}}"
+        "openInterview_zero": "No answer yet, {{time}}",
+        "lists": {
+            "label": "In this project",
+            "documents": "Documents",
+            "issues": "Open issues",
+            "files": "Files and notes"
+        },
+        "banner": {
+            "approved_one": "{{approved}} of {{count}} document approved",
+            "approved_other": "{{approved}} of {{count}} documents approved",
+            "first": "Start the first document",
+            "firstLede": "The AI asks a few questions, then writes it. You can add the others as you go.",
+            "preparing": "The first document is being prepared",
+            "preparingLede": "Answer its questions and the AI writes it.",
+            "asked": "{{name}} is waiting for your answer.",
+            "questions_one": "{{count}} question is waiting for your answer.",
+            "questions_other": "{{count}} questions are waiting for your answer.",
+            "issues_one": "{{count}} issue is left to settle.",
+            "issues_other": "{{count}} issues are left to settle.",
+            "reviews_one": "{{count}} document is waiting for approval.",
+            "reviews_other": "{{count}} documents are waiting for approval.",
+            "complete": "Nothing is left to do.",
+            "clear": "No issue is open and nothing waits for you."
+        },
+        "asksYou": "{{name}} asks you",
+        "asksYouFor": "{{name}} asks you, for “{{title}}”",
+        "waitingFor": "Waiting for {{names}}",
+        "toApprove": "To approve",
+        "toSettle_one": "{{count}} issue to settle",
+        "toSettle_other": "{{count}} issues to settle",
+        "noIssues": "The review has nothing open in these documents.",
+        "about": {
+            "title": "About the project",
+            "brief": "What it is about",
+            "noBrief": "Nothing yet. The AI reads it before every question and every draft.",
+            "editBrief": "Edit what it is about",
+            "client": "Client or department",
+            "noClient": "None",
+            "editClient": "Edit the client or department",
+            "people": "People",
+            "edit": "Edit"
+        },
+        "rename": {
+            "open": "Rename",
+            "title": "Rename the project"
+        }
     },
     "musing": {
         "think": [
@@ -624,6 +628,18 @@
             "Putting on the good glasses"
         ]
     },
+    "questions": {
+        "title": "Open questions",
+        "count_one": "{{count}} open question",
+        "count_other": "{{count}} open questions",
+        "answer": "Answer",
+        "answeredBy": "{{name}}: {{answer}}",
+        "workIn": "Put it in the text",
+        "workInRequest": "Put this answer in the text. {{prompt}} {{answer}}",
+        "drop": "Remove",
+        "asked_one": "Asked {{count}} question",
+        "asked_other": "Asked {{count}} questions"
+    },
     "interview": {
         "record": "Your answers",
         "edit": "Change this answer",
@@ -631,6 +647,7 @@
         "skip": "Skip",
         "useFile": "Find it in a file",
         "later": "Continue later",
+        "saveAsIs": "Save as is",
         "thinking": "Choosing the next question",
         "reading": "Reading {{name}}",
         "then": "Then: {{prompt}}",
@@ -929,6 +946,7 @@
                 "reopened": "Reopened a document",
                 "restored": "Restored a version of a document",
                 "renamed": "Renamed a document",
+                "detailed": "Changed the details of a document",
                 "removed": "Deleted a document"
             },
             "project": {
@@ -1184,16 +1202,12 @@
         "issues_zero": "No open issues",
         "issues_one": "{{count}} issue",
         "issues_other": "{{count}} issues",
-        "nothingLeft": "No open issues in this document.",
         "accept": "Accept",
         "dismiss": "Dismiss",
         "dismissed_one": "{{count}} dismissed",
         "dismissed_other": "{{count}} dismissed",
         "bringBack": "Bring back",
-        "unfoldIssues": "Show the issues",
-        "unfoldAssistant": "Show the assistant",
         "outline": "Sections",
-        "sides": "Issues and assistant",
         "assistant": "Assistant",
         "conversation": "Conversation with the assistant",
         "suggested": "Suggested requests",
@@ -1205,13 +1219,6 @@
         "reading": "Reading the document…",
         "askFailed": "The assistant didn't answer.",
         "askAgain": "Ask again",
-        "seeChanges_one": "See {{count}} change",
-        "seeChanges_other": "See {{count}} changes",
-        "allAccepted_one": "{{count}} edit accepted",
-        "allAccepted_other": "{{count}} edits accepted",
-        "someAccepted": "{{accepted}} of {{count}} edits accepted",
-        "noneAccepted_one": "Edit rejected",
-        "noneAccepted_other": "{{count}} edits rejected",
         "newWording": "New wording:",
         "changes_one": "{{count}} proposed change",
         "changes_other": "{{count}} proposed changes",
@@ -1306,7 +1313,100 @@
         "newImage": "New image",
         "newImageIn": "New image in “{{section}}”",
         "withoutImage": "Not for an image",
-        "unreachedHint": "Your changes are kept on this device until the server is back."
+        "unreachedHint": "Your changes are kept on this device until the server is back.",
+        "hideAssistant": "Hide the assistant",
+        "showAssistant": "Show the assistant",
+        "resizeChat": "Resize the assistant",
+        "issueOf": "{{current}} of {{count}}",
+        "previousIssue": "Previous issue",
+        "nextIssue": "Next issue",
+        "askAboutIssue": "Ask about it",
+        "askIssue": "Explain this issue and how to settle it: {{summary}}",
+        "inAnswer_one": "{{count}} change in this answer",
+        "inAnswer_other": "{{count}} changes in this answer",
+        "showInText": "Show it in the text",
+        "became": {
+            "pending": "No longer in the text",
+            "accepted": "Accepted",
+            "rejected": "Rejected"
+        },
+        "lookUps": {
+            "count_one": "Looked up {{count}} thing",
+            "count_other": "Looked up {{count}} things",
+            "running": {
+                "search": "Searching the library for “{{query}}”…",
+                "read": "Reading a document…",
+                "web": "Searching the web for “{{query}}”…",
+                "file": "Reading “{{query}}”…"
+            },
+            "done": {
+                "search": "Searched the library for “{{query}}”",
+                "read": "Read “{{query}}”",
+                "web": "Searched the web for “{{query}}”"
+            },
+            "nothing": "Nothing found",
+            "unread": "Couldn't read “{{query}}”"
+        },
+        "details": {
+            "title": "Document details",
+            "lede": "The assistant and the review rely on these. The text itself only changes when you change it.",
+            "all": "All details",
+            "notSet": "Not set",
+            "notChosen": "Not chosen yet",
+            "putIn": "Update the text: {{name}} is now {{value}}",
+            "clientHint": "Left empty, it is the project's client.",
+            "budgetHint": "Kept out of the text: bidders must not see it.",
+            "groups": {
+                "parties": "Who it is between",
+                "award": "How the contract is awarded",
+                "planning": "Planning",
+                "signing": "Reference and signatures"
+            },
+            "fields": {
+                "client": "Client",
+                "contractor": "Contractor",
+                "consultant": "Consultant",
+                "developer": "Developed by",
+                "builder": "Built by",
+                "doneBy": "Done by",
+                "worksSupervisor": "Works supervisor",
+                "deliverablesApprover": "Approves the deliverables",
+                "productOwner": "Product owner",
+                "decider": "Decided by",
+                "buyer": "Buyer",
+                "procedure": "Procedure",
+                "bidsDue": "Bids due",
+                "release": "Release",
+                "goLive": "Goes live",
+                "neededBy": "Needed by",
+                "budget": "Budget",
+                "reference": "Reference",
+                "signatory": "Signs for the client",
+                "contractorSignatory": "Signs for the contractor"
+            },
+            "buyers": {
+                "private": "Private company",
+                "public": "Public body"
+            },
+            "procedures": {
+                "tender": "Open tender",
+                "invited": "Invited bidders",
+                "direct": "Direct contract",
+                "open": "Open call for tenders",
+                "openMinimum": "Open call with minimum capacities",
+                "restricted": "Restricted call for tenders",
+                "contest": "Contest",
+                "negotiated": "Negotiated procedure",
+                "consultation": "Consultation"
+            },
+            "clearDate": "Clear the date"
+        },
+        "missingHere": "{{category}}: {{summary}}",
+        "files": "Files for this request",
+        "attach": "Attach files",
+        "readFiles_one": "Read this file and say what it changes in the document.",
+        "readFiles_other": "Read these files and say what they change in the document.",
+        "filesRejected": "Up to {{count}} files: {{types}}, {{size}} each at most."
     },
     "tags": {
         "label": "Tag",

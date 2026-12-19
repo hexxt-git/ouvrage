@@ -20,7 +20,7 @@ export function interviewHandlers({
     /** Changes what every route answers with. */
     patch?: (interview: Interview) => Interview;
 } = {}) {
-    const found = sampleProject("sahara", ME)!;
+    const found = sampleProject("sahara")!;
     const project = { ...found, people: found.people.filter(({ email }) => email !== ME.email) };
     const held = new Map<Locale, SampleInterview>();
     let locale: Locale = "en";
@@ -82,6 +82,7 @@ export function interviewHandlers({
         "interviews.rethink": async () => read(),
         "interviews.restart": move((interview) => interview.restart()),
         "interviews.finish": () => ({ id: "d1", title: read().title }),
+        "interviews.leave": () => {},
     };
 }
 
@@ -94,7 +95,7 @@ export function sentHandlers({
     let sent: SentQuestion | undefined;
     const current = (): SentQuestion => {
         if (sent) return sent;
-        const project = sampleProject("sahara", ME)!;
+        const project = sampleProject("sahara")!;
         const { title, kind, question } = sampleInterview(project, locale, answered).read();
         return (sent = {
             id: "ask",

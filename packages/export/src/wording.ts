@@ -14,6 +14,8 @@ type Wording = {
     noImage: string;
     project: string;
     client: string;
+    contractor: string;
+    reference: string;
     date: string;
     version: string;
     status: string;
@@ -48,6 +50,8 @@ export const WORDING: Record<Language, Wording> = {
         noImage: "Image not included",
         project: "Project",
         client: "Client",
+        contractor: "Done by",
+        reference: "Reference",
         date: "Date",
         version: "Version",
         status: "Status",
@@ -78,6 +82,8 @@ export const WORDING: Record<Language, Wording> = {
         noImage: "Image non incluse",
         project: "Projet",
         client: "Client",
+        contractor: "Réalisé par",
+        reference: "Référence",
         date: "Date",
         version: "Version",
         status: "Statut",

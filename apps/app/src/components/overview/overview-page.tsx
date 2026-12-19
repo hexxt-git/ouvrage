@@ -5,9 +5,8 @@ import { useTranslation } from "react-i18next";
 import { buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
-import papers from "@/assets/papers.avif";
 import { useTRPC } from "@/trpc";
-import { SteelBlocks } from "@/components/brand/steel-blocks";
+import { BannerArt } from "@/components/brand/banner-art";
 import { LawNote } from "@/components/common/law";
 import { Figures } from "./figures";
 import { RecentActivity } from "./recent-activity";
@@ -41,7 +40,7 @@ export function OverviewPage() {
                     aria-labelledby={startId}
                     className="relative flex flex-col items-start gap-4.5 rounded-panel bg-brand px-6 py-5.5 short:gap-3 short:py-4 font-display text-brand-ink"
                 >
-                    <HealthArt />
+                    <BannerArt />
                     <div className="relative flex max-w-140 flex-col gap-1 min-[1400px]:max-w-170">
                         <h1
                             id={startId}
@@ -110,25 +109,5 @@ export function OverviewPage() {
                 <LawNote about="overview" />
             </div>
         </>
-    );
-}
-
-/** The steel card's blocks, and the sheets that rise out of its top but stop at its bottom. */
-function HealthArt() {
-    return (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <SteelBlocks />
-            <div className="absolute inset-x-0 -top-28 bottom-0 hidden overflow-hidden rounded-b-panel xl:block">
-                <img
-                    src={papers}
-                    decoding="async"
-                    loading="lazy"
-                    alt=""
-                    width={1024}
-                    height={1024}
-                    className="absolute top-4.5 -right-12.5 size-115 max-w-none brightness-105 dark:brightness-100"
-                />
-            </div>
-        </div>
     );
 }

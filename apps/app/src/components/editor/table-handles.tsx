@@ -465,7 +465,6 @@ export function TableHandles({
                     aria-label={t("editor.table.menu")}
                     side="bottom"
                     align="start"
-                    sideOffset={6}
                     className="min-w-62"
                     finalFocus={() => editor.view.dom}
                 >

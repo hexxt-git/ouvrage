@@ -61,7 +61,7 @@ function ExportMenu({
                     {t(exporting ? "editor.exporting" : "editor.export")}
                     <Icon name="chevron-down" />
                 </MenuTrigger>
-                <MenuContent align="end" sideOffset={6} className="min-w-44">
+                <MenuContent align="end" className="min-w-44">
                     {EXPORTS.map(([name, format, icon, colour]) => (
                         <MenuItem key={format} value={format} onSelect={() => onExport(format)}>
                             <Icon name={icon} className={colour} />
@@ -123,7 +123,7 @@ export function DocumentHeader({
             <span
                 role="status"
                 title={saving === "unreached" ? t("editor.unreachedHint") : undefined}
-                className={`font-display text-sm font-medium whitespace-nowrap max-xl:sr-only ${saving === "failed" ? "text-danger" : "text-muted"}`}
+                className={`font-display text-sm font-medium whitespace-nowrap max-2xl:sr-only ${saving === "failed" ? "text-danger" : "text-muted"}`}
             >
                 {saving === "saved"
                     ? t("editor.saved", { time: timeAgo(updatedAt, i18n.resolvedLanguage) })

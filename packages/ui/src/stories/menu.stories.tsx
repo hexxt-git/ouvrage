@@ -25,7 +25,7 @@ export const All: StoryObj = {
             <MenuTrigger className={buttonClass("outline")}>Open menu</MenuTrigger>
             <MenuContent sideOffset={4}>
                 <MenuItem value="settings">
-                    <Icon name="setting" />
+                    <Icon name="pencil" />
                     Settings
                 </MenuItem>
                 <MenuItem value="move" disabled>

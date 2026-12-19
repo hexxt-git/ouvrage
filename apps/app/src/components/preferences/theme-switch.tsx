@@ -15,7 +15,7 @@ export function ThemeSwitch() {
     return (
         <Select value={theme ?? "light"} onValueChange={(value) => value && setTheme(value)}>
             <SelectIconTrigger aria-label={t("nav.theme")} title={t("nav.theme")} />
-            <SelectContent align="end" sideOffset={6}>
+            <SelectContent align="end">
                 {THEMES.map(([value, icon]) => (
                     <SelectItem key={value} value={value}>
                         <SelectItemIcon>

@@ -18,7 +18,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     for (const [user, organization] of [
         [member, organizationId],
         [outsider, otherId],
@@ -80,8 +79,8 @@ test("a created project is stored, logged, and first in its own workspace only",
     assert.deepEqual(documents, []);
     const sample = await mine.projects.get({ id: "atlas" });
     assert.equal(sample.name, "Atlas Digital Bank");
-    for (const { list, person } of sample.tasks)
-        assert.equal(person.email === `${member}@example.com`, list === "mine");
+    assert.ok(sample.openIssues.length);
+    assert.ok(sample.openIssues.every(({ project }) => project.id === "atlas"));
     await assert.rejects(caller(outsider, otherId).projects.get({ id }), { code: "NOT_FOUND" });
     const theirs = await caller(outsider, otherId).projects.list({});
     assert.equal(theirs.total, SAMPLES);

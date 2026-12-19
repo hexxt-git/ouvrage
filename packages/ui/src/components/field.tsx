@@ -1,13 +1,11 @@
-import { createContext, use, type ComponentProps, type ReactNode } from "react";
+import { createContext, use, type ComponentProps } from "react";
 import {
     Field as BaseField,
-    FieldDescription as BaseFieldDescription,
     FieldError as BaseFieldError,
     FieldLabel as BaseFieldLabel,
 } from "@ui-sdk/react/field";
 import { cn } from "../libs/cn";
 import { useFieldValidation, type Problem } from "../libs/field-validation";
-import { Icon } from "./icon";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -47,25 +45,6 @@ export function FieldLabel({ className, ...props }: WithClass<ComponentProps<typ
             )}
             {...props}
         />
-    );
-}
-
-export function FieldDescription({
-    className,
-    children,
-    ...props
-}: Omit<WithClass<ComponentProps<typeof BaseFieldDescription>>, "children"> & { children: ReactNode }) {
-    return (
-        <BaseFieldDescription
-            className={cn(
-                "flex items-center gap-1 font-display text-help font-medium text-ink-soft",
-                className,
-            )}
-            {...props}
-        >
-            <Icon name="info" className="text-muted" />
-            <span className="flex-1">{children}</span>
-        </BaseFieldDescription>
     );
 }
 

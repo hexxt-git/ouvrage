@@ -3,7 +3,8 @@ import { agent, type Agent } from "@ouvrage/agent";
 import { runAgent } from "./agent-runs.js";
 import { background } from "./background.js";
 import { AppDataSource } from "./data-source.js";
-import { languageOf, readText, reconcile } from "./issues.js";
+import { detailsFor } from "./details.js";
+import { changedSections, languageOf, openIn, readText, reconcile } from "./issues.js";
 import { logger } from "./logger.js";
 import { samplesFor } from "./samples.js";
 import type { Db } from "./store/db.js";
@@ -32,7 +33,8 @@ type Reader = { db: DataSource; agent: Agent };
 const AT_MOST_MS = 5 * 60_000;
 
 async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: AbortSignal) {
-    const { id, organizationId, projectId, title, kind, markdown, revision } = document;
+    const { id, organizationId, projectId, title, kind, markdown, revision, reviewedText, details, client } =
+        document;
     await tellDocument(db, organizationId, id);
     const texts = await documentTexts(db, organizationId, id);
     const others = texts.filter(({ project }) => project.id === projectId);
@@ -42,7 +44,6 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
             db,
             organizationId,
             samples: samplesFor(false, organizationId),
-            session: { user: { name: "", email: "" } },
         },
         projectId,
         languageOf(markdown),
@@ -53,7 +54,11 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
         agent.review(
             {
                 ...about,
-                document: { title, kind, markdown },
+                document: { title, kind, markdown, details: detailsFor(kind, details, client) },
+                changed: changedSections(reviewedText, markdown),
+                missing: openIn(markdown, known)
+                    .filter(({ quote }) => !quote)
+                    .map(({ section, summary }) => ({ section, summary })),
                 others: others.map(({ id, title, kind, markdown }) => ({ id, title, kind, markdown })),
                 dismissed: known
                     .filter(({ dismissed }) => dismissed)
@@ -73,7 +78,7 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
             others: new Map(others.map((other) => [other.id, readText(other.markdown)])),
         });
         await storeIssues(tx, id, changes);
-        await settleReview(tx, id, revision);
+        await settleReview(tx, id, revision, markdown);
         if (changes.added.length || changes.changed.length || changes.gone.length)
             await tellProjects(tx, organizationId);
     });

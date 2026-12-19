@@ -22,7 +22,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'Atlas', $1)`, [
         organizationId,
     ]);

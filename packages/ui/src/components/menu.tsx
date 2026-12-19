@@ -17,6 +17,7 @@ import {
     MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { cn } from "../libs/cn";
+import { POPUP_GAP } from "../libs/popup";
 import { Icon } from "./icon";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
@@ -24,15 +25,19 @@ type WithClass<T> = Omit<T, "className"> & { className?: string };
 export { createMenuController, Menu, MenuGroup, MenuRadioGroup, MenuSub, MenuTrigger };
 
 const contentClass = cn(
-    "max-h-(--available-height) min-w-56 overflow-y-auto rounded-card border border-edge bg-surface p-1.5 font-display text-ink outline-none",
+    "max-h-(--available-height) min-w-56 overflow-y-auto rounded-card border border-edge bg-surface shadow-float p-1.5 font-display text-ink outline-none",
     "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
     "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
     "motion-reduce:transition-none",
 );
 
 /** Menu content keeps the browser's popover box, so it sets border, padding and background itself. */
-export function MenuContent({ className, ...props }: WithClass<ComponentProps<typeof BaseMenuContent>>) {
-    return <BaseMenuContent className={cn(contentClass, className)} {...props} />;
+export function MenuContent({
+    className,
+    sideOffset = POPUP_GAP,
+    ...props
+}: WithClass<ComponentProps<typeof BaseMenuContent>>) {
+    return <BaseMenuContent sideOffset={sideOffset} className={cn(contentClass, className)} {...props} />;
 }
 
 export function MenuSubContent({

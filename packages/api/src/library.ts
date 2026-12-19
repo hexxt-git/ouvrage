@@ -10,7 +10,7 @@ import {
     type SourceDetails,
 } from "@ouvrage/shared";
 import type { Db } from "./store/db.js";
-import { documentTexts, findDocument } from "./store/documents.js";
+import { documentTexts, findDocument, textsVersion } from "./store/documents.js";
 import {
     librarySources,
     libraryVersion,
@@ -21,7 +21,8 @@ import {
 
 const FOUND_MAX = 8;
 
-type Own = Text & { origin: Passage["origin"]; here: boolean };
+/** `documentId` is null for a source of the knowledge base. */
+type Own = Text & { documentId: string | null; projectIds: string[] };
 /** How much more a match counts when it is about the project at hand. */
 const HERE = 1.25;
 
@@ -54,6 +55,42 @@ async function libraryIndex(db: Db, organizationId: string): Promise<LibraryInde
               );
     indexes.set(organizationId, { version, made });
     if (indexes.size > INDEXES_MAX) indexes.delete(indexes.keys().next().value!);
+    return made;
+}
+
+/** The same with the workspace's documents, for the agent. */
+const owns = new Map<string, { version: string; made: ReturnType<typeof index<Own>> }>();
+
+async function ownIndex(db: Db, organizationId: string) {
+    const version = (
+        await Promise.all([libraryVersion(db, organizationId), textsVersion(db, organizationId)])
+    ).join("/");
+    const known = owns.get(organizationId);
+    owns.delete(organizationId);
+    let made = known?.version === version ? known.made : undefined;
+    if (!made) {
+        const [sources, documents] = await Promise.all([
+            sourceTexts(db, organizationId),
+            documentTexts(db, organizationId),
+        ]);
+        made = index<Own>([
+            ...sources.map((source) => ({
+                ...sourceToSearch(source),
+                documentId: null,
+                projectIds: source.projectIds,
+            })),
+            ...documents.map(({ id, title, kind, markdown, project }) => ({
+                href: tagLink({ type: "document", id, title, kind, project }).href,
+                title,
+                markdown,
+                keywords: [project.name],
+                documentId: id,
+                projectIds: [project.id],
+            })),
+        ]);
+    }
+    owns.set(organizationId, { version, made });
+    if (owns.size > INDEXES_MAX) owns.delete(owns.keys().next().value!);
     return made;
 }
 
@@ -132,40 +169,24 @@ export function libraryFor(
         except?: string;
     },
 ): Library {
-    const own = async (): Promise<Own[]> => {
-        const [sources, documents] = await Promise.all([
-            sourceTexts(db, organizationId),
-            documentTexts(db, organizationId, except),
-        ]);
-        return [
-            ...sources.map((source) => ({
-                ...sourceToSearch(source),
-                origin: "company" as const,
-                here: source.projectIds.includes(projectId),
-            })),
-            ...documents.map(({ id, title, kind, markdown, project }) => ({
-                href: tagLink({ type: "document", id, title, kind, project }).href,
-                title,
-                markdown,
-                keywords: [project.name],
-                origin: project.id === projectId ? ("project" as const) : ("workspace" as const),
-                here: project.id === projectId,
-            })),
-        ];
-    };
     /** One run asks many times; what it looks in hardly changes meanwhile. */
-    let indexed: ReturnType<typeof index<Own>> | undefined;
+    let indexed: ReturnType<typeof ownIndex> | undefined;
     return {
         async search(query) {
-            indexed ??= index(await own());
+            indexed ??= ownIndex(db, organizationId);
+            const here = ({ projectIds }: Own) => projectIds.includes(projectId);
+            const originOf = (of: Own): Passage["origin"] =>
+                of.documentId === null ? "company" : here(of) ? "project" : "workspace";
             const passages = [
-                ...search(indexed, query, { limit: FOUND_MAX * 2 })
+                // One document has many passages: those of the one at hand must not crowd out the others.
+                ...search(await indexed, query, { limit: FOUND_MAX * 4 })
+                    .filter(({ of }) => !except || of.documentId !== except)
                     .map(({ of, score, ...match }) => ({
                         ...match,
-                        score: of.here ? score * HERE : score,
+                        score: here(of) ? score * HERE : score,
                         href: of.href,
                         title: of.title,
-                        origin: of.origin,
+                        origin: originOf(of),
                     }))
                     .sort((one, other) => other.score - one.score),
                 ...searchEntries(locale, query, FOUND_MAX).map(({ of, ...match }) => ({

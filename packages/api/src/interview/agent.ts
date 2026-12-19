@@ -7,12 +7,13 @@ import { questionEmail } from "../emails.js";
 import { publicUrl } from "../env.js";
 import { logger } from "../logger.js";
 import { scheduleReview } from "../review.js";
-import { deleteInterview, lockInterview } from "../store/interviews.js";
+import { deleteInterview, lockInterview, saveInterviewState } from "../store/interviews.js";
 import { unknownQuestion, type HeldInterview } from "./desk.js";
 import { keepDocument } from "./document.js";
 import { draftSoon, resumeDraft, soFar, writeDraft } from "./drafting.js";
 import { checkAnswerFiles, checkFiles, entryText, readUploads, textsOf } from "./files.js";
 import {
+    close,
     hasChanged,
     isSettled,
     keepTyped,
@@ -34,9 +35,19 @@ import { think, THINK_AT_MOST_MS } from "./thinking.js";
 /** Less than the proxy in front of the server waits for an answer. */
 const FINISH_WAIT_MS = 45_000;
 
-/** The interview the agent holds. Its calls to the model are in `thinking.ts` and `drafting.ts`. */
-export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: string): HeldInterview {
-    const { db, organizationId, userId } = desk;
+const written = () => new TRPCError({ code: "CONFLICT", message: "The document is written." });
+
+/**
+ * The interview the agent holds, `userId`'s. Its calls to the model are in `thinking.ts` and `drafting.ts`. Once it
+ * is a document, only what is typed is still taken in here: `questions.ts` does the rest.
+ */
+export function heldByAgent(
+    desk: Desk,
+    project: ProjectDetails,
+    interviewId: string,
+    userId = desk.userId,
+): HeldInterview {
+    const { db, organizationId } = desk;
     const key = { organizationId, userId, projectId: project.id, interviewId };
     if (!desk.agent.configured())
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The agent is not configured." });
@@ -83,6 +94,7 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
         const state = await changeQuestion(
             questionId,
             (state) => {
+                if (state.documentId) throw written();
                 act(state);
                 owe(state);
             },
@@ -105,6 +117,7 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
     return {
         async read(locale) {
             const state = (await loadState(db, key)) ?? newState(locale);
+            if (state.documentId) return read(state);
             speak(state, locale);
             if (state.owed || state.reading.length || state.filling) think(desk, key);
             else resumeDraft(desk, key);
@@ -118,6 +131,8 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
                 (state) => {
                     speak(state, locale);
                     keepTyped(state, questionId, typed, answer);
+                    const step = stepOf(state, questionId);
+                    if (state.documentId && answer && step?.answer) step.late = true;
                     toRead(state, files, false);
                 },
                 { locale, quiet: true },
@@ -130,7 +145,7 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
         async rethink() {
             const stored = await loadState(db, key);
             if (!stored) return read(newState("fr"));
-            if (!hasChanged(stored)) return read(stored);
+            if (stored.documentId || !hasChanged(stored)) return read(stored);
             const state = await changeOwn(db, key, stored.locale, owe);
             think(desk, key);
             return read(state);
@@ -169,12 +184,7 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
             );
             if (again) return after;
             const { prompt } = after.steps.find(({ question }) => question.id === questionId)!.question;
-            sendQuestion(desk, people, {
-                locale: after.locale,
-                projectName: project.name,
-                prompt,
-                url: `${publicUrl()}/app/projects/${encodeURIComponent(project.id)}/answer/${id}`,
-            });
+            sendQuestion(desk, people, { locale: after.locale, project, prompt, id });
             return after;
         },
 
@@ -220,6 +230,7 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
         async attach(files, locale) {
             const uploads = await checkFiles(desk, files);
             const state = await changeOwn(db, key, locale, (state) => {
+                if (state.documentId) throw written();
                 speak(state, locale);
                 state.unread = [];
                 toRead(state, uploads, true);
@@ -237,17 +248,31 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
         },
 
         async restart() {
-            return read(await changeOwn(db, key, "fr", ({ locale }) => newState(locale)));
+            return read(
+                await changeOwn(db, key, "fr", ({ locale, documentId }) => {
+                    if (documentId) throw written();
+                    return newState(locale);
+                }),
+            );
         },
 
         discard: () =>
             db.transaction(async (tx) => {
                 await lockInterview(tx, key);
                 const state = await loadState(tx, key);
-                if (!state) return;
+                if (!state || state.documentId) return;
                 await deleteInterview(tx, key);
                 await tell(tx, key, state);
             }),
+
+        async leave() {
+            const state = await loadState(db, key);
+            if (!state?.draft?.length || state.documentId) return;
+            const become = async () => {
+                while (!(await this.finish()));
+            };
+            become().catch((error: unknown) => logger.error("interview: it stays in preparation", { error }));
+        },
 
         async finish() {
             const late = setTimeout(FINISH_WAIT_MS, "late" as const, { ref: false });
@@ -256,12 +281,14 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
                     await lockInterview(tx, key);
                     const state = await loadState(tx, key);
                     if (!state?.title || !state.kind) throw new TRPCError({ code: "PRECONDITION_FAILED" });
+                    if (state.documentId) return { id: state.documentId, title: state.title };
                     if (state.drafted !== state.revision) return null;
-                    await deleteInterview(tx, key);
-                    await tell(tx, key, state);
                     const { title, kind, draft } = state;
                     const kept = await keepDocument(tx, desk, project, { title, kind, draft });
                     await scheduleReview(tx, kept.id, { soon: true });
+                    close(state, kept.id);
+                    await saveInterviewState(tx, key, state);
+                    await tell(tx, key, state, state);
                     return kept;
                 });
                 if (document) return document;
@@ -281,11 +308,22 @@ export function heldByAgent(desk: Desk, project: ProjectDetails, interviewId: st
 }
 
 /** Not awaited: the question is on the project's page whether the emails leave or not. */
-function sendQuestion(
+export function sendQuestion(
     { email, session }: Desk,
     people: Person[],
-    about: { locale: Locale; projectName: string; prompt: string; url: string },
+    {
+        locale,
+        project,
+        prompt,
+        id,
+    }: { locale: Locale; project: Pick<ProjectDetails, "id" | "name">; prompt: string; id: string },
 ) {
+    const about = {
+        locale,
+        projectName: project.name,
+        prompt,
+        url: `${publicUrl()}/app/projects/${encodeURIComponent(project.id)}/answer/${id}`,
+    };
     for (const person of people)
         void email
             .send(questionEmail({ ...about, to: person.email, askerName: session.user.name }))

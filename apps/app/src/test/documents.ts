@@ -1,11 +1,14 @@
 import type {
     AskAssistantInput,
     AssistantEvent,
+    DetailId,
+    Answer,
     DocumentDetails,
+    DocumentQuestion,
     DocumentStatus,
     EditState,
 } from "@ouvrage/shared";
-import { inPieces, sampleDocumentStore } from "@ouvrage/shared/sample-document";
+import { inPieces, sampleDocument, sampleDocumentStore } from "@ouvrage/shared/sample-document";
 
 const ME = { name: "Amina Haddad", email: "amina@example.com" };
 
@@ -13,10 +16,13 @@ const ME = { name: "Amina Haddad", email: "amina@example.com" };
 export function documentHandlers({
     change,
     pace = 40,
+    questions = [],
 }: {
     /** Starts from a document in another state. */
     change?: (document: DocumentDetails) => DocumentDetails;
     pace?: number;
+    /** What is still to be found out for the document. */
+    questions?: DocumentQuestion[];
 } = {}) {
     const store = sampleDocumentStore();
     const changed = new Set<string>();
@@ -24,7 +30,30 @@ export function documentHandlers({
         if (!answer) throw new Error("not found");
         return answer;
     };
+    let listed = questions;
+    const settle = (input: unknown, patch: (own: DocumentQuestion) => DocumentQuestion | null) => {
+        const { questionId } = input as { questionId: string };
+        listed = listed.flatMap((own) => (own.question.id === questionId ? (patch(own) ?? []) : own));
+        return listed;
+    };
     return {
+        "questions.list": () => listed,
+        "questions.keep": (input: unknown) => {
+            const { value, source } = input as { value: unknown; source: string | null };
+            return settle(input, (own) => ({ ...own, typed: { value, source } }));
+        },
+        "questions.answer": (input: unknown) => {
+            const { answer } = input as { answer: Answer };
+            return settle(input, (own) => ({ ...own, status: "answered", answer, typed: null }));
+        },
+        "questions.send": (input: unknown) => {
+            const { emails } = input as { emails: string[] };
+            const { people } = found(store.get("kora-oran"));
+            const to = people.filter(({ email }) => emails.includes(email));
+            return settle(input, (own) => ({ ...own, status: "waiting", to }));
+        },
+        "questions.drop": (input: unknown) => settle(input, () => null),
+        "questions.look": () => ({ answer: { text: "48 hours", value: "48 hours" } }),
         "documents.get": (input: unknown) => {
             const { id } = input as { id: string };
             const document = found(store.get(id));
@@ -63,6 +92,10 @@ export function documentHandlers({
             const { id, title } = input as { id: string; title: string };
             store.rename(id, title);
         },
+        "documents.setDetail": (input: unknown) => {
+            const { id, field, value } = input as { id: string; field: DetailId; value: string };
+            store.setDetail(id, field, value);
+        },
         "documents.remove": () => {},
         "documents.restore": (input: unknown) => {
             const { id, versionId } = input as { id: string; versionId: string };
@@ -75,13 +108,60 @@ export function documentHandlers({
         },
         "documents.ask": async function* (input: unknown): AsyncGenerator<AssistantEvent> {
             const message = found(store.ask(input as AskAssistantInput));
+            const wait = (times: number) => new Promise((resolve) => setTimeout(resolve, pace * times));
+            for (const step of message.steps ?? []) {
+                yield { type: "step", step: { ...step, found: null } };
+                await wait(20);
+                yield { type: "step", step };
+            }
+            for (const edit of message.edits) {
+                await wait(10);
+                yield { type: "edit", edit };
+            }
             for (const text of inPieces(message.text)) {
-                await new Promise((resolve) => setTimeout(resolve, pace));
+                await wait(1);
                 yield { type: "text", text };
             }
             yield { type: "done", message };
         },
     };
+}
+
+/** One open question of each kind: to answer, sent to a colleague, and answered by one. */
+export function sampleQuestions(): DocumentQuestion[] {
+    const [nadia, yanis] = sampleDocument().people;
+    const rest = { to: [], declined: [], answer: null, typed: null };
+    return [
+        {
+            ...rest,
+            status: "open",
+            question: {
+                id: "payment",
+                prompt: "When is the contractor paid?",
+                help: "The share you hold back is your guarantee.",
+                input: {
+                    type: "shares",
+                    items: ["Advance at signature", "On progress", "At handover"],
+                    unit: "%",
+                    total: 100,
+                    step: 5,
+                },
+            },
+        },
+        {
+            ...rest,
+            status: "waiting",
+            to: [nadia!],
+            question: { id: "beds", prompt: "How many beds open first?", input: { type: "text" } },
+        },
+        {
+            ...rest,
+            status: "answered",
+            to: [yanis!],
+            answer: { text: "Within 4 hours", value: "Within 4 hours" },
+            question: { id: "repair", prompt: "How fast are repairs made?", input: { type: "text" } },
+        },
+    ];
 }
 
 /** The document once the assistant has answered `request` and nobody settled its edits yet. */

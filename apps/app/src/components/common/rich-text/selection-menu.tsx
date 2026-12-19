@@ -11,6 +11,7 @@ import { Button } from "@ouvrage/ui/button";
 import { Icon, type IconName } from "@ouvrage/ui/icon";
 import { Input } from "@ouvrage/ui/input";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@ouvrage/ui/menu";
+import { barAnchor } from "@ouvrage/ui/popup";
 import { Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggle } from "@ouvrage/ui/toolbar";
 import { openLink } from "./links";
 import { blockAt, BLOCKS, blocksIn, type BlockName } from "./blocks";
@@ -97,6 +98,7 @@ export function SelectionMenu({
         editor.view.dispatch(editor.state.tr.setMeta(MENU, "hide"));
     }
 
+    const turnInto = useRef<HTMLButtonElement>(null);
     const appendTo = () => scroller?.current ?? scrollerOf(editor);
     return (
         <>
@@ -152,6 +154,7 @@ export function SelectionMenu({
                         {blocks && !state.inTable && (
                             <Menu>
                                 <ToolbarButton
+                                    ref={turnInto}
                                     render={<MenuTrigger />}
                                     aria-label={t("editor.turnInto", {
                                         name: t(`editor.blocks.${state.block}`),
@@ -161,7 +164,11 @@ export function SelectionMenu({
                                     <Icon name={BLOCKS[state.block].icon} />
                                     <Icon name="chevron-down" className="size-4 text-muted" />
                                 </ToolbarButton>
-                                <MenuContent align="start" sideOffset={8} className="min-w-52">
+                                <MenuContent
+                                    align="start"
+                                    anchor={barAnchor(() => turnInto.current)}
+                                    className="min-w-52"
+                                >
                                     <MenuRadioGroup
                                         value={state.block}
                                         onValueChange={(value) =>
@@ -296,7 +303,7 @@ function LinkForm({
                 onDone();
                 editor.commands.focus();
             }}
-            className="flex w-max items-center gap-1 rounded-card border border-edge bg-surface p-1"
+            className="flex w-max items-center gap-1 rounded-card border border-edge bg-surface p-1 shadow-float"
         >
             <Input
                 ref={input}

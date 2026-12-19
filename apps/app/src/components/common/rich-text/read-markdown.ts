@@ -91,7 +91,7 @@ export class MarkdownReader {
         let gap = "";
         let spaced = 0;
         let settings: { raw: string; said: string } | null = null;
-        const add = (token: Token, raw: string, nodes: Node[]) => {
+        const add = (raw: string, nodes: Node[]) => {
             const source = raw.replace(/\n+$/, "");
             const empty = groups.length ? spaced + Math.max(0, emptyLines(gap)) : 0;
             groups.push({ nodes, source, gap, empty });
@@ -114,15 +114,11 @@ export class MarkdownReader {
                 gap += token.raw;
                 spaced++;
             } else if (token.type === "table") {
-                add(
-                    token,
-                    (settings?.raw ?? "") + token.raw,
-                    this.table(token as Tokens.Table, settings?.said),
-                );
+                add((settings?.raw ?? "") + token.raw, this.table(token as Tokens.Table, settings?.said));
                 settings = null;
             } else {
                 const nodes = this.block(token);
-                if (nodes.length) add(token, token.raw, nodes);
+                if (nodes.length) add(token.raw, nodes);
                 else gap += token.raw;
             }
         }

@@ -28,14 +28,7 @@ const value = z.json().refine((value) => JSON.stringify(value).length <= TYPED_M
 const projectProcedure = organizationProcedure
     .input(z.object({ projectId: id }))
     .use(async ({ ctx, input: { projectId }, next }) => {
-        const { name, email } = ctx.session.user;
-        const project = await findProject(
-            ctx.db,
-            ctx.organizationId,
-            projectId,
-            { name, email },
-            ctx.samples,
-        );
+        const project = await findProject(ctx.db, ctx.organizationId, projectId, ctx.samples);
         if (!project) throw new TRPCError({ code: "NOT_FOUND" });
         if (project.archivedAt)
             throw new TRPCError({ code: "CONFLICT", message: "The project is archived." });
@@ -131,6 +124,11 @@ export const interviewsRouter = router({
     discard: interviewProcedure
         .meta({ audit: false })
         .mutation(({ ctx }): Promise<void> => ctx.interview.discard()),
+
+    /** The page was left: once there is a draft, it becomes a document as it stands. */
+    leave: interviewProcedure
+        .meta({ audit: "document.created" })
+        .mutation(({ ctx }): Promise<void> => ctx.interview.leave()),
 
     /** Turns the answers into a document and closes the interview; null while it is being written: ask again. */
     finish: interviewProcedure
