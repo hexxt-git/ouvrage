@@ -60,6 +60,7 @@ test("facts and every occurrence of a field are kept, each where the document re
     assert.equal(read.fields.latePenalties[0].value, null);
     // The model is told what to look for, from the catalogue.
     assert.match(heard.prompts[0], /performanceBondPercent \(percent\)/);
+    assert.match(heard.prompts[0], /brandNamed \(text\): Each place a requirement names a brand/);
     assert.match(heard.prompts[0], /procedure: the award procedure/);
 });
 

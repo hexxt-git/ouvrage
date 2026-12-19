@@ -1759,6 +1759,7 @@
             }
         },
         "fields": {
+            "brandNamed": "Marque ou produit cité",
             "subject": "Objet",
             "buyerName": "Nom du service contractant",
             "legalReferences": "Visas juridiques",
@@ -1799,9 +1800,14 @@
             "repealed": "{{field}} : cite {{found}}, abrogé ou erroné.",
             "procedure": "Une consultation pour {{amount}} DA, au-delà du seuil de {{threshold}} DA : il faut un appel d'offres.",
             "revisionThreshold": "Un prix révisable sous le seuil de passation.",
-            "revisionShort": "Un prix révisable pour un marché de {{months}} mois, moins de trois."
+            "revisionShort": "Un prix révisable pour un marché de {{months}} mois, moins de trois.",
+            "named": "{{field}} : {{found}}, sans « ou équivalent » ni raison de compatibilité."
         },
         "rules": {
+            "LEG-001": {
+                "title": "Marque ou produit imposé",
+                "why": "Les spécifications ne doivent pas être orientées vers un produit ou un opérateur déterminé (loi 23-12 art. 16). Décrivez le besoin par performances ou par normes, ajoutez « ou équivalent », ou donnez la raison de compatibilité."
+            },
             "LEG-002": {
                 "title": "Critères d'attribution",
                 "why": "Les critères et leur pondération doivent figurer dans le cahier des charges (loi 23-12 art. 53, décret 15-247 art. 78)."
