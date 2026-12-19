@@ -1772,6 +1772,7 @@
             }
         },
         "fields": {
+            "brandNamed": "Brand or product named",
             "subject": "Subject",
             "buyerName": "Buyer's name",
             "legalReferences": "Legal references",
@@ -1812,9 +1813,14 @@
             "repealed": "{{field}}: cites {{found}}, repealed or wrong.",
             "procedure": "A consultation for {{amount}} DA, above the {{threshold}} DA threshold: a call for tenders is needed.",
             "revisionThreshold": "A revisable price below the award threshold.",
-            "revisionShort": "A revisable price for a contract of {{months}} months, under three."
+            "revisionShort": "A revisable price for a contract of {{months}} months, under three.",
+            "named": "{{field}}: {{found}}, with no « or equivalent » and no compatibility reason."
         },
         "rules": {
+            "LEG-001": {
+                "title": "Brand or product imposed",
+                "why": "Specifications must not point to a given product or operator (loi 23-12 art. 16). Describe the need by performance or standard, add « or equivalent », or give the compatibility reason."
+            },
             "LEG-002": {
                 "title": "Award criteria",
                 "why": "The criteria and their weighting must be stated in the cahier des charges (loi 23-12 art. 53, décret 15-247 art. 78)."

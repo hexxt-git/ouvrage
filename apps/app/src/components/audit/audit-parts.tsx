@@ -58,7 +58,8 @@ export function reasonText(t: TFunction, locale: string | undefined, reason: Aud
                 expected: new Intl.ListFormat(locale, { type: "disjunction" }).format(reason.expected),
             });
         case "repealed":
-            return t("audit.reasons.repealed", {
+        case "named":
+            return t(`audit.reasons.${reason.type}`, {
                 field: fieldName(t, reason.field),
                 found: list.format(reason.found),
             });

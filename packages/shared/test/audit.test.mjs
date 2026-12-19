@@ -119,6 +119,35 @@ test("legal references: a required text not cited, or a repealed one cited", () 
     assert.deepEqual(reasons[1].found, ["10-236"]);
 });
 
+test("a brand named in a requirement is an error, unless it allows an equivalent or says it is for compatibility", () => {
+    const found = sound();
+    found.brandNamed = [
+        at("Cisco Catalyst 9200", "Commutateur de marque Cisco Catalyst 9200, 24 ports.", "Article 4"),
+        at("HP ProBook", "Ordinateur portable HP ProBook ou équivalent.", "Article 4"),
+        at(
+            "Microsoft Windows Server",
+            "Microsoft Windows Server, pour la compatibilité avec le parc existant.",
+            "Article 6",
+        ),
+        at("Fortinet", "Pare-feu Fortinet OU EQUIVALENT", "Article 6"),
+    ];
+    const finding = auditReport(facts, found).findings.find(({ rule }) => rule === "LEG-001");
+    assert.equal(finding.severity, "error");
+    assert.deepEqual(finding.reasons, [
+        { type: "named", field: "brandNamed", found: ["Cisco Catalyst 9200"] },
+    ]);
+    assert.deepEqual(finding.places, [
+        { quote: "Commutateur de marque Cisco Catalyst 9200, 24 ports.", section: "Article 4" },
+    ]);
+    assert.equal(
+        auditReport({ ...facts, buyer: "private" }, found).findings.find(({ rule }) => rule === "LEG-001")
+            .severity,
+        "warning",
+    );
+    // No brand at all: the rule holds.
+    assert.ok(auditReport(facts, sound()).passed.some(({ rule }) => rule === "LEG-001"));
+});
+
 test("a consultation above the threshold breaks the procedure rule; services have a lower threshold", () => {
     assert.ok(
         !rules(auditReport({ ...facts, procedure: "consultation", amount: 8_000_000 }, sound())).includes(

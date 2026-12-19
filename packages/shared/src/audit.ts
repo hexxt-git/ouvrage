@@ -121,6 +121,7 @@ export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
 export type AuditEvidence = "law" | "practice" | "reference";
 
 export const AUDIT_RULE_IDS = [
+    "LEG-001",
     "LEG-002",
     "LEG-005",
     "LEG-006",
@@ -154,6 +155,8 @@ export type AuditReason =
     | { type: "differs"; field: AuditFieldId; values: string[]; lot: string | null }
     | { type: "lacks"; field: AuditFieldId; expected: string[] }
     | { type: "repealed"; field: AuditFieldId; found: string[] }
+    /** Named without any of the words that make it acceptable ("ou équivalent", a compatibility). */
+    | { type: "named"; field: AuditFieldId; found: string[] }
     | { type: "procedure"; amount: number; threshold: number }
     | { type: "revision"; aboveThreshold: boolean; durationMonths: number };
 
@@ -183,6 +186,8 @@ type FieldCheck = {
     includes?: string[];
     /** Repealed texts or wrong numbers. */
     forbidden?: string[];
+    /** Each occurrence is a fault unless its passage says one of these (compared without accents or case). */
+    unless?: string[];
 };
 
 export type AuditField = {
@@ -196,6 +201,7 @@ export type AuditField = {
 };
 
 export const AUDIT_FIELD_IDS = [
+    "brandNamed",
     "subject",
     "buyerName",
     "legalReferences",
@@ -221,6 +227,13 @@ export const AUDIT_FIELD_IDS = [
 export type AuditFieldId = (typeof AUDIT_FIELD_IDS)[number];
 
 export const AUDIT_FIELDS: AuditField[] = [
+    {
+        id: "brandNamed",
+        type: "text",
+        rule: "LEG-001",
+        check: { unless: ["equivalent", "equivalente", "compatible", "compatibilite", "compatibility"] },
+        hint: "Each place a requirement names a brand, manufacturer, model, product line or catalogue reference (Cisco, Catalyst 9200, HP, Dell, Intel Xeon, Microsoft, Fortinet, a part number). The value is the brand and model. Quote the whole sentence, with any « ou équivalent » or reason it gives. Not the forms the bidders fill in.",
+    },
     {
         id: "subject",
         type: "text",
@@ -375,6 +388,14 @@ export const AUDIT_FIELDS: AuditField[] = [
 ];
 
 export const AUDIT_RULES: AuditRule[] = [
+    {
+        id: "LEG-001",
+        severity: "error",
+        otherwise: "warning",
+        evidence: "law",
+        needs: [],
+        sources: ["procurement/describing-the-need"],
+    },
     {
         id: "LEG-002",
         severity: "error",
@@ -603,18 +624,22 @@ export function auditNumber(value: string | number | null): number | null {
 
 const NUMERIC: AuditFieldType[] = ["number", "percent", "days", "months"];
 
-/** What two values are compared by: their number, or their words without accents, case or punctuation. */
-function sameness(value: string | number, type: AuditFieldType): string {
-    if (NUMERIC.includes(type)) {
-        const number = auditNumber(value);
-        if (number !== null) return String(number);
-    }
-    return String(value)
+/** Words without accents, case or punctuation. */
+const bare = (text: string) =>
+    text
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim();
+
+/** What two values are compared by: their number, or their bare words. */
+function sameness(value: string | number, type: AuditFieldType): string {
+    if (NUMERIC.includes(type)) {
+        const number = auditNumber(value);
+        if (number !== null) return String(number);
+    }
+    return bare(String(value));
 }
 
 const place = ({ quote, section }: AuditOccurrence): AuditPlace => ({ quote, section });
@@ -694,6 +719,21 @@ export function auditReport(facts: AuditFacts, found: AuditFieldsFound): AuditRe
                         ),
                     },
                     wrong.map(place),
+                );
+        }
+        if (check.unless) {
+            const named = values.filter(
+                (own) => !check.unless!.some((word) => bare(said(own)).includes(word)),
+            );
+            if (named.length)
+                report(
+                    field.rule,
+                    {
+                        type: "named",
+                        field: id,
+                        found: [...new Set(named.map(({ value }) => String(value)))],
+                    },
+                    named.map(place),
                 );
         }
         if (check.single && values.length > 1) {
