@@ -66,6 +66,17 @@ export async function ownInterviews<State extends object>(
         .filter((row) => row.demo === demo);
 }
 
+/** The projects where a question sent to this address may wait for its answer. */
+export async function projectsAsking(db: Db, organizationId: string, email: string): Promise<string[]> {
+    const rows: { id: string }[] = await db.query(
+        `SELECT DISTINCT split_part(i."projectId", '/', 1) AS "id" FROM "interview" i
+         WHERE i."organizationId" = $1 AND i."projectId" NOT LIKE 'demo/%'
+           AND jsonb_path_exists(i."state"::jsonb, '$.steps[*].assignees[*] ? (@.email == $email)', $2::jsonb)`,
+        [organizationId, JSON.stringify({ email })],
+    );
+    return rows.map(({ id }) => id);
+}
+
 /** The interviews people have open in a project, with whose each one is. */
 export async function projectInterviews<State extends object>(
     db: Db,

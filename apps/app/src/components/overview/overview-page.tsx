@@ -7,6 +7,7 @@ import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { useTRPC } from "@/trpc";
 import { BannerArt } from "@/components/brand/banner-art";
+import { AskedYou } from "@/components/common/asked-you";
 import { LawNote } from "@/components/common/law";
 import { Figures } from "./figures";
 import { RecentActivity } from "./recent-activity";
@@ -32,6 +33,7 @@ export function OverviewPage() {
         isPending ? <Skeleton className="my-0.5 w-40" /> : data ? text : "\u00a0";
     const percent = new Intl.NumberFormat(locale, { style: "percent" });
     const health = data?.health;
+    const [asked, ...others] = data?.questions ?? [];
 
     return (
         <>
@@ -77,6 +79,14 @@ export function OverviewPage() {
                         )}
                     </div>
                 </section>
+                {asked && (
+                    <section
+                        aria-label={t("overview.questions")}
+                        className="shrink-0 rounded-panel border border-line font-display"
+                    >
+                        <AskedYou project={asked.project.id} question={asked} more={others.length} />
+                    </section>
+                )}
                 <Figures
                     items={[
                         {

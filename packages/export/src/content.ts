@@ -1,7 +1,7 @@
 import { decodeHTMLStrict } from "entities";
 import { Lexer, Marked, type Token, type Tokens } from "marked";
 import { readCallout, readImageWidth, readTableSettings, type Callout } from "@ouvrage/shared";
-import { clean, oneLine, webAddress } from "./text.js";
+import { clean, oneLine, TAG_MARK, webAddress } from "./text.js";
 
 export type Span = {
     text: string;
@@ -120,7 +120,10 @@ function inline(tokens: Token[] | undefined, outer: Marks = {}, escapes = false)
             case "checkbox":
                 return [];
             case "link": {
-                if (isTag(token.href)) return inline(token.tokens, { ...marks, bold: true }, escapes);
+                if (isTag(token.href)) {
+                    const [first, ...rest] = inline(token.tokens, { ...marks, bold: true }, escapes);
+                    return first ? [{ ...first, text: first.text.replace(TAG_MARK, "") }, ...rest] : [];
+                }
                 const href = webAddress(token.href);
                 return inline(token.tokens, href ? { ...marks, href } : marks, escapes);
             }

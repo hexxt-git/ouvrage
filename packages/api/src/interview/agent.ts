@@ -311,7 +311,7 @@ export function heldByAgent(
                     continue;
                 }
                 if (document) return document;
-                const written = writeDraft(desk, key);
+                const written = writeDraft(desk, key, { waiting: true });
                 // It goes on, and may fail, after this call has given up on it.
                 written.catch(() => {});
                 try {

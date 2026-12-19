@@ -124,7 +124,7 @@ test("Markdown is read as the editor means it", () => {
 
 test("tags are bold text, links keep only addresses a reader may open", () => {
     const { blocks } = readContent(
-        "[@A](person:a%40example.com) [k](knowledge:k1) [bad](javascript:alert) [ok](https://example.com)",
+        "[@A](person:a%40example.com) [#k](knowledge:k1)[bad](javascript:alert) [ok](https://example.com)",
         "x",
     );
     const spans = blocks[0].text.filter((span) => span.text.trim());
@@ -436,7 +436,7 @@ test("files are named after the document, and Markdown loses the tags' addresses
         "md",
     );
     assert.equal(file.name, "Étude a b v2.md");
-    assert.equal(new TextDecoder().decode(file.bytes), "# Étude: a/b?\n\nSee **#Fleet**.\n");
+    assert.equal(new TextDecoder().decode(file.bytes), "# Étude: a/b?\n\nSee **Fleet**.\n");
     assert.equal(
         (await exportDocument({ ...INPUT, title: "...", version: null }, "pdf")).name,
         "document.pdf",

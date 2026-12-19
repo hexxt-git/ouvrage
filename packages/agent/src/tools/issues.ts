@@ -49,7 +49,7 @@ How to use report_issues:
 - suggestion: the exact text that takes the place of the quote, in the same language and style, that fits in the sentence around it as it is. Plain text. When something is absent, the Markdown to add at the end of the section. It holds no comment, no blank to fill in, no figure or fact of your own: only what the documents, the company's rules or the library give. When only people can decide, null, and the explanation says what they have to decide.
 - against: for a contradiction with another document, its address, the heading and the passage, copied the same way. For one inside the document, null, and quote the other side in the explanation.
 - summary: what is wrong, under 70 characters, concrete: "Delivery in 4 months, but 6 in the calendar".
-- explanation: one to three plain sentences: why it matters here, and the arithmetic or the rule behind it. Cite the passage of the library when a rule comes from it. ${CITE_RULE}
+- explanation: one to three plain sentences: why it matters here, and the arithmetic or the rule behind it. It is final: work it out before you write it, with no second thoughts, no "no, see". Name a section of this document by its heading; a tag only leads to another document or to the library. Cite the passage of the library when a rule comes from it. ${CITE_RULE}
 - Write in the language of the document.
 
 clear_issues takes an issue off the list, by its id, once the text settles it, with the words that do. One whose passage is gone goes by itself, and one people dismissed stays dismissed.`;

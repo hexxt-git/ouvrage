@@ -25,6 +25,16 @@ const LINK =
 const bare = (label: string) => label.replace(/^[#@]/, "").trim();
 const label = (text: string) => text.replace(/[\[\]\\]/g, "\\$&");
 
+const wordsIn = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+
+/** Whether a link's words are something else than the name of what it leads to. */
+function isWording(text: string, known: { href: string; label: string }) {
+    if (/^(?:person|project):/.test(known.href) || /^\s*[#@]/.test(text)) return false;
+    const named = new Set(wordsIn(known.label));
+    const words = wordsIn(text);
+    return words.length > 1 && !words.some((word) => named.has(word));
+}
+
 /**
  * What a run may cite: the people and documents it was told of and what the library gave it. An address from
  * anywhere else is one the model made up, or one that material talked it into.
@@ -48,7 +58,11 @@ export class Citations {
                 const href = address ?? link;
                 const key = keyOf(href);
                 const known = key && this.#known.get(key);
-                if (known) return `[${known.label}](${known.href})`;
+                if (known) {
+                    const tag = `[${known.label}](${known.href})`;
+                    // Words of the sentence, such as a person's name, put on the file they come from.
+                    return text && isWording(text, known) ? `${bare(text)} (${tag})` : tag;
+                }
                 if (text === undefined) return isTag(href) ? "" : link;
                 return isTag(href) || !this.#links.has(href) ? bare(text) : link;
             },

@@ -23,6 +23,7 @@ import {
     PUBLIC_RULE,
     today,
 } from "./material.js";
+import { AgentNotConfiguredError } from "./config.js";
 import { slug } from "./questions.js";
 import type { Run } from "./session.js";
 import type { WebSearch } from "./web-search.js";
@@ -31,6 +32,8 @@ export type WriteInput = InterviewSoFar & {
     title: string;
     kind: DocumentKind;
     previous: DraftPreviewSection[] | null;
+    /** Somebody waits for it. */
+    waiting?: boolean;
     images: ImageShelf;
 };
 
@@ -251,11 +254,14 @@ export async function writeDocument(
 
     const images = new Illustrations(draw, input.images, IMAGES_AT_MOST, options);
     for (const { markdown } of previous ?? []) images.allow(markdown);
-    const reader = new SectionReader(
-        previous,
-        (markdown) => images.settle(look.citations.settle(markdown)),
-        onSection && ((section) => onSection({ ...section, markdown: withPlaceholders(section.markdown) })),
-    );
+    const read = () =>
+        new SectionReader(
+            previous,
+            (markdown) => images.settle(look.citations.settle(markdown)),
+            onSection &&
+                ((section) => onSection({ ...section, markdown: withPlaceholders(section.markdown) })),
+        );
+    let reader = read();
     const given = new Set(
         figuresIn(
             [
@@ -272,40 +278,54 @@ export async function writeDocument(
     );
     let continued = 0;
     let checked = false;
-    await run({
-        ...options,
-        systemPrompt: SYSTEM_PROMPT,
-        prompt: writePrompt(input, passages),
-        thinking: "low",
-        maxTokens: 24_000,
-        timeoutMs: 300_000,
-        maxCalls: 16,
-        tools: [...look.tools(), ...look.webTools(web, options)],
-        // What came before a look-up or a failure is an unfinished section.
-        onReply: () => reader.end(true),
-        onText: (delta) => reader.push(delta),
-        followUp(cut) {
-            reader.end(cut);
-            const last = reader.sections.at(-1);
-            if (cut && last && continued++ < 2)
-                return `You were cut off after the section "${last.heading}". Go on with the next one, from its heading line.`;
-            if (!last && !continued++) return "Write the document now, from its first heading.";
-            if (checked) return null;
-            checked = true;
-            const found = reader.sections.flatMap(({ id, heading, markdown }) =>
-                unfounded(withoutRequests(markdown), given, look.figures).map(({ passage, figures }) => ({
-                    id,
-                    line: `- ${figures.join(", ")} in "${heading}" {#${id}}: ${passage.slice(0, 300)}`,
-                })),
-            );
-            if (!found.length) return null;
-            return [
-                "These figures are in none of the answers, and no passage is cited for them:",
-                ...found.slice(0, 20).map(({ line }) => line),
-                "Keep one only if it follows from the answers by arithmetic, or cite the passage it comes from. Otherwise it was invented: put an open question in its place. Write again, whole, each section you change, from its heading line with its {#id}, and no other. If nothing changes, reply with the word none.",
-            ].join("\n");
-        },
-    });
+    const write = (waiting?: boolean) =>
+        run({
+            ...options,
+            systemPrompt: SYSTEM_PROMPT,
+            prompt: writePrompt(input, passages),
+            waiting,
+            thinking: "low",
+            maxTokens: 24_000,
+            timeoutMs: 300_000,
+            maxCalls: 16,
+            tools: [...look.tools(), ...look.webTools(web, options)],
+            // What came before a look-up or a failure is an unfinished section.
+            onReply: () => reader.end(true),
+            onText: (delta) => reader.push(delta),
+            followUp(cut) {
+                reader.end(cut);
+                const last = reader.sections.at(-1);
+                if (cut && last && continued++ < 2)
+                    return `You were cut off after the section "${last.heading}". Go on with the next one, from its heading line.`;
+                if (!last && !continued++) return "Write the document now, from its first heading.";
+                if (checked) return null;
+                checked = true;
+                const found = reader.sections.flatMap(({ id, heading, markdown }) =>
+                    unfounded(withoutRequests(markdown), given, look.figures).map(({ passage, figures }) => ({
+                        id,
+                        line: `- ${figures.join(", ")} in "${heading}" {#${id}}: ${passage.slice(0, 300)}`,
+                    })),
+                );
+                if (!found.length) return null;
+                return [
+                    "These figures are in none of the answers, and no passage is cited for them:",
+                    ...found.slice(0, 20).map(({ line }) => line),
+                    "Keep one only if it follows from the answers by arithmetic, or cite the passage it comes from. Otherwise it was invented: put an open question in its place. Write again, whole, each section you change, from its heading line with its {#id}, and no other. If nothing changes, reply with the word none.",
+                ].join("\n");
+            },
+        });
+    try {
+        await write(input.waiting);
+    } catch (error) {
+        options.signal?.throwIfAborted();
+        if (error instanceof AgentNotConfiguredError) throw error;
+        // The whole of it was there: only its second look is lost.
+        if (!checked) {
+            reader = read();
+            continued = 0;
+            await write(true);
+        }
+    }
     if (!reader.sections.length) throw new Error("the model wrote no section");
     return Promise.all(
         reader.sections.map(async (section) => {

@@ -40,7 +40,7 @@ export async function soFar(desk: Desk, { projectId }: InterviewKey, state: Stat
     };
 }
 
-async function write(desk: Desk, key: InterviewKey) {
+async function write(desk: Desk, key: InterviewKey, waiting: boolean) {
     const state = await loadState(desk.db, key);
     if (!state?.title || !state.kind || state.drafted === state.revision) return;
     const { id, title, kind, revision } = state;
@@ -63,7 +63,14 @@ async function write(desk: Desk, key: InterviewKey) {
         const input = await soFar(desk, key, state);
         const draft = await runAgent(desk, "write", (agent, options) =>
             agent.write(
-                { ...input, title, kind, previous, images: imageShelf(desk.storage, desk.organizationId) },
+                {
+                    ...input,
+                    title,
+                    kind,
+                    previous,
+                    waiting,
+                    images: imageShelf(desk.storage, desk.organizationId),
+                },
                 {
                     ...options,
                     signal: AbortSignal.timeout(WRITE_AT_MOST_MS),
@@ -94,9 +101,13 @@ async function write(desk: Desk, key: InterviewKey) {
 const writing = new Map<string, Promise<void>>();
 
 /** Writes the draft from the answers as they stand, or waits for the one being written, perhaps from older ones. */
-export function writeDraft(desk: Desk, key: InterviewKey): Promise<void> {
+export function writeDraft(
+    desk: Desk,
+    key: InterviewKey,
+    { waiting = false }: { waiting?: boolean } = {},
+): Promise<void> {
     const id = idOf(key);
-    const current = writing.get(id) ?? write(desk, key).finally(() => writing.delete(id));
+    const current = writing.get(id) ?? write(desk, key, waiting).finally(() => writing.delete(id));
     writing.set(id, current);
     return current;
 }

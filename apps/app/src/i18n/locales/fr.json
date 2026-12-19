@@ -455,7 +455,10 @@
         "approved": "Cahiers approuvés",
         "approvedNote_one": "sur {{count}} dans vos projets",
         "approvedNote_other": "sur {{count}} dans vos projets",
-        "health": "Qualité moyenne : {{score}}"
+        "health": "Qualité moyenne : {{score}}",
+        "questions": "Questions pour vous",
+        "moreQuestions_one": "{{count}} autre ensuite",
+        "moreQuestions_other": "{{count}} autres ensuite"
     },
     "projects": {
         "title": "Projets",

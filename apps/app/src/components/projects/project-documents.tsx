@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { EditedDocument, OpenInterview, ProjectDetails, ProjectQuestion } from "@ouvrage/shared";
-import { buttonClass } from "@ouvrage/ui/button";
-import { Avatar } from "@ouvrage/ui/table";
+import { AskedYou } from "@/components/common/asked-you";
 import { CardEmpty, CardList } from "@/components/common/card";
 import { timeAgo } from "@/libs/time-ago";
 import { DocumentIcon } from "./document-icon";
@@ -27,7 +26,9 @@ export function ProjectDocuments({ project }: { project: ProjectDetails }) {
     return (
         <CardList>
             {asked.map((question) => (
-                <QuestionRow key={question.id} project={id} question={question} />
+                <li key={question.id} className="border-b border-table-line last:border-b-0">
+                    <AskedYou project={id} question={question} />
+                </li>
             ))}
             {interviews.map((interview) => (
                 <li key={interview.id} className={itemClass}>
@@ -53,39 +54,6 @@ export function ProjectDocuments({ project }: { project: ProjectDetails }) {
                 </li>
             ))}
         </CardList>
-    );
-}
-
-function QuestionRow({
-    project,
-    question: { id, prompt, title, from },
-}: {
-    project: string;
-    question: ProjectQuestion;
-}) {
-    const { t } = useTranslation();
-    const { name } = from;
-    const label = t("interview.end.answer");
-    return (
-        <li className="flex items-center gap-3.5 border-b border-table-line px-5.5 py-3 last:border-b-0">
-            <Avatar {...from} className="size-8 text-[11px]" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={titleClass} title={prompt}>
-                    {prompt}
-                </span>
-                <span className={noteClass}>
-                    {title ? t("projects.asksYouFor", { name, title }) : t("projects.asksYou", { name })}
-                </span>
-            </span>
-            <Link
-                to="/projects/$id/answer/$askId"
-                params={{ id: project, askId: id }}
-                aria-label={`${label}: ${prompt}`}
-                className={buttonClass("outline", "md", "shrink-0")}
-            >
-                {label}
-            </Link>
-        </li>
     );
 }
 

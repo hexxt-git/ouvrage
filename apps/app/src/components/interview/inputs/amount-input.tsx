@@ -37,7 +37,6 @@ export function AmountInput({ input, value, onChange, labelledBy }: InputProps<"
             locale={locale}
             value={value[index] ?? null}
             onValueChange={(number) => type(index, number)}
-            onValueCommit={() => range && touched && onChange(value.toSorted((a, b) => a - b))}
             className="h-14 w-36"
             inputClassName="px-4 text-2xl font-bold tracking-[-0.01em]"
         />
@@ -45,7 +44,14 @@ export function AmountInput({ input, value, onChange, labelledBy }: InputProps<"
 
     return (
         <div role="group" aria-labelledby={labelledBy} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-base font-medium text-muted">
+            <div
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-base font-medium text-muted"
+                onBlur={({ currentTarget, relatedTarget }) => {
+                    // Put in order only once both are typed: between the two, the ends would swap under the cursor.
+                    if (!range || !touched || currentTarget.contains(relatedTarget)) return;
+                    if (value[0]! > value[1]!) onChange(value.toSorted((a, b) => a - b));
+                }}
+            >
                 {field(0, range ? t("interview.amount.from", { unit }) : undefined)}
                 {range && (
                     <>

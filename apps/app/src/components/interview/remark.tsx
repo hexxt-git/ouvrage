@@ -40,7 +40,7 @@ export function Said({
                     <Musing about="look" label={t("interview.say.reading")} />
                 )
             ) : (
-                <div className="max-w-[94%] self-start rounded-[18px] rounded-es-[5px] bg-hover px-4 py-2.5">
+                <div className="max-w-[94%] self-start">
                     {status === "failed" ? (
                         <p className="font-sans text-[15px] leading-5.5 text-ink">
                             {t("interview.say.failed")}

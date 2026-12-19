@@ -6,14 +6,36 @@ import { commonPairs } from "./diff";
 
 type Placed = { node: Node; from: number; to: number; text: string };
 
-/** Changes only what differs between two blocks, so that a caret elsewhere in the block stays. */
-function changeInside(tr: Transaction, { node, from }: Placed, next: Node) {
-    const start = node.content.findDiffStart(next.content);
-    if (start === null) return;
-    const end = node.content.findDiffEnd(next.content)!;
-    const overlap = Math.max(0, start - Math.min(end.a, end.b));
+/**
+ * Changes only what differs between two blocks, so that a caret elsewhere in the block stays. It goes down to each line
+ * by itself: ProseMirror would fit one slice across several cells into other columns.
+ */
+function changeInside(tr: Transaction, { node, from }: Pick<Placed, "node" | "from">, next: Node) {
     const inside = from + 1;
-    tr.replace(inside + start, inside + end.a + overlap, next.slice(start, end.b + overlap));
+    if (node.isTextblock) {
+        const start = node.content.findDiffStart(next.content);
+        if (start === null) return;
+        const end = node.content.findDiffEnd(next.content)!;
+        const overlap = Math.max(0, start - Math.min(end.a, end.b));
+        tr.replace(inside + start, inside + end.a + overlap, next.slice(start, end.b + overlap));
+        return;
+    }
+    const [old, fresh] = [node.children, next.children];
+    let start = 0;
+    while (start < old.length && start < fresh.length && old[start]!.eq(fresh[start]!)) start++;
+    let [end, endFresh] = [old.length, fresh.length];
+    while (end > start && endFresh > start && old[end - 1]!.eq(fresh[endFresh - 1]!)) {
+        end--;
+        endFresh--;
+    }
+    const positions = [inside];
+    for (const child of old) positions.push(positions.at(-1)! + child.nodeSize);
+    const alike =
+        end === endFresh && old.slice(start, end).every((child, at) => child.sameMarkup(fresh[start + at]!));
+    if (!alike) tr.replaceWith(positions[start]!, positions[end]!, fresh.slice(start, endFresh));
+    else
+        for (let at = end - 1; at >= start; at--)
+            changeInside(tr, { node: old[at]!, from: positions[at]! }, fresh[at]!);
 }
 
 /**

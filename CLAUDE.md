@@ -320,7 +320,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   reads a TanStack virtualizer needs `"use no memo"`: it is a mutable object.
 - Anything that scrolls is `relative`: `sr-only` text is absolutely positioned, escapes a static scroller and makes
   the whole document scroll.
-- `/overview` reads `overview.get`; its recent activity is the top of the workspace log.
+- `/overview` reads `overview.get`; a question a colleague sent to the reader stands above its figures (`AskedYou`); its recent activity is the top of the workspace log.
 - `/documents` (`components/documents`): every document outside archived projects, in a table like Team's
   (`documents.list`). Gotcha: tRPC's infinite queries send an input of their own called `direction`; never name one that.
 - A project's page manages it: people (`ProjectPeople`, saved as its list closes; questions can only be sent to them),
@@ -342,10 +342,11 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   The chat on the left (resized, hidden), the text at 800px on the right, under a strip of the document's details; the outline is marks
   at the edge that open into names on hover. No tabs (the user's call). Issues are listed, a line each, in one island with the
   files and the input (`chat-issues.tsx`), open by default. What is proposed, by an issue or by the assistant, is shown once (the user's call: no
-  popover, no bar, no diff in the chat): `review.ts`, the ProseMirror plugin that keeps issues on their passages, strikes the old words and
+  popover, no bar): `review.ts`, the ProseMirror plugin that keeps issues on their passages, strikes the old words and
   writes the new ones in the sentence, and only whole passages to add are green blocks. One is settled at a time, on the strip under its
-  line (`SettleLine`: `settle-issue.tsx`, `changes.tsx`), whose words share a line with the buttons only when they fit. The answer lists what
-  changes without the diff. What is missing has no words to underline: `Gaps` writes it where it should be. What one sends goes to the top
+  line (`SettleLine`: `settle-issue.tsx`, `changes.tsx`), whose words share a line with the buttons only when they fit. The answer shows each change under its section's name, the old
+  line and the new one cut to the words around it (`proposed-changes.tsx`); its own words are plain text. Never a background inside a
+  background there (the user's call). What is missing has no words to underline: `Gaps` writes it where it should be. What one sends goes to the top
   of the chat, its answer under it. The assistant suggests no requests (the user's call; `document.suggestions` is an unused column). `?version=` opens the history.
   An image's width counts on a page `TEXT_WIDTH` wide and is drawn as a share of the text, except in a cell.
   The browser's spellcheck is off in it and in notes: the review does that (the user's call).

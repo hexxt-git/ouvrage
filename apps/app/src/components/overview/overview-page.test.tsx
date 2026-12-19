@@ -122,6 +122,29 @@ test("a falling score and a workspace with nothing in it read correctly", async 
     expect(screen.getByText("No open issues.")).toBeTruthy();
 });
 
+test("a colleague's question waits on the overview, with how many more there are", async () => {
+    const question = (id: string) => ({
+        id,
+        prompt: `Which site opens first, ${id}?`,
+        title: "Depot",
+        from: { name: "Amina", email: "amina@example.com" },
+        project: { id: "p1", name: "Fleet" },
+    });
+    show({
+        health: null,
+        caught: 0,
+        approved: 0,
+        documents: 0,
+        requirements: 0,
+        awaiting: 0,
+        issues: [],
+        questions: [question("a"), question("b")],
+    });
+    const card = await screen.findByRole("region", { name: "Questions for you" });
+    expect(within(card).getByText("Amina asks you, for “Depot” · 1 more after it")).toBeTruthy();
+    expect(within(card).getByRole("link").getAttribute("href")).toBe("/projects/p1/answer/a");
+});
+
 test("contradictions have a filter of their own once there are some, and a score without a past says only itself", async () => {
     show({
         health: { score: 92, change: null },

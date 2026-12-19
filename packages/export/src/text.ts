@@ -43,6 +43,9 @@ export function isRightToLeft(text: string) {
     return share > (letters[0] && isArabic(letters[0]) ? 0.5 : 0.8);
 }
 
+/** Before the name of a project, a document or a source: it means something in the app only. */
+export const TAG_MARK = /^#/;
+
 /** An address a reader may click: anything else in a document stays plain text. */
 export function webAddress(href: string): string | undefined {
     if (!URL.canParse(href)) return undefined;

@@ -94,6 +94,10 @@ export function playing(...turns) {
                 const turn = turns.shift();
                 if (turn === undefined) throw new Error("the model was called once too often");
                 input.onReply?.();
+                if (turn.fails) {
+                    for (const piece of turn.fails.match(/[\s\S]{1,7}/g)) input.onText?.(piece);
+                    throw new Error("the provider went away");
+                }
                 if (typeof turn === "string") {
                     for (const piece of turn.match(/[\s\S]{1,7}/g) ?? []) input.onText?.(piece);
                     over = true;

@@ -94,6 +94,22 @@ test("a section that stays is the one of before, word for word", async () => {
     assert.match(heard.prompts[0], /## Objet \{#purpose\}/);
 });
 
+test("a draft cut off by a failure is written again, and one that was whole is kept", async () => {
+    const whole = "## Objet {#purpose}\n60 camions.\n\n## Délais {#dates}\nEn mars.";
+    const cut = playing({ fails: "## Autre {#other}\nPerdu.\n\n## Dél" }, whole);
+    assert.deepEqual(
+        (await cut.agent.write(writing())).map(({ id }) => id),
+        ["purpose", "dates"],
+    );
+    assert.deepEqual(
+        cut.heard.runs.map(({ waiting }) => Boolean(waiting)),
+        [false, true],
+    );
+    const late = playing("## Pénalités {#late}\nPlafond de 12 %.", { fails: "## Pén" });
+    assert.equal((await late.agent.write(writing())).length, 1);
+    await assert.rejects(playing({ fails: "x" }, { fails: "x" }).agent.write(writing()), /went away/);
+});
+
 test("an invented figure is sent back once, and only its section is written again", async () => {
     const { agent, heard } = playing(
         "## Objet {#purpose}\n60 camions.\n\n## Pénalités {#late}\nPlafond de 12 %.",
@@ -404,6 +420,14 @@ test("words that stand twice are refused, a list becomes a table only whole", as
         blocks: true,
     });
     assert.deepEqual([edits[1].before, edits[1].after], ["{#users}", ""]);
+});
+
+test("a person's name put on a file's link stays, with the file after it", async () => {
+    const { agent } = playing(
+        "Signé par [Mme Amel Ferhat](knowledge:ouvrage/procurement/guarantees), voir [x](knowledge:ouvrage/procurement/guarantees).",
+    );
+    const { text } = await agent.assist(assisting());
+    assert.equal(text, `Signé par Mme Amel Ferhat (${KNOWN}), voir ${KNOWN}.`);
 });
 
 const WARRANTY = {

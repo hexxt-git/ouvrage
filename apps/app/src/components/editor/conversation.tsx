@@ -220,13 +220,14 @@ const Answer = ({
     onSettle: Settle;
     questions: Questions | null;
 }) => (
-    <div className="flex w-full max-w-[94%] shrink-0 flex-col items-start gap-1.5 self-start [&>[data-bubble]:last-child]:rounded-es-[5px]">
+    <div className="flex w-full max-w-[94%] shrink-0 flex-col items-start gap-2.5 self-start">
         <LookUps steps={steps} />
         <ProposedChanges editor={desk.editor} edits={edits} onSettle={onSettle} />
         {text && (
-            <div data-bubble="" className="max-w-full rounded-[18px] bg-hover px-4 py-2.5">
-                <RichTextView markdown={text} className="text-[15px] leading-5.5 text-pretty text-ink" />
-            </div>
+            <RichTextView
+                markdown={text}
+                className="max-w-full text-[15px] leading-5.5 text-pretty text-ink"
+            />
         )}
         {comparison && <Comparison desk={desk} comparison={comparison} />}
         <AskedQuestions prompts={asked} questions={questions} />

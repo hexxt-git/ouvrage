@@ -1,6 +1,6 @@
 import type { ProjectDocument } from "./documents.js";
 import type { ReviewCategory } from "./editor.js";
-import type { Person, Project } from "./projects.js";
+import type { Person, Project, ProjectQuestion } from "./projects.js";
 
 export const ISSUE_CATEGORIES = ["ambiguity", "missing", "repetition"] as const;
 export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
@@ -33,4 +33,10 @@ export type OverviewData = {
     awaiting: number;
     /** Those still open, the most pressing first. */
     issues: Issue[];
+    /** What colleagues asked the reader and still wait for; absent from samples. */
+    questions?: AskedYou[];
+};
+
+export type AskedYou = Pick<ProjectQuestion, "id" | "prompt" | "title" | "from"> & {
+    project: Pick<Project, "id" | "name">;
 };

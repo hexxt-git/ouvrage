@@ -714,6 +714,13 @@ test(
         assert.ok(emails[0].html.includes(`/app/projects/${projectId}/answer/${sent.id}`));
         assert.equal((await questionsOf(caller(amina), projectId, false)).length, 1);
         assert.equal((await questionsOf(caller(amina), projectId, true)).length, 0);
+        const onOverview = async (who) =>
+            (await caller(who).overview.get()).questions.filter(({ project }) => project.id === projectId);
+        assert.deepEqual(
+            (await onOverview(karim)).map(({ id, from }) => [id, from.email]),
+            [[sent.id, emailOf(amina)]],
+        );
+        assert.deepEqual([await onOverview(amina), await onOverview(stranger)], [[], []]);
 
         const ask = { projectId, id: sent.id };
         const theirs = caller(karim).interviews;

@@ -256,6 +256,8 @@ export type Agent = {
             title: string;
             kind: DocumentKind;
             previous: DraftPreviewSection[] | null;
+            /** Somebody waits for it. */
+            waiting?: boolean;
             images: ImageShelf;
         },
         options?: RunOptions & { onSection?: (section: DraftPreviewSection) => void },

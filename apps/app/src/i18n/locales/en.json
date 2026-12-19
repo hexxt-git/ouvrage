@@ -452,7 +452,10 @@
         "approved": "Documents approved",
         "approvedNote_one": "of {{count}} in your projects",
         "approvedNote_other": "of {{count}} in your projects",
-        "health": "Document health is {{score}}"
+        "health": "Document health is {{score}}",
+        "questions": "Questions for you",
+        "moreQuestions_one": "{{count}} more after it",
+        "moreQuestions_other": "{{count}} more after it"
     },
     "projects": {
         "title": "Projects",

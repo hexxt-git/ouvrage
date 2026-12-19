@@ -4,9 +4,10 @@ import { diffWords } from "./diff";
 /** What is left alone between two changes is shown up to this many characters on each side. */
 const AROUND = 70;
 
-function around(text: string, first: boolean, last: boolean) {
-    const start = first ? "" : text.slice(0, AROUND);
-    const end = last ? "" : text.slice(-AROUND);
+/** What stays between two changes, or before the `first` and after the `last`, cut down to `most` on each side. */
+export function around(text: string, first: boolean, last: boolean, most = AROUND) {
+    const start = first ? "" : text.slice(0, most);
+    const end = last ? "" : text.slice(-most);
     return start.length + end.length >= text.length ? text : `${start}…${end}`;
 }
 

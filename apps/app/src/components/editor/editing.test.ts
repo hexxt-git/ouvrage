@@ -323,6 +323,25 @@ test("a change leaves the formatting and the links of the words that stay, and t
     expect(markdown()).toMatch(/## Users\n[\s\S]*Nurse/);
 });
 
+test("another's edits in a table stay in their cells", () => {
+    const before =
+        "## Dates\n\n| Phase | Start | End |\n| --- | --- | --- |\n| Design | March | June |\n| Works | July | May |\n";
+    for (const [from, to] of [
+        ["| Design | March | June |", "| Design phase | March | 30 June |"],
+        ["| Phase | Start | End |", "| Phase | Begins | Ends |"],
+        ["| Design | March | June |", "| | March 2027 | **June** |"],
+        ["| Works | July | May |\n", "| Works | July | May |\n| Tests | June | July |\n"],
+        ["| Design | March | June |\n| Works | July | May |", "| Works | August | May |"],
+    ] as const) {
+        open(before);
+        const after = before.replace(from, to);
+        showText(editor, after);
+        const shown = editor.state.doc.child(1);
+        open(after);
+        expect(shown.toString()).toBe(editor.state.doc.child(1).toString());
+    }
+});
+
 test("an issue and a change in a cell stay there while the table changes around them", () => {
     setIssues(editor, [issue("2.1 Surfaces", "30 seats")]);
     proposeEdits(editor, [edit("2.1 Surfaces", "Triage", "Sorting")]);
