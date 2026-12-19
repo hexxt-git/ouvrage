@@ -21,8 +21,9 @@ import { useTRPC } from "@/trpc";
 import { useSidebar } from "./sidebar-state";
 import { foldingLabel, UserMenu, UserMenuSkeleton } from "./user-menu";
 
-type Destination = "/overview" | "/documents" | "/projects" | "/knowledge" | "/team" | "/logs";
-type Entry = "overview" | "documents" | "projects" | "templates" | "knowledgeBase" | "team" | "logs";
+type Destination = "/overview" | "/documents" | "/projects" | "/knowledge" | "/audit" | "/team" | "/logs";
+type Entry =
+    "overview" | "documents" | "projects" | "templates" | "knowledgeBase" | "audit" | "team" | "logs";
 
 /** An entry without an address isn't built yet: pressing it says so. */
 const GROUPS: readonly (readonly [
@@ -37,6 +38,7 @@ const GROUPS: readonly (readonly [
             ["projects", "document-search", "/projects"],
             ["templates", "duplicate"],
             ["knowledgeBase", "book", "/knowledge"],
+            ["audit", "document-inspect", "/audit"],
         ],
     ],
     [

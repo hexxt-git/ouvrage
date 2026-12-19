@@ -20,7 +20,8 @@
         "fold": "Fold the menu",
         "unfold": "Unfold the menu",
         "documents": "Documents",
-        "skip": "Skip to the page"
+        "skip": "Skip to the page",
+        "audit": "Audit"
     },
     "account": {
         "menu": "Account menu for {{email}}",
@@ -1022,6 +1023,11 @@
                 "added": "Added to the knowledge base",
                 "edited": "Edited the knowledge base",
                 "removed": "Removed from the knowledge base"
+            },
+            "audit": {
+                "created": "Audited a document",
+                "confirmed": "Confirmed an audit's facts",
+                "removed": "Deleted an audit"
             }
         },
         "showing": "Showing {{shown}} of {{total}} entries",
@@ -1038,7 +1044,8 @@
             "template": "Templates",
             "team": "Team",
             "workspace": "Workspace",
-            "knowledge": "Knowledge base"
+            "knowledge": "Knowledge base",
+            "audit": "Audit"
         }
     },
     "inviteDialog": {
@@ -1651,5 +1658,252 @@
             "overlap": "Overlap",
             "gap": "Gap"
         }
+    },
+    "audit": {
+        "title": "Audit",
+        "subtitle": "Check a cahier des charges against the rules of Algerian public procurement.",
+        "upload": "Audit a document",
+        "uploading": "Uploading…",
+        "dropHint": "Drop a cahier des charges to audit it",
+        "rejected": "Only {{types}} files up to {{size}} can be audited.",
+        "notUploaded": "{{name}} couldn't be uploaded.",
+        "list": "Audits",
+        "columns": {
+            "document": "Document",
+            "result": "Result",
+            "by": "Uploaded by",
+            "date": "Date"
+        },
+        "none": "No audit yet. Upload a cahier des charges to see which rules it breaks.",
+        "failed": "The audits couldn't be loaded.",
+        "loadMore": "Show more",
+        "statuses": {
+            "reading": "Reading",
+            "failed": "Couldn't be read"
+        },
+        "counts": {
+            "error_one": "{{count}} error",
+            "error_other": "{{count}} errors",
+            "warning_one": "{{count}} warning",
+            "warning_other": "{{count}} warnings",
+            "clean": "Nothing found"
+        },
+        "factsToConfirm": "Facts to confirm",
+        "factsConfirmed": "Facts confirmed",
+        "reading": "Reading the document and finding what each rule needs",
+        "readingFailed": "This file couldn't be read. Upload it again, or save it as a PDF or Word file first.",
+        "notFound": "This audit doesn't exist, or it was deleted.",
+        "loadFailed": "The audit couldn't be loaded.",
+        "menu": "Audit actions",
+        "remove": "Delete",
+        "removeTitle": "Delete this audit?",
+        "removeBody": "“{{name}}” and its report will be deleted for everyone in the workspace.",
+        "removed": "Audit deleted.",
+        "proposedNote": "These results rest on facts the AI proposed. Check them on the right and confirm.",
+        "clean": "No error or warning: every rule that applies holds.",
+        "sections": {
+            "error": "Errors",
+            "warning": "Warnings",
+            "info": "Notes",
+            "toConfirm": "To confirm",
+            "passed": "Passed"
+        },
+        "severities": {
+            "error": "Error",
+            "warning": "Warning",
+            "info": "Note"
+        },
+        "evidence": {
+            "law": "Law",
+            "practice": "Practice",
+            "reference": "Reference"
+        },
+        "needs": "Depends on: {{facts}}",
+        "sources": "Sources",
+        "where": "In “{{section}}”",
+        "facts": {
+            "title": "The purchase",
+            "proposed": "Proposed by the AI from the document. Check them, then confirm.",
+            "confirmed": "Confirmed. Change one and confirm again to update the report.",
+            "confirm": "Confirm the facts",
+            "saved": "Facts confirmed: the report follows them.",
+            "unknown": "Not known",
+            "yes": "Yes",
+            "no": "No",
+            "readIn": "Read in: “{{quote}}”",
+            "inferred": "Inferred from the whole document",
+            "labels": {
+                "buyer": "Buyer",
+                "nature": "What is bought",
+                "amount": "Estimated amount (DA, all taxes)",
+                "procedure": "Award procedure",
+                "durationMonths": "Duration (months)",
+                "priceType": "Price",
+                "personalData": "Personal data handled",
+                "hostingAbroad": "Hosted outside Algeria",
+                "customSoftware": "Software developed to order",
+                "hardware": "Equipment supplied"
+            },
+            "choices": {
+                "buyer": {
+                    "administration": "Public administration",
+                    "publicCompany": "Public company",
+                    "private": "Private company"
+                },
+                "nature": {
+                    "supplies": "Supplies",
+                    "works": "Works",
+                    "services": "Services",
+                    "studies": "Studies"
+                },
+                "procedure": {
+                    "consultation": "Consultation",
+                    "open": "Open call for tenders",
+                    "openMinimum": "Open, with minimum capacities",
+                    "restricted": "Restricted call for tenders",
+                    "contest": "Design contest",
+                    "negotiated": "Negotiated (gré à gré)"
+                },
+                "priceType": {
+                    "firm": "Firm",
+                    "revisable": "Revisable",
+                    "updatable": "Updatable"
+                }
+            }
+        },
+        "fields": {
+            "subject": "Subject",
+            "buyerName": "Buyer's name",
+            "legalReferences": "Legal references",
+            "awardCriteria": "Award criteria",
+            "priceStated": "Nature of the price",
+            "revisionFormula": "Revision formula",
+            "paymentTerms": "Payment terms",
+            "paymentDays": "Payment deadline",
+            "advancePercent": "Advance",
+            "performanceBondPercent": "Performance bond",
+            "executionPeriod": "Execution period",
+            "latePenalties": "Late penalties",
+            "penaltyCap": "Penalty ceiling",
+            "acceptance": "Acceptance conditions",
+            "termination": "Termination clause",
+            "disputes": "Dispute settlement",
+            "subcontractingPercent": "Subcontracting share",
+            "warrantyMonths": "Warranty",
+            "intellectualProperty": "Ownership of the software",
+            "personalDataClause": "Personal data clause",
+            "transferAuthorisation": "Data location or transfer authorisation"
+        },
+        "units": {
+            "percent": "{{value}} %",
+            "days": "{{value}} days",
+            "months": "{{value}} months",
+            "number": "{{value}}",
+            "text": "{{value}}"
+        },
+        "reasons": {
+            "missing": "Not stated anywhere: {{field}}.",
+            "blank": "Left blank to fill in: {{field}}.",
+            "above": "{{field}}: {{value}}, above the {{limit}} allowed.",
+            "below": "{{field}}: {{value}}, below the {{limit}} required.",
+            "differs": "{{field}} is given differently: {{values}}.",
+            "differsLot": "{{field}} is given differently for lot {{lot}}: {{values}}.",
+            "lacks": "{{field}}: none of {{expected}} is cited.",
+            "repealed": "{{field}}: cites {{found}}, repealed or wrong.",
+            "procedure": "A consultation for {{amount}} DA, above the {{threshold}} DA threshold: a call for tenders is needed.",
+            "revisionThreshold": "A revisable price below the award threshold.",
+            "revisionShort": "A revisable price for a contract of {{months}} months, under three."
+        },
+        "rules": {
+            "LEG-002": {
+                "title": "Award criteria",
+                "why": "The criteria and their weighting must be stated in the cahier des charges (loi 23-12 art. 53, décret 15-247 art. 78)."
+            },
+            "LEG-005": {
+                "title": "Nature of the price",
+                "why": "The price must be said firm, updatable or revisable, and a revisable price needs its formula (décret 15-247 art. 95 to 97)."
+            },
+            "LEG-006": {
+                "title": "Price revision not allowed",
+                "why": "No revision below the award thresholds or for a contract under three months (loi 23-12 art. 75)."
+            },
+            "LEG-007": {
+                "title": "Late penalties",
+                "why": "The rate of the penalties and how they are calculated are compulsory clauses (décret 15-247 art. 95)."
+            },
+            "LEG-008": {
+                "title": "Penalty ceiling",
+                "why": "Practice caps penalties at 10 % of the contract amount."
+            },
+            "LEG-009": {
+                "title": "Execution period",
+                "why": "The time to perform the contract is a compulsory clause (décret 15-247 art. 95)."
+            },
+            "LEG-010": {
+                "title": "Payment terms",
+                "why": "The conditions of payment are a compulsory clause (décret 15-247 art. 95)."
+            },
+            "LEG-011": {
+                "title": "Flat-rate advance",
+                "why": "The flat-rate advance may not exceed 15 % of the initial price."
+            },
+            "LEG-012": {
+                "title": "Acceptance",
+                "why": "The conditions of acceptance are a compulsory clause (décret 15-247 art. 95)."
+            },
+            "LEG-013": {
+                "title": "Termination",
+                "why": "The conditions of termination are a compulsory clause (décret 15-247 art. 95)."
+            },
+            "LEG-014": {
+                "title": "Settling disputes",
+                "why": "How disputes are settled must be in the cahier des charges (loi 23-12 art. 87)."
+            },
+            "LEG-016": {
+                "title": "Performance bond",
+                "why": "Between 5 % and 10 % of the amount, for a formal procedure that lasts over three months."
+            },
+            "LEG-017": {
+                "title": "Subcontracting",
+                "why": "Subcontracting may not exceed 40 % of the contract (loi 23-12 art. 82)."
+            },
+            "LEG-022": {
+                "title": "Procedure and amount",
+                "why": "Above the threshold (12 million DA for supplies and works, 6 million for services and studies, all taxes included), a consultation is not enough."
+            },
+            "LEG-024": {
+                "title": "Legal references",
+                "why": "The contract cites the texts in force, loi 23-12 and décret 15-247, never repealed ones (loi 23-12 art. 72 and 112)."
+            },
+            "LEG-025": {
+                "title": "Buyer and subject",
+                "why": "The buyer and the subject must read the same everywhere in the document."
+            },
+            "LEG-028": {
+                "title": "Payment deadline",
+                "why": "Payment is due within 30 days; after that, interest for late payment runs."
+            },
+            "REQ-006": {
+                "title": "Clauses that disagree",
+                "why": "Two clauses that disagree open a dispute about which one applies."
+            },
+            "IT-001": {
+                "title": "Ownership of the software",
+                "why": "Software developed to order needs a clause saying who owns it and what the buyer may do with it."
+            },
+            "IT-009": {
+                "title": "Equipment warranty",
+                "why": "Equipment needs a warranty period, with when it starts and what it covers."
+            },
+            "DAT-001": {
+                "title": "Personal data clause",
+                "why": "A contractor that handles personal data must be bound by a written clause (loi 18-07)."
+            },
+            "DAT-002": {
+                "title": "Personal data abroad",
+                "why": "Personal data hosted abroad needs the ANPDP's authorisation (loi 18-07)."
+            }
+        },
+        "unavailable": "Audits need the AI: demo workspaces and workspaces without an AI key don’t audit files."
     }
 }

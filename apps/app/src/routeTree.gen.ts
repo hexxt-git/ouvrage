@@ -18,6 +18,7 @@ import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/_workspace'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/_workspace/index'
+import { Route as AuthedWorkspaceAuditRouteImport } from './routes/_authed/_workspace/audit'
 import { Route as AuthedWorkspaceDocumentsRouteImport } from './routes/_authed/_workspace/documents'
 import { Route as AuthedWorkspaceKnowledgeRouteImport } from './routes/_authed/_workspace/knowledge'
 import { Route as AuthedWorkspaceLogsRouteImport } from './routes/_authed/_workspace/logs'
@@ -26,6 +27,7 @@ import { Route as AuthedWorkspaceProjectsRouteImport } from './routes/_authed/_w
 import { Route as AuthedWorkspaceTeamRouteImport } from './routes/_authed/_workspace/team'
 import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding/index'
 import { Route as AuthedOnboardingInviteRouteImport } from './routes/_authed/onboarding/invite'
+import { Route as AuthedWorkspaceAuditIdRouteImport } from './routes/_authed/_workspace/audit_.$id'
 import { Route as AuthedWorkspaceKnowledgeNoteRouteImport } from './routes/_authed/_workspace/knowledge_.note'
 import { Route as AuthedWorkspaceProjectsIdRouteImport } from './routes/_authed/_workspace/projects_.$id'
 import { Route as AuthedWorkspaceProjectsNewRouteImport } from './routes/_authed/_workspace/projects_.new'
@@ -78,6 +80,11 @@ const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWorkspaceRoute,
 } as any)
+const AuthedWorkspaceAuditRoute = AuthedWorkspaceAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
 const AuthedWorkspaceDocumentsRoute =
   AuthedWorkspaceDocumentsRouteImport.update({
     id: '/documents',
@@ -119,6 +126,11 @@ const AuthedOnboardingInviteRoute = AuthedOnboardingInviteRouteImport.update({
   id: '/onboarding/invite',
   path: '/onboarding/invite',
   getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedWorkspaceAuditIdRoute = AuthedWorkspaceAuditIdRouteImport.update({
+  id: '/audit_/$id',
+  path: '/audit/$id',
+  getParentRoute: () => AuthedWorkspaceRoute,
 } as any)
 const AuthedWorkspaceKnowledgeNoteRoute =
   AuthedWorkspaceKnowledgeNoteRouteImport.update({
@@ -177,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/audit': typeof AuthedWorkspaceAuditRoute
   '/documents': typeof AuthedWorkspaceDocumentsRoute
   '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
@@ -185,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/team': typeof AuthedWorkspaceTeamRoute
   '/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/audit/$id': typeof AuthedWorkspaceAuditIdRoute
   '/knowledge/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
@@ -202,6 +216,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/verify': typeof VerifyRoute
   '/invite/$id': typeof InviteIdRoute
+  '/audit': typeof AuthedWorkspaceAuditRoute
   '/documents': typeof AuthedWorkspaceDocumentsRoute
   '/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/logs': typeof AuthedWorkspaceLogsRoute
@@ -210,6 +225,7 @@ export interface FileRoutesByTo {
   '/team': typeof AuthedWorkspaceTeamRoute
   '/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/onboarding': typeof AuthedOnboardingIndexRoute
+  '/audit/$id': typeof AuthedWorkspaceAuditIdRoute
   '/knowledge/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/projects/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/projects/new': typeof AuthedWorkspaceProjectsNewRoute
@@ -229,6 +245,7 @@ export interface FileRoutesById {
   '/verify': typeof VerifyRoute
   '/_authed/_workspace': typeof AuthedWorkspaceRouteWithChildren
   '/invite/$id': typeof InviteIdRoute
+  '/_authed/_workspace/audit': typeof AuthedWorkspaceAuditRoute
   '/_authed/_workspace/documents': typeof AuthedWorkspaceDocumentsRoute
   '/_authed/_workspace/knowledge': typeof AuthedWorkspaceKnowledgeRoute
   '/_authed/_workspace/logs': typeof AuthedWorkspaceLogsRoute
@@ -238,6 +255,7 @@ export interface FileRoutesById {
   '/_authed/onboarding/invite': typeof AuthedOnboardingInviteRoute
   '/_authed/_workspace/': typeof AuthedWorkspaceIndexRoute
   '/_authed/onboarding/': typeof AuthedOnboardingIndexRoute
+  '/_authed/_workspace/audit_/$id': typeof AuthedWorkspaceAuditIdRoute
   '/_authed/_workspace/knowledge_/note': typeof AuthedWorkspaceKnowledgeNoteRoute
   '/_authed/_workspace/projects_/$id': typeof AuthedWorkspaceProjectsIdRoute
   '/_authed/_workspace/projects_/new': typeof AuthedWorkspaceProjectsNewRoute
@@ -257,6 +275,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/audit'
     | '/documents'
     | '/knowledge'
     | '/logs'
@@ -265,6 +284,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/onboarding/invite'
     | '/onboarding/'
+    | '/audit/$id'
     | '/knowledge/note'
     | '/projects/$id'
     | '/projects/new'
@@ -282,6 +302,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/invite/$id'
+    | '/audit'
     | '/documents'
     | '/knowledge'
     | '/logs'
@@ -290,6 +311,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/onboarding/invite'
     | '/onboarding'
+    | '/audit/$id'
     | '/knowledge/note'
     | '/projects/$id'
     | '/projects/new'
@@ -308,6 +330,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/_authed/_workspace'
     | '/invite/$id'
+    | '/_authed/_workspace/audit'
     | '/_authed/_workspace/documents'
     | '/_authed/_workspace/knowledge'
     | '/_authed/_workspace/logs'
@@ -317,6 +340,7 @@ export interface FileRouteTypes {
     | '/_authed/onboarding/invite'
     | '/_authed/_workspace/'
     | '/_authed/onboarding/'
+    | '/_authed/_workspace/audit_/$id'
     | '/_authed/_workspace/knowledge_/note'
     | '/_authed/_workspace/projects_/$id'
     | '/_authed/_workspace/projects_/new'
@@ -402,6 +426,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
+    '/_authed/_workspace/audit': {
+      id: '/_authed/_workspace/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AuthedWorkspaceAuditRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
     '/_authed/_workspace/documents': {
       id: '/_authed/_workspace/documents'
       path: '/documents'
@@ -457,6 +488,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding/invite'
       preLoaderRoute: typeof AuthedOnboardingInviteRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/_authed/_workspace/audit_/$id': {
+      id: '/_authed/_workspace/audit_/$id'
+      path: '/audit/$id'
+      fullPath: '/audit/$id'
+      preLoaderRoute: typeof AuthedWorkspaceAuditIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
     }
     '/_authed/_workspace/knowledge_/note': {
       id: '/_authed/_workspace/knowledge_/note'
@@ -518,6 +556,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedWorkspaceRouteChildren {
+  AuthedWorkspaceAuditRoute: typeof AuthedWorkspaceAuditRoute
   AuthedWorkspaceDocumentsRoute: typeof AuthedWorkspaceDocumentsRoute
   AuthedWorkspaceKnowledgeRoute: typeof AuthedWorkspaceKnowledgeRoute
   AuthedWorkspaceLogsRoute: typeof AuthedWorkspaceLogsRoute
@@ -525,6 +564,7 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceProjectsRoute: typeof AuthedWorkspaceProjectsRoute
   AuthedWorkspaceTeamRoute: typeof AuthedWorkspaceTeamRoute
   AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
+  AuthedWorkspaceAuditIdRoute: typeof AuthedWorkspaceAuditIdRoute
   AuthedWorkspaceKnowledgeNoteRoute: typeof AuthedWorkspaceKnowledgeNoteRoute
   AuthedWorkspaceProjectsIdRoute: typeof AuthedWorkspaceProjectsIdRoute
   AuthedWorkspaceProjectsNewRoute: typeof AuthedWorkspaceProjectsNewRoute
@@ -536,6 +576,7 @@ interface AuthedWorkspaceRouteChildren {
 }
 
 const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
+  AuthedWorkspaceAuditRoute: AuthedWorkspaceAuditRoute,
   AuthedWorkspaceDocumentsRoute: AuthedWorkspaceDocumentsRoute,
   AuthedWorkspaceKnowledgeRoute: AuthedWorkspaceKnowledgeRoute,
   AuthedWorkspaceLogsRoute: AuthedWorkspaceLogsRoute,
@@ -543,6 +584,7 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceProjectsRoute: AuthedWorkspaceProjectsRoute,
   AuthedWorkspaceTeamRoute: AuthedWorkspaceTeamRoute,
   AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
+  AuthedWorkspaceAuditIdRoute: AuthedWorkspaceAuditIdRoute,
   AuthedWorkspaceKnowledgeNoteRoute: AuthedWorkspaceKnowledgeNoteRoute,
   AuthedWorkspaceProjectsIdRoute: AuthedWorkspaceProjectsIdRoute,
   AuthedWorkspaceProjectsNewRoute: AuthedWorkspaceProjectsNewRoute,
