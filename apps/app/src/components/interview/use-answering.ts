@@ -47,6 +47,8 @@ export function useAnswering({
     const keeping = useKeeping(interview.id, moves.keep);
     const [fromFile, setFromFile] = useState<Record<string, FromFile>>({});
     const [seenUnread, setSeenUnread] = useState("");
+    /** Files given before the first answer: they may be the document itself. */
+    const [given, setGiven] = useState<File[] | null>(null);
     const uploads = useUploads();
     const [tried, setTried] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
@@ -171,7 +173,7 @@ export function useAnswering({
     }
 
     /** Before the first answer files are read for all they say; after that, for the question on screen. */
-    async function read(files: File[]) {
+    async function read(files: File[], { decided = false } = {}) {
         if (!files.length || waiting) return;
         const big = files.find(({ size }) => size > SOURCE_BYTES_MAX || size === 0);
         if (big && !interview.scripted)
@@ -180,6 +182,7 @@ export function useAnswering({
             );
         moves.clearError();
         setTried(null);
+        if (!steps.length && !interview.scripted && !decided) return setGiven(files);
         if (asked) forgetFile(asked.id);
         const { name } = files[0]!;
         const tell = (state: FileState) => {
@@ -265,6 +268,13 @@ export function useAnswering({
             if (kept.length !== (value as Attachment[]).length) put(asked, { value: kept, source: null });
             void read(files.filter(isNew));
         },
+        given,
+        /** Answers from them. */
+        takeGiven() {
+            setGiven(null);
+            void read(given!, { decided: true });
+        },
+        dropGiven: () => setGiven(null),
         /** What became of the file used for the question on screen. */
         file,
         /** Puts back what was typed before the file was read. */
@@ -278,7 +288,7 @@ export function useAnswering({
         /** Sends what didn't get there again. */
         retryFile() {
             const given = asked && fromFile[asked.id]?.given;
-            if (given) void (Array.isArray(given) ? read(given) : readEntry(given));
+            if (given) void (Array.isArray(given) ? read(given, { decided: true }) : readEntry(given));
         },
         uploading: uploads.sending,
         /** The file being read for its answers, before there is a question. */
@@ -341,6 +351,12 @@ export function useFollow(scroller: RefObject<HTMLElement | null>, shown: string
             behavior:
                 smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
         });
+        // Whoever is writing to the agent goes on writing.
+        if (
+            document.activeElement?.closest("form") !== box.closest("form") &&
+            document.activeElement?.matches("[role=textbox]")
+        )
+            return;
         // Only a text field takes the cursor: a ring around the first of several choices looks like an answer.
         const first = block.querySelector<HTMLElement>(
             "[data-answer] :is(input, textarea, button, [role=textbox]):not([data-file] *)",

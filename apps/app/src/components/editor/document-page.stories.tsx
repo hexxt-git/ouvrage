@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppShell } from "@/components/shell/app-shell";
-import { documentHandlers, sampleQuestions, withAnswer } from "@/test/documents";
+import { documentHandlers, sampleQuestions, withAnswer, withOffers } from "@/test/documents";
 import { RICH_DOCUMENT } from "@/test/rich-document";
 import { LOADING, ME, withApp } from "@/test/stories";
 import { DocumentPage } from "./document-page";
@@ -39,6 +39,11 @@ export const Everything: StoryObj = {
 export const Changes: StoryObj = {
     name: "Proposed changes",
     decorators: [withApp(PATH, changes)],
+    render: () => <Page />,
+};
+export const Offers: StoryObj = {
+    name: "Comparison and buttons",
+    decorators: [withApp(PATH, documentHandlers({ change: withOffers }))],
     render: () => <Page />,
 };
 export const Questions: StoryObj = {

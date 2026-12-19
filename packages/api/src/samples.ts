@@ -153,7 +153,6 @@ export const samplesFor = (demo: boolean, organizationId: string) => {
                 updatedAt: new Date(),
                 issues: [],
                 messages: [],
-                suggestions: [],
                 versions: [],
             });
         },

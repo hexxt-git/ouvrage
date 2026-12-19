@@ -1,12 +1,12 @@
 import type { InterviewSoFar } from "@ouvrage/agent";
-import { withoutPendingImages, type DraftPreviewSection } from "@ouvrage/shared";
+import { withoutPendingImages, type AssistantStep, type DraftPreviewSection } from "@ouvrage/shared";
 import { runAgent } from "../agent-runs.js";
 import { background } from "../background.js";
 import { imageShelf } from "../images.js";
 import { logger } from "../logger.js";
 import type { InterviewKey } from "../store/interviews.js";
 import { textsOf } from "./files.js";
-import { answered, askedOf, filesOf, type State } from "./state.js";
+import { answered, askedOf, filesOf, notedIn, shown as stepsShown, unheard, type State } from "./state.js";
 import { changeStored, idOf, loadState, type Desk } from "./stored.js";
 
 /** Enough answers for an idea of the whole. */
@@ -21,7 +21,22 @@ export async function soFar(desk: Desk, { projectId }: InterviewKey, state: Stat
         textsOf(desk, filesOf(state)),
     ]);
     const { title, kind, needs } = state;
-    return { ...about, asked: askedOf(state), title, kind, needs, files };
+    return {
+        ...about,
+        asked: askedOf(state),
+        remarks: notedIn(state),
+        title,
+        kind,
+        needs,
+        files,
+        offered: state.offered,
+        kept: [
+            ...(state.putAgain ?? []),
+            ...stepsShown(state)
+                .filter(({ assignees }) => assignees.length)
+                .map(({ question }) => question.id),
+        ],
+    };
 }
 
 async function write(desk: Desk, key: InterviewKey) {
@@ -35,6 +50,7 @@ async function write(desk: Desk, key: InterviewKey) {
                 markdown: withoutPendingImages(section.markdown),
             }))) ||
         null;
+    const steps: AssistantStep[] = [];
     let sections: DraftPreviewSection[] = previous ?? [];
     let shown: Promise<unknown> = Promise.resolve();
     const keep = (draft: DraftPreviewSection[]) => {
@@ -50,6 +66,7 @@ async function write(desk: Desk, key: InterviewKey) {
                 {
                     ...options,
                     signal: AbortSignal.timeout(WRITE_AT_MOST_MS),
+                    onStep: (step) => step.found && steps.push(step),
                     onSection: (section) => {
                         sections = sections.some((own) => own.id === section.id)
                             ? sections.map((own) => (own.id === section.id ? section : own))
@@ -62,6 +79,7 @@ async function write(desk: Desk, key: InterviewKey) {
         await shown;
         await changeStored(desk.db, key, id, (now) => {
             now.draft = draft;
+            now.draftLookUps = steps;
             now.drafted = revision;
         });
     } catch (error) {
@@ -89,6 +107,7 @@ const isDue = (state: State | undefined) =>
         state.kind &&
         !state.owed &&
         !state.reading.length &&
+        !unheard(state) &&
         answered(state) >= DRAFT_AFTER &&
         state.drafted !== state.revision &&
         state.undrafted !== state.revision,

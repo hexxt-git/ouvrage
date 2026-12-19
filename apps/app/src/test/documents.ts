@@ -5,6 +5,7 @@ import type {
     Answer,
     DocumentDetails,
     DocumentQuestion,
+    DocumentRef,
     DocumentStatus,
     EditState,
 } from "@ouvrage/shared";
@@ -83,6 +84,7 @@ export function documentHandlers({
             const { id, edits, state } = input as { id: string; edits: string[]; state: EditState };
             store.settleEdits(id, edits, state);
         },
+        "documents.settleAction": () => {},
         "documents.setStatus": (input: unknown) => {
             const { id, status } = input as { id: string; status: DocumentStatus };
             store.setStatus(id, status);
@@ -162,6 +164,90 @@ export function sampleQuestions(): DocumentQuestion[] {
             question: { id: "repair", prompt: "How fast are repairs made?", input: { type: "text" } },
         },
     ];
+}
+
+/** An answer with everything that can come under it. */
+export function withOffers(document: DocumentDetails): DocumentDetails {
+    const network: DocumentRef = {
+        id: "kora-network",
+        title: "Network of 12 hospitals",
+        kind: "brd",
+        project: { id: "kora", name: "Kora Hospital Network" },
+    };
+    return {
+        ...document,
+        messages: [
+            {
+                id: "p",
+                from: "person",
+                text: "Compare it with the network document",
+                quote: null,
+                edits: [],
+            },
+            {
+                id: "a",
+                from: "assistant",
+                text: "They disagree on the opening. December 2029 is the date that works.",
+                quote: null,
+                edits: [],
+                steps: [
+                    {
+                        id: "step-1",
+                        type: "search",
+                        query: "opening date",
+                        found: [
+                            { title: "Network of 12 hospitals", href: "document:kora/kora-network" },
+                            { title: "Handover", href: "knowledge:ouvrage/craft%2Fhandover" },
+                        ],
+                    },
+                    {
+                        id: "step-2",
+                        type: "web",
+                        query: "hospital commissioning time",
+                        found: [{ title: "Commissioning", href: "https://example.com/commissioning" }],
+                    },
+                ],
+                comparison: {
+                    documents: [network],
+                    findings: [
+                        {
+                            type: "contradiction",
+                            summary: "Oran opens in June here and in December there.",
+                            here: { section: "5. Schedule", quote: "opens to patients on 1 June 2029" },
+                            there: {
+                                document: "kora-network",
+                                section: "3.2 Openings",
+                                quote: "Oran opens in December 2029.",
+                            },
+                        },
+                    ],
+                },
+                actions: [
+                    {
+                        id: "open",
+                        type: "open",
+                        document: network,
+                        prompt: "Say that Oran opens in June.",
+                        reason: "",
+                    },
+                    {
+                        id: "create",
+                        type: "create",
+                        title: "Acceptance checklist",
+                        prompt: "A checklist for the handover",
+                    },
+                    { id: "submit", type: "submit" },
+                    { id: "detail", type: "detail", field: "dueOn", value: "2027-03-01" },
+                    {
+                        id: "note",
+                        type: "note",
+                        title: "Opening dates",
+                        markdown: "Oran opens in December 2029.",
+                    },
+                ],
+            },
+        ],
+    };
 }
 
 /** The document once the assistant has answered `request` and nobody settled its edits yet. */

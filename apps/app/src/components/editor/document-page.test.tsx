@@ -6,7 +6,8 @@ import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sampleDocument } from "@ouvrage/shared/sample-document";
 import { AppToaster } from "@/components/shell/app-toaster";
-import { documentHandlers, sampleQuestions, withAnswer } from "@/test/documents";
+import { documentHandlers, sampleQuestions, withAnswer, withOffers } from "@/test/documents";
+import { requestKey, unsent } from "@/libs/unsent";
 import { withApp } from "@/test/stories";
 import { DocumentPage } from "./document-page";
 import { type DocumentView } from "./document-view";
@@ -46,6 +47,13 @@ const show = (handlers = documentHandlers({ pace: 1 })) =>
             )}
         </>,
     );
+
+async function ask(request: string) {
+    const steps = [{ ref: "Ask for a change or a question", action: "setValue", args: [request] }];
+    const asked = await agent.act({ steps });
+    expect(asked.ok, asked.error?.message).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+}
 
 const text = async () => (await screen.findByRole("textbox", { name: /Oran hospital/ })).textContent;
 
@@ -138,7 +146,7 @@ test("an issue opens from the list, can be asked about, and one missing somethin
     expect(screen.queryByRole("group", { name: missing.summary })).toBeNull();
 });
 
-test("who it is for is settled over the text, and the assistant offers to write it there", async () => {
+test("who it is for is settled over the text", async () => {
     const handlers = documentHandlers({ pace: 1 });
     const set = vi.fn(handlers["documents.setDetail"]);
     show({ ...handlers, "documents.setDetail": set });
@@ -158,9 +166,6 @@ test("who it is for is settled over the text, and the assistant offers to write 
     expect(await screen.findByRole("button", { name: /^Contractor\s*Atlas Build$/ })).toBeTruthy();
     // Nobody bids any more.
     expect(screen.queryByRole("button", { name: /^Bids due/ })).toBeNull();
-    expect(
-        screen.getByRole("button", { name: "Update the text: Contractor is now Atlas Build" }),
-    ).toBeTruthy();
 });
 
 test("a change can be settled while its answer is still being written, and what was looked up folds away", async () => {
@@ -194,7 +199,7 @@ test("a change can be settled while its answer is still being written, and what 
         },
     } as never);
     await text();
-    await userEvent.click(screen.getByRole("button", { name: "Write the penalties in full" }));
+    await ask("Write the penalties in full");
     expect(await screen.findByText("Searching the web for “penalties”…")).toBeTruthy();
     find();
     const answer = await screen.findByRole("group", { name: "1 change in this answer" });
@@ -207,12 +212,81 @@ test("a change can be settled while its answer is still being written, and what 
         expect(settle).toHaveBeenCalledWith({ id: "kora-oran", edits: ["e1"], state: "accepted" }),
     );
     expect(await screen.findByText("Accepted")).toBeTruthy();
-    const looked = screen.getByRole("button", { name: "Looked up 1 thing" });
+    const looked = screen.getByRole("button", { name: "Looked up 1 thing: web pages" });
     expect(looked.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(looked);
     expect((await screen.findByRole("link", { name: "Rates" })).getAttribute("href")).toBe(
         "https://example.com/rates",
     );
+});
+
+test("the buttons under an answer do what they say, once", async () => {
+    const handlers = documentHandlers({ pace: 1, change: withOffers });
+    const add = vi.fn(() => ({ id: "n1" }));
+    const press = vi.fn();
+    const begin = vi.fn((_: unknown) => ({}));
+    show({
+        ...handlers,
+        "knowledge.addNote": add,
+        "documents.settleAction": press,
+        "interviews.keep": begin,
+    } as never);
+    await text();
+    const buttons = within(screen.getByRole("list", { name: "What you can do next" }));
+    await userEvent.click(buttons.getByRole("button", { name: "Save it" }));
+    expect(await buttons.findByText("Saved")).toBeTruthy();
+    expect(add).toHaveBeenCalledWith({
+        title: "Opening dates",
+        markdown: "Oran opens in December 2029.",
+        projectIds: ["kora"],
+    });
+    expect(press).toHaveBeenCalledWith({ id: "kora-oran", actionId: "note" });
+    await userEvent.click(buttons.getByRole("button", { name: "Set it" }));
+    expect(await buttons.findByText("Set")).toBeTruthy();
+    await userEvent.click(buttons.getByRole("button", { name: "Send" }));
+    expect(await buttons.findByText("Sent")).toBeTruthy();
+    await userEvent.click(buttons.getByRole("button", { name: "Start it" }));
+    await waitFor(() =>
+        expect(begin.mock.calls[0]![0]).toMatchObject({
+            projectId: "kora",
+            questionId: "need",
+            value: "A checklist for the handover",
+            answer: null,
+        }),
+    );
+});
+
+test("a button writes a request in another document's chat, and leaves it to be sent", async () => {
+    show(documentHandlers({ pace: 1, change: withOffers }));
+    await text();
+    await userEvent.click(screen.getByRole("button", { name: "Open it" }));
+    expect(unsent.read(requestKey("kora-network"))).toEqual({ text: "Say that Oran opens in June." });
+});
+
+test("what is written and not sent is there again, and gone once sent", async () => {
+    unsent.write(requestKey("kora-oran"), { text: "Write the penalties in full" });
+    show();
+    await text();
+    expect(screen.getByRole("textbox", { name: "Ask for a change or a question" }).textContent).toBe(
+        "Write the penalties in full",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByRole("group", { name: "1 change in this answer" })).toBeTruthy();
+    expect(unsent.read(requestKey("kora-oran"))).toBeNull();
+});
+
+test("a comparison leads to both passages, and look-ups say where they looked", async () => {
+    show(documentHandlers({ pace: 1, change: withOffers }));
+    await text();
+    const compared = within(screen.getByRole("region", { name: "Compared with Network of 12 hospitals" }));
+    expect(compared.getByText("Contradiction")).toBeTruthy();
+    expect(compared.getByRole("link", { name: /Oran opens in December/ }).getAttribute("href")).toContain(
+        "passage=",
+    );
+    await userEvent.click(compared.getByRole("button", { name: /1 June 2029/ }));
+    expect(screen.queryByText("The text no longer has this passage.")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /^Looked up 2 things: your documents/ }));
+    expect(await screen.findByText("Nothing in the knowledge base")).toBeTruthy();
 });
 
 test("files go with a request, even without words, and can be taken back", async () => {
@@ -279,7 +353,7 @@ test("stopping an answer takes back what it proposed", async () => {
         },
     } as never);
     await text();
-    await userEvent.click(screen.getByRole("button", { name: "Write the penalties in full" }));
+    await ask("Write the penalties in full");
     await screen.findByRole("group", { name: "1 change in this answer" });
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(screen.queryByRole("group", { name: "1 change in this answer" })).toBeNull();
@@ -289,17 +363,7 @@ test("stopping an answer takes back what it proposed", async () => {
 test("an agent asks for a change, and what it proposes waits in the text", async () => {
     show();
     await text();
-    const asked = await agent.act({
-        steps: [
-            {
-                ref: "Ask for a change or a question",
-                action: "setValue",
-                args: ["Give every deadline a date"],
-            },
-        ],
-    });
-    expect(asked.ok, asked.error?.message).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await ask("Give every deadline a date");
     const bar = await screen.findByRole("group", { name: "3 proposed changes" });
     expect(await text()).toContain("start quickly");
 
@@ -447,7 +511,7 @@ test("an assistant that is off says so, without offering to ask again", async ()
         }) as never,
     });
     await text();
-    await userEvent.click(await screen.findByRole("button", { name: "Write the penalties in full" }));
+    await ask("Write the penalties in full");
     expect(await screen.findByText("The assistant isn't available at the moment.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
 });

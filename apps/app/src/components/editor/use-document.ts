@@ -62,6 +62,7 @@ export function useDocumentActions(id: string) {
             onSuccess: () => patch(() => ({ review: "reading" })),
         }),
     );
+    const press = useMutation(trpc.documents.settleAction.mutationOptions());
     const detail = useMutation({
         ...trpc.documents.setDetail.mutationOptions({ onError }),
         // One after the other: what a field holds last is what stays.
@@ -80,6 +81,18 @@ export function useDocumentActions(id: string) {
                 issues: issues.map((issue) => (issue.id === issueId ? { ...issue, dismissed } : issue)),
             }));
             dismiss.mutate({ id, issueId, dismissed });
+        },
+        /** A button under an answer did what it must not do twice. */
+        settleAction(actionId: string) {
+            patch(({ messages }) => ({
+                messages: messages.map((message) => ({
+                    ...message,
+                    actions: message.actions?.map((own) =>
+                        own.id === actionId ? { ...own, done: true } : own,
+                    ),
+                })),
+            }));
+            press.mutate({ id, actionId });
         },
         settleEdits(edits: string[], state: EditState) {
             if (!edits.length) return;
@@ -171,9 +184,8 @@ export function useAssistant(editor: Editor, id: string, saving: Saving, settleE
         setAnswering({ ...question, answer: "", edits: [], steps: [], drawing: false, failed: null });
         const now = turn.current;
         const { files = [], ...request } = question;
-        const keep = (message: AssistantMessage, suggestions?: string[]) =>
+        const keep = (message: AssistantMessage) =>
             patch(({ messages }) => ({
-                ...(suggestions && { suggestions }),
                 messages: [
                     ...messages,
                     {
@@ -246,16 +258,13 @@ export function useAssistant(editor: Editor, id: string, saving: Saving, settleE
                     const late = message.edits.filter(({ id }) => !arrived.current.includes(id));
                     arrived.current = [];
                     early.current = new Map();
-                    keep(
-                        {
-                            ...message,
-                            edits: message.edits.map((edit) => ({
-                                ...edit,
-                                state: settled.get(edit.id) ?? edit.state,
-                            })),
-                        },
-                        event.suggestions,
-                    );
+                    keep({
+                        ...message,
+                        edits: message.edits.map((edit) => ({
+                            ...edit,
+                            state: settled.get(edit.id) ?? edit.state,
+                        })),
+                    });
                     setAnswering(null);
                     void queryClient.invalidateQueries({
                         queryKey: trpc.questions.list.queryKey({ documentId: id }),

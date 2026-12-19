@@ -1,9 +1,23 @@
+import type { AssistantStep } from "@ouvrage/shared";
 import { runAgent } from "../agent-runs.js";
 import { logger } from "../logger.js";
 import type { InterviewKey } from "../store/interviews.js";
 import { draftSoon, soFar } from "./drafting.js";
 import { readUploads, textsOf } from "./files.js";
-import { decide, fail, filesOf, haveRead, owe, see, settle, type State } from "./state.js";
+import {
+    decide,
+    fail,
+    filesOf,
+    haveRead,
+    lookedUp,
+    lookedUpFor,
+    owe,
+    see,
+    settle,
+    takeIn,
+    unheard,
+    type State,
+} from "./state.js";
 import { changeStored, idOf, loadState, type Desk } from "./stored.js";
 
 export const THINK_AT_MOST_MS = 3 * 60_000;
@@ -41,13 +55,52 @@ async function fill(desk: Desk, key: InterviewKey, state: State) {
     });
 }
 
+/** Shows what is looked up as it is, one change after the other. */
+function showing(
+    desk: Desk,
+    key: InterviewKey,
+    id: string,
+    put: (now: State, steps: AssistantStep[]) => void,
+) {
+    let steps: AssistantStep[] = [];
+    let kept: Promise<unknown> = Promise.resolve();
+    return {
+        onStep(step: AssistantStep) {
+            const known = steps.some((own) => own.id === step.id);
+            const now = known ? steps.map((own) => (own.id === step.id ? step : own)) : [...steps, step];
+            steps = now;
+            kept = kept
+                .then(() => changeStored(desk.db, key, id, (state) => put(state, now)))
+                .catch((error: unknown) => logger.error("interview: a look-up was not kept", { error }));
+        },
+        settled: () => kept,
+    };
+}
+
 async function choose(desk: Desk, key: InterviewKey, state: State) {
     const seen = see(state);
+    const { onStep, settled } = showing(desk, key, state.id, (now, steps) => lookedUp(now, seen, steps));
     const input = await soFar(desk, key, state);
     const next = await runAgent(desk, "nextStep", (agent, options) =>
-        agent.nextStep(input, { ...options, signal: AbortSignal.timeout(THINK_AT_MOST_MS) }),
+        agent.nextStep(input, { ...options, onStep, signal: AbortSignal.timeout(THINK_AT_MOST_MS) }),
     );
+    await settled();
     await changeStored(desk.db, key, state.id, (now) => decide(now, seen, next));
+}
+
+async function listen(desk: Desk, key: InterviewKey, state: State) {
+    const { id, text } = unheard(state)!;
+    const seen = see(state);
+    const { onStep, settled } = showing(desk, key, state.id, (now, steps) => lookedUpFor(now, id, steps));
+    const input = await soFar(desk, key, state);
+    const heard = await runAgent(desk, "listen", (agent, options) =>
+        agent.listen(
+            { ...input, question: state.question, said: text },
+            { ...options, onStep, signal: AbortSignal.timeout(THINK_AT_MOST_MS) },
+        ),
+    );
+    await settled();
+    await changeStored(desk.db, key, state.id, (now) => takeIn(now, id, seen, heard));
 }
 
 /** Does the next thing the interview waits for; false when there is nothing. */
@@ -55,8 +108,10 @@ async function work(desk: Desk, key: InterviewKey): Promise<boolean> {
     const state = await loadState(desk.db, key);
     if (!state) return false;
     const seen = see(state);
+    const remark = unheard(state);
     try {
         if (state.reading.length) await read(desk, key, state);
+        else if (remark) await listen(desk, key, state);
         else if (state.owed) await choose(desk, key, state);
         else if (state.filling) await fill(desk, key, state);
         else return false;
@@ -65,6 +120,7 @@ async function work(desk: Desk, key: InterviewKey): Promise<boolean> {
         await changeStored(desk.db, key, state.id, (now) => {
             if (state.reading.length)
                 return haveRead(now, new Map(state.reading.map(({ key }) => [key, null])));
+            if (remark) return takeIn(now, remark.id, seen, null);
             if (state.filling && !state.owed) now.unread = state.filling.names;
             fail(now, seen);
         });

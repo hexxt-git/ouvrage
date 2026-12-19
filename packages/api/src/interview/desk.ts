@@ -30,6 +30,8 @@ export type HeldInterview = {
     answer(questionId: string, answer: Answer, source: string | null, locale: Locale): Promise<Interview>;
     skip(questionId: string): Promise<Interview>;
     assign(questionId: string, people: Person[]): Promise<Interview>;
+    /** Anything the person says beside the questions. The agent reads it after this returns. */
+    say(text: string, locale: Locale): Promise<Interview>;
     /** What files, or one entry of the knowledge base, answer to one question, which is left to the person to send. */
     look(questionId: string, where: Attachment[] | KnowledgeRef): Promise<FoundAnswer>;
     /** Answers what it can from files. */

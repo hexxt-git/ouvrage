@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { READABLE_FILES, type InterviewStep, type Person } from "@ouvrage/shared";
+import { READABLE_FILES, type InterviewStep, type OpenOffer, type Person } from "@ouvrage/shared";
 import {
     AlertDialog,
     AlertDialogBackdrop,
@@ -12,7 +12,7 @@ import {
 } from "@ouvrage/ui/alert-dialog";
 import { Button, buttonClass } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
-import { FileInput, FileInputDropzone, FileInputTrigger } from "@ouvrage/ui/file-input";
+import { FileInput, FileInputDropzone } from "@ouvrage/ui/file-input";
 import { Icon } from "@ouvrage/ui/icon";
 import {
     Menu,
@@ -26,7 +26,10 @@ import {
 } from "@ouvrage/ui/menu";
 import { Avatar } from "@ouvrage/ui/table";
 import { toast } from "@ouvrage/ui/toast";
+import { LookUps } from "@/components/common/look-ups";
 import { Musing } from "@/components/common/musing";
+import { OpenDocumentOffer } from "@/components/common/offer-row";
+import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { namesOf } from "@/libs/names";
 import { timeAgo } from "@/libs/time-ago";
 import { AnswerSource } from "./answer-source";
@@ -35,7 +38,7 @@ import { QuestionInput } from "./inputs/question-input";
 import type { Answering } from "./use-answering";
 
 export const inkButton = "border-ink bg-ink text-surface shadow-none hover:bg-ink/85";
-export const quietButton = "h-12 px-3 text-sm tracking-normal";
+export const quietButton = "h-9.5 px-3 text-sm tracking-normal";
 export const headingClass = "text-2xl leading-8 font-bold tracking-[-0.015em] text-balance text-ink";
 export const riseClass = "animate-rise motion-reduce:animate-none";
 
@@ -43,10 +46,13 @@ export const riseClass = "animate-rise motion-reduce:animate-none";
 export function AnswerForm({
     answering: { submit, read, open, opening, close },
     className,
+    after,
     children,
 }: {
     answering: Answering;
     className?: string;
+    /** Under the form, and not a part of it. */
+    after?: ReactNode;
     children: ReactNode;
 }) {
     const { t } = useTranslation();
@@ -63,7 +69,7 @@ export function AnswerForm({
             announcement={() => null}
             className={cn("flex min-h-0 min-w-0 flex-1", className)}
         >
-            <FileInputDropzone className="group/drop relative flex min-h-0 min-w-0 flex-1">
+            <FileInputDropzone className="group/drop relative flex min-h-0 min-w-0 flex-1 flex-col">
                 <form
                     onSubmit={submit}
                     onKeyDown={(event) => {
@@ -76,6 +82,7 @@ export function AnswerForm({
                 >
                     {children}
                 </form>
+                {after}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-3 z-10 hidden flex-col items-center justify-center gap-2 rounded-card border border-dashed border-link bg-surface/95 font-display group-data-dragging/drop:flex"
@@ -91,10 +98,31 @@ export function AnswerForm({
     );
 }
 
+/** A document that exists and may be the one to change. One can also go on here. */
+export function ChangeInstead({ offer, className }: { offer: OpenOffer; className?: string }) {
+    const { t } = useTranslation();
+    return (
+        <section
+            aria-label={t("offers.existing")}
+            className={cn("flex flex-col gap-2 font-display", className)}
+        >
+            {offer.reason && (
+                <RichTextView
+                    markdown={offer.reason}
+                    className="font-sans text-[15px] leading-5.5 text-pretty text-ink"
+                />
+            )}
+            <ul className="overflow-hidden rounded-card border border-edge bg-surface">
+                <OpenDocumentOffer offer={offer} />
+            </ul>
+        </section>
+    );
+}
+
 /** The question on screen with its input. */
 export function QuestionBlock({ answering, className }: { answering: Answering; className?: string }) {
     const { t } = useTranslation();
-    const { asked, open, opening, value, change, incomplete, headingId } = answering;
+    const { asked, open, value, change, incomplete, headingId, interview } = answering;
     if (!asked) return null;
     const { prompt, help, suggestion } = asked;
     return (
@@ -103,7 +131,15 @@ export function QuestionBlock({ answering, className }: { answering: Answering; 
                 <h2 id={headingId} className={headingClass}>
                     {prompt}
                 </h2>
-                {help && <p className="text-[15px] leading-5.5 font-medium text-pretty text-muted">{help}</p>}
+                {interview.note && !open ? (
+                    <p role="status" className="text-[15px] leading-5.5 font-medium text-pretty text-ink">
+                        {interview.note}
+                    </p>
+                ) : (
+                    help && (
+                        <p className="text-[15px] leading-5.5 font-medium text-pretty text-muted">{help}</p>
+                    )
+                )}
                 {open && <StepNote step={open} />}
             </div>
             <div data-answer="" className="flex max-w-160 flex-col gap-3">
@@ -123,7 +159,6 @@ export function QuestionBlock({ answering, className }: { answering: Answering; 
                         {t("interview.incomplete")}
                     </p>
                 )}
-                {opening && asked.input.type !== "files" && <StartFromFiles />}
             </div>
         </section>
     );
@@ -178,23 +213,6 @@ export function UsedFile({
                 </Button>
             )}
         </div>
-    );
-}
-
-/** Where the first files go. It only has to open the picker: `AnswerForm` takes what is dropped anywhere. */
-function StartFromFiles() {
-    const { t } = useTranslation();
-    return (
-        <FileInputTrigger
-            variant="ghost"
-            className="h-auto min-h-48 w-full flex-col gap-1 [@media(max-height:700px)]:min-h-32 [@media(max-height:700px)]:py-4 rounded-card border border-dashed border-graphite/35 bg-raised px-6 py-8 text-center tracking-normal whitespace-normal hover:border-graphite hover:bg-hover"
-        >
-            <Icon name="upload" className="mb-2 size-7 text-ink" />
-            <span className="text-base font-semibold text-ink">{t("interview.files.start")}</span>
-            <span className="text-sm font-medium text-muted">
-                {t("interview.files.startHint", { types: fileTypes(READABLE_FILES, t) })}
-            </span>
-        </FileInputTrigger>
     );
 }
 
@@ -262,11 +280,11 @@ export function AnswerBar({ answering, className }: { answering: Answering; clas
                 )}
                 <div className="ms-auto flex gap-3">
                     {open && !open.answer && (
-                        <Button variant="outline" size="lg" onClick={close}>
+                        <Button variant="outline" onClick={close}>
                             {t("common.close")}
                         </Button>
                     )}
-                    <Button type="submit" size="lg" className={cn("min-w-36", inkButton)} disabled={waiting}>
+                    <Button type="submit" className={cn("min-w-32", inkButton)} disabled={waiting}>
                         {open
                             ? t(open.answer ? "interview.done" : "interview.end.answer")
                             : question || thinking
@@ -337,7 +355,7 @@ export function SendTo({
 /** Holds the place of the next question while the agent picks it. */
 export function Thinking({ answering, className }: { answering: Answering; className?: string }) {
     const { t } = useTranslation();
-    const { reading } = answering;
+    const { reading, interview } = answering;
     return (
         <div aria-busy="true" className={cn("flex min-h-48 flex-col gap-2", className)}>
             <Musing
@@ -350,6 +368,7 @@ export function Thinking({ answering, className }: { answering: Answering; class
                     {reading}
                 </p>
             )}
+            <LookUps steps={interview.lookUps} className="pt-1" />
         </div>
     );
 }

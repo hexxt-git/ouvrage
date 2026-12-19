@@ -255,7 +255,6 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
                 submitted,
                 approved,
                 issues = [],
-                suggestions = [],
                 messages = [],
                 details = {},
             } of documents) {
@@ -264,7 +263,6 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
                     title,
                     kind,
                     status: approved ? "approved" : submitted ? "review" : "draft",
-                    suggestions,
                     details,
                     messages: await Promise.all(
                         messages.map(async (message): Promise<AssistantMessage> => {

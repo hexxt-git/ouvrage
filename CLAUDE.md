@@ -208,6 +208,21 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   and ends. An edit can be settled before the answer is over: `useAssistant` holds what became of it until the server has the message.
   All of it is in `packages/api/src/assistant.ts`. It acts first: without a fact it proposes the wording with a blank in brackets, and never invents. `web-search.ts` asks OpenRouter's
   `openrouter:web_search` (Exa, under a cent). Files given with a request become sources of the project (`readUploads`).
+- Looking things up (`library-tools.ts`): the library, every document (`list_documents`), whole texts (`read`), the web and the
+  pages a search returned (`open_page`, never another address). How hard to search depends on the request (`EFFORT_RULE`).
+  Every look-up is told through `onStep` and shown with `LookUps` (`components/common`), in the wizard too: plain rows with
+  an icon for the place, never tags piled up (the user's call).
+- Buttons under an answer (`AssistantAction`, `packages/shared/src/actions.ts`; `tools/offer.ts`, `answer-actions.tsx`): the
+  agent only offers, nothing is made, changed or sent before a person presses (the user's call). To change another document,
+  the button opens it with the request written in its chat (`unsent`, `requestKey`), never edits it from afar.
+  `settleAction` marks those that must not be pressed twice. `compare_documents` needs both texts read and quotes that stand in them.
+- A file given at the wizard's first step is either the document or material for one, and the person says which (`opening.tsx`).
+  As the document, `interviews.importFile` (`import.ts`, `agent.importFile`) keeps its text word for word, finds its title and
+  kind, and opens it in the editor; it isn't added to the knowledge base, where an old copy would contradict it. Pictures are left out, and said to be.
+- An answer that says nothing ("not sure") sends its question back once, with a note (`again` in `NextStep`), rather than
+  bringing up options nobody hinted at (the user's call).
+- The wizard's first answer, when a file is given, comes from the file alone: never from the project's brief. `answerFrom` has to
+  quote the file (`where`, checked in code). A file that doesn't fit the project makes the agent ask which one is meant.
 - A document's details (`packages/shared/src/details.ts`): client, who does the work, procedure, dates, signatories; which ones
   depends on its kind. The assistant, the review and the exports use them; the budget never goes in the text.
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
@@ -315,10 +330,13 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   an error toast.
 - `/projects/$id/documents/$documentId` (`components/editor`): the document editor, Tiptap 3 with Markdown in and out.
   The chat on the left (resized, hidden), the text at 720px on the right, under a strip of the document's details; the outline is marks
-  at the edge that open into names on hover. No tabs (the user's call). Issues are listed in one island with the suggestions, the
-  files and the input (`chat-issues.tsx`), open by default; one opens as a card under its passage (`issue-card.tsx`). What is missing has no words
-  to underline: `Gaps` writes it where it should be. `review.ts` is the ProseMirror plugin that keeps issues on their passages and draws
-  what the assistant proposes as red and green blocks in the text; the same diffs are in its answer. `?version=` opens the history.
+  at the edge that open into names on hover. No tabs (the user's call). Issues are listed, a line each, in one island with the
+  files and the input (`chat-issues.tsx`), open by default. What is proposed, by an issue or by the assistant, is shown once (the user's call: no
+  popover, no bar, no diff in the chat): `review.ts`, the ProseMirror plugin that keeps issues on their passages, strikes the old words and
+  writes the new ones in the sentence, and only whole passages to add are green blocks. One is settled at a time, on the strip under its
+  line (`SettleLine`: `settle-issue.tsx`, `changes.tsx`), whose words share a line with the buttons only when they fit. The answer lists what
+  changes without the diff. What is missing has no words to underline: `Gaps` writes it where it should be. What one sends goes to the top
+  of the chat, its answer under it. The assistant suggests no requests (the user's call; `document.suggestions` is an unused column). `?version=` opens the history.
   An image's width counts on a page `TEXT_WIDTH` wide and is drawn as a share of the text, except in a cell.
   The browser's spellcheck is off in it and in notes: the review does that (the user's call).
   Gotchas: a chain's `focus()` acts a frame later, so call `editor.view.focus()` before typing a `/` for someone;
@@ -332,7 +350,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   What others wrote goes in through `showText`, never `setContent`. Call `unfoldAt` before scrolling to a place. Don't subscribe
   to positions at every key: select only what is drawn. A ui-sdk menu opened from code needs
   `createMenuController().open({ anchor, focus })`: a controlled `open` doesn't move the focus.
-- Red and green blocks (`removed*`, `added*` tokens, `diff.ts`) are for what the AI proposes and for comparing versions;
+- Red and green (`removed*`, `added*` tokens, `diff.ts`) are for what the AI proposes and for comparing versions;
   colleagues' edits go straight in. Each issue category has its own line as well as its colour (`issue-*`), in the text and in
   lists (`CategoryMark`).
 - What is dragged, resized, dropped or picked is blue (`link`, tinted `link` 14%), never ink (the user's call).
@@ -360,7 +378,10 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   folds into a line above the next question and reopens when pressed. The app only
   knows the `Interview` shape (`packages/shared/src/interview.ts`) and has an input for each `QuestionInput` type: a new type
   needs an entry in `answers.ts`, `answer-text.tsx` and `inputs/question-input.tsx`. The questions are alone on
-  the page until `kind` is known (the user's call); then a panel lists what is required, and the draft once `draft` is there. On the server `interview/desk.ts` is
+  the page until `kind` is known (the user's call); then the editor's page stands beside them: what is required, and the draft once `draft` is there, drawn as the editor will
+  show it. Under the question one can say anything at any time (`interviews.say`, `agent.listen`): it answers or corrects any question, is kept
+  as a remark the next questions and the document take into account, or is answered; the question on screen stays. The process is the questions: a
+  draft-first version was refused. On the server `interview/desk.ts` is
   the interface: `script.ts` answers in demos (from the server's memory), `agent.ts` elsewhere (state in Postgres). Never call
   the model in a transaction: change the state, then `think()`. `moves` goes up when the person moves on and voids a
   thought under way. A colleague asked a question answers it on `/projects/$id/answer/$askId`.

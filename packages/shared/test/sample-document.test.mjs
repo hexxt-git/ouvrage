@@ -6,11 +6,17 @@ const id = "kora-oran";
 const by = { name: "Amina Haddad", email: "amina@example.com" };
 
 test("every issue and every proposed edit quotes text that stands in the document", () => {
-    const { markdown, issues, suggestions } = sampleDocument();
+    const { markdown, issues } = sampleDocument();
     for (const { quote } of issues) assert.ok(!quote || markdown.includes(quote), quote);
     const store = sampleDocumentStore();
-    for (const text of suggestions) {
+    const scripted = [
+        "Give every deadline a date",
+        "Write the penalties in full",
+        "List the documents the bidder must supply",
+    ];
+    for (const text of scripted) {
         const { edits } = store.ask({ id, text, quote: null, section: null });
+        assert.ok(edits.length, text);
         for (const { before } of edits) assert.ok(!before || markdown.includes(before), before);
     }
 });

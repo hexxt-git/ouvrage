@@ -22,7 +22,8 @@ export function ResizableHandle({ className, ...props }: WithClass<ComponentProp
     return (
         <BaseHandle
             className={cn(
-                "w-px shrink-0 bg-table-line outline-none transition-colors",
+                // Over the panels, or the one after it covers half of the blue line.
+                "relative z-10 w-px shrink-0 bg-table-line outline-none transition-colors",
                 "data-dragging:bg-link data-hovering:bg-link focus-visible:bg-link",
                 "data-dragging:shadow-[0_0_0_1px] data-hovering:shadow-[0_0_0_1px] focus-visible:shadow-[0_0_0_1px] shadow-link",
                 className,

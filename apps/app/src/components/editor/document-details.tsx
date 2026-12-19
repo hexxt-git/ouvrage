@@ -1,6 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { detailChoices, detailGroups, type DetailField, type DetailId } from "@ouvrage/shared";
+import {
+    detailChoices,
+    detailGroups,
+    type DetailField,
+    type DetailId,
+    type DocumentDetails,
+} from "@ouvrage/shared";
 import { buttonClass } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { DatePicker } from "@ouvrage/ui/date-picker";
@@ -25,7 +31,7 @@ const chipClass = buttonClass(
 );
 
 /** A setting as it is read; null when it isn't filled in. */
-function useShown({ document: { details, project } }: Desk) {
+export function useShownDetail({ details, project }: Pick<DocumentDetails, "details" | "project">) {
     const { t, i18n } = useTranslation();
     return (id: DetailId): string | null => {
         const value = details[id];
@@ -44,7 +50,7 @@ function useShown({ document: { details, project } }: Desk) {
 /** Between whom the document is and what is settled about it, over the text; each is changed where it stands. */
 export function DetailsStrip({ desk }: { desk: Desk }) {
     const { t } = useTranslation();
-    const shown = useShown(desk);
+    const shown = useShownDetail(desk.document);
     const { kind, details } = desk.document;
     const groups = detailGroups(kind, details);
     const pinned = groups.flatMap(({ fields }) => fields).filter((field) => field.pinned);

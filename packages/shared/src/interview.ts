@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { OpenOffer } from "./actions.js";
 import type { Locale } from "./config.js";
 import type { DocumentKind } from "./documents.js";
+import type { AssistantStep } from "./editor.js";
 import type { Person } from "./projects.js";
 
 /** How a question is answered. The agent picks the one that fits; the app has an input for each. */
@@ -94,6 +96,23 @@ export type InterviewStep = {
 /** What a person has put in a question's input without sending it, and the file it came from if one was read. */
 export type TypedAnswer = { value: unknown; source: string | null };
 
+/** Something the person said beside the questions, and what the agent did with it. */
+export type Remark = {
+    id: string;
+    text: string;
+    /** How many answers were given before it. */
+    after: number;
+    status: "reading" | "done" | "failed";
+    /** Markdown; empty until it is read, or when that failed. */
+    reply: string;
+    /** The questions it answered or corrected. */
+    changed: string[];
+    /** What the agent looked up for its reply. */
+    lookUps?: AssistantStep[];
+    /** A document that exists, to change it rather than write another. */
+    offer?: OpenOffer | null;
+};
+
 /** Something this kind of document can't do without. */
 export type Need = {
     id: string;
@@ -118,8 +137,16 @@ export type Interview = {
     kind: DocumentKind | null;
     needs: Need[];
     steps: InterviewStep[];
+    /** In the order they were said. */
+    remarks: Remark[];
     /** The one to answer now; null when the agent has all it needs, or while it is `thinking` or `stalled`. */
     question: Question | null;
+    /** Why the question that is up was put again: what its answer didn't say. */
+    note: string | null;
+    /** What the agent looks up for the question it is finding, or looked up for the one that is up. */
+    lookUps: AssistantStep[];
+    /** A document that exists and may be the one to change, rather than writing another. */
+    offer: OpenOffer | null;
     /** The agent is finding the next question. An `interview.changed` event says when it has. */
     thinking: boolean;
     /** The agent failed to find the next question. The answers are saved; it can be asked again. */
@@ -131,6 +158,8 @@ export type Interview = {
     /** Held by a demo's script: only the names of files are sent to it, nothing is uploaded. */
     scripted: boolean;
     draft: DraftPreviewSection[] | null;
+    /** What the agent looked up to write it. */
+    draftLookUps: AssistantStep[];
     /** The document it became: its questions are answered there from then on. */
     documentId: string | null;
     /** What is typed and not sent yet, by question. */
@@ -171,6 +200,7 @@ export type ListedInterview = OpenInterview & { project: Interview["project"] };
 export const READABLE_FILES = [".pdf", ".docx", ".xlsx", ".md", ".txt", ".png", ".jpg", ".jpeg", ".webp"];
 
 export const ANSWER_TEXT_MAX = 8000;
+export const REMARK_MAX = 4000;
 
 export const answerSchema = z.object({
     text: z.string().trim().min(1).max(ANSWER_TEXT_MAX),
@@ -185,6 +215,9 @@ export const attachmentSchema = z.object({
     mime: z.string().max(200).optional(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
+
+/** A document made of a file as it stands; `incomplete` says what couldn't be taken from it. */
+export type ImportedDocument = { id: string; title: string; incomplete: string | null };
 
 /** What files say about one question, to be checked before it is sent as the answer; null when they say nothing. */
 export type FoundAnswer = { answer: Answer | null };

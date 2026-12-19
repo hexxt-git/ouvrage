@@ -33,7 +33,12 @@ export function useInterview(projectId: string, interviewId: string) {
                 isUnreached(error) || (failures < 3 && (error.data?.httpStatus ?? 0) >= 500),
             retryDelay: (failures) => Math.min(1000 * 2 ** failures, 5000),
             refetchInterval: ({ state: { data } }) =>
-                data && (data.thinking || data.reading.length > 0) ? LOOK_AGAIN_MS : false,
+                data &&
+                (data.thinking ||
+                    data.reading.length > 0 ||
+                    data.remarks.some(({ status }) => status === "reading"))
+                    ? LOOK_AGAIN_MS
+                    : false,
         },
     );
     const query = useQuery(options);
@@ -90,6 +95,7 @@ export function useInterview(projectId: string, interviewId: string) {
     const skip = useMutation(trpc.interviews.skip.mutationOptions(move));
     const assign = useMutation(trpc.interviews.assign.mutationOptions(move));
     const attach = useMutation(trpc.interviews.attach.mutationOptions(move));
+    const say = useMutation(trpc.interviews.say.mutationOptions(move));
     const [lookingIn, setLookingIn] = useState("");
     const look = useMutation(trpc.interviews.look.mutationOptions(untilReached));
     const resume = useMutation(trpc.interviews.resume.mutationOptions(move));
@@ -150,6 +156,9 @@ export function useInterview(projectId: string, interviewId: string) {
         busy: moves.some(({ isPending }) => isPending),
         /** Why the last move failed, except for files: their own line says what became of them. */
         error: moves.find((move) => move.isError && move !== look && move !== attach)?.error ?? null,
+        /** What is on its way to the agent, or didn't get there. It holds nothing else back. */
+        saying: say.isPending || say.isError ? { text: say.variables.text, failed: say.isError } : null,
+        say: (text: string) => say.mutate({ ...which, text, locale }),
         finishing: finish.isPending,
         finishFailed: finish.isError,
         clearError: () => moves.forEach((move) => move.isError && move.reset()),

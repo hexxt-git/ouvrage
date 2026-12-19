@@ -3,6 +3,8 @@ import { assistDocument } from "./assist.js";
 import { agentConfigured } from "./config.js";
 import type { Agent } from "./contract.js";
 import { drawImage, type Draw } from "./draw-image.js";
+import { importFile } from "./import-file.js";
+import { listen } from "./listen.js";
 import { nextStep } from "./next-step.js";
 import { readFile } from "./read-file.js";
 import { researchCompany } from "./research.js";
@@ -15,9 +17,11 @@ import { writeDocument } from "./write.js";
 export const createAgent = (run: Run, draw: Draw, web: WebSearch): Agent => ({
     configured: agentConfigured,
     readFile: (input, options) => readFile(run, input, options),
-    nextStep: (input, options) => nextStep(run, input, options),
+    importFile: (input, options) => importFile(run, input, options),
+    nextStep: (input, options) => nextStep(run, web, input, options),
     answerFrom: (input, options) => answerFrom(run, input, options),
-    write: (input, options) => writeDocument(run, draw, input, options),
+    listen: (input, options) => listen(run, web, input, options),
+    write: (input, options) => writeDocument(run, { draw, web }, input, options),
     review: (input, options) => reviewDocument(run, input, options),
     research: (input, options) => researchCompany(run, input, options),
     assist: (input, options) => assistDocument(run, { draw, web }, input, options),

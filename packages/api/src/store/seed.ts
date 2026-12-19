@@ -75,7 +75,6 @@ export async function insertPastDocument(
         title,
         kind,
         status,
-        suggestions,
         messages,
         details,
         versions,
@@ -84,7 +83,6 @@ export async function insertPastDocument(
         title: string;
         kind: DocumentKind;
         status: DocumentStatus;
-        suggestions: string[];
         messages: AssistantMessage[];
         details: DocumentSettings;
         versions: { markdown: string; editorId: string; savedAt: Date }[];
@@ -93,8 +91,8 @@ export async function insertPastDocument(
     const last = versions.at(-1)!;
     const [created]: { id: string }[] = await tx.query(
         `INSERT INTO "document" ("projectId", "title", "kind", "status", "markdown", "revision", "reviewedRevision", "reviewedText",
-                                 "suggestions", "updatedById", "updatedAt", "createdAt", "messages", "details")
-         VALUES ($1, $2, $3, $4, $5, $6, $6, $5, $7::jsonb, $8, $9, $10, $11::jsonb, $12::jsonb) RETURNING "id"`,
+                                 "updatedById", "updatedAt", "createdAt", "messages", "details")
+         VALUES ($1, $2, $3, $4, $5, $6, $6, $5, $7, $8, $9, $10::jsonb, $11::jsonb) RETURNING "id"`,
         [
             projectId,
             title,
@@ -102,7 +100,6 @@ export async function insertPastDocument(
             status,
             last.markdown,
             versions.length,
-            JSON.stringify(suggestions),
             last.editorId,
             last.savedAt,
             versions[0]!.savedAt,

@@ -813,8 +813,8 @@
             "found_zero": "Nothing in {{name}} answers what is left",
             "found_one": "{{count}} answer found in {{name}}",
             "found_other": "{{count}} answers found in {{name}}",
-            "start": "Or drop the files you already have",
-            "startHint": "What they say answers questions for you. {{types}}",
+            "start": "Start from a file you already have",
+            "startHint": "What it says answers questions for you. {{types}}",
             "releaseOne": "It is read for the question on screen.",
             "one": {
                 "looking": "Looking for the answer…",
@@ -860,6 +860,32 @@
         "source": {
             "upload": "Upload a file",
             "here": "This project"
+        },
+        "say": {
+            "placeholder": "Or say anything: another answer, a change, a question",
+            "reading": "Reading what you wrote",
+            "failed": "I couldn't read this right now. It is kept, and the document will take it into account.",
+            "unsent": "It wasn't sent."
+        },
+        "incompleteFirst": "Say what you need first, or give a file.",
+        "import": {
+            "hint": "Keep it as the document, or have a new one written from it. {{types}}",
+            "title_one": "What should become of this file?",
+            "title_other": "What should become of these {{count}} files?",
+            "keep_one": "Open it as the document",
+            "keep_other": "Open them as documents",
+            "keepBody": "The text opens in the editor as it is. You edit it, check it and have it approved here.",
+            "use_one": "Write a new one from it",
+            "use_other": "Write a new one from them",
+            "useBody": "What is in it answers questions for you. You are only asked what is missing.",
+            "back": "Back",
+            "busy": "Bringing in the document",
+            "reading": "Reading every page",
+            "leave": "A long PDF can take some minutes. You can leave this page: the document will be in the project.",
+            "done_one": "{{count}} document is in the project",
+            "done_other": "{{count}} documents are in the project",
+            "unread": "{{name}} couldn't be read. It may be empty, damaged or locked with a password.",
+            "failed": "{{name}} didn't go through. Try again."
         }
     },
     "team": {
@@ -1210,7 +1236,6 @@
         "outline": "Sections",
         "assistant": "Assistant",
         "conversation": "Conversation with the assistant",
-        "suggested": "Suggested requests",
         "request": "Ask for a change or a question",
         "requestAbout": "What should change here?",
         "withoutPassage": "Leave the passage out",
@@ -1324,28 +1349,10 @@
         "askIssue": "Explain this issue and how to settle it: {{summary}}",
         "inAnswer_one": "{{count}} change in this answer",
         "inAnswer_other": "{{count}} changes in this answer",
-        "showInText": "Show it in the text",
         "became": {
             "pending": "No longer in the text",
             "accepted": "Accepted",
             "rejected": "Rejected"
-        },
-        "lookUps": {
-            "count_one": "Looked up {{count}} thing",
-            "count_other": "Looked up {{count}} things",
-            "running": {
-                "search": "Searching the library for “{{query}}”…",
-                "read": "Reading a document…",
-                "web": "Searching the web for “{{query}}”…",
-                "file": "Reading “{{query}}”…"
-            },
-            "done": {
-                "search": "Searched the library for “{{query}}”",
-                "read": "Read “{{query}}”",
-                "web": "Searched the web for “{{query}}”"
-            },
-            "nothing": "Nothing found",
-            "unread": "Couldn't read “{{query}}”"
         },
         "details": {
             "title": "Document details",
@@ -1353,7 +1360,6 @@
             "all": "All details",
             "notSet": "Not set",
             "notChosen": "Not chosen yet",
-            "putIn": "Update the text: {{name}} is now {{value}}",
             "clientHint": "Left empty, it is the project's client.",
             "budgetHint": "Kept out of the text: bidders must not see it.",
             "groups": {
@@ -1406,7 +1412,10 @@
         "attach": "Attach files",
         "readFiles_one": "Read this file and say what it changes in the document.",
         "readFiles_other": "Read these files and say what they change in the document.",
-        "filesRejected": "Up to {{count}} files: {{types}}, {{size}} each at most."
+        "filesRejected": "Up to {{count}} files: {{types}}, {{size}} each at most.",
+        "openOther": "Open the document",
+        "adds": "Adds {{names}}",
+        "addsTo": "Adds to {{section}}"
     },
     "tags": {
         "label": "Tag",
@@ -1549,5 +1558,81 @@
             "account": "Your name and email are personal data."
         },
         "check": "Ouvrage may use this to run my account."
+    },
+    "lookUps": {
+        "count_one": "Looked up {{count}} thing",
+        "count_other": "Looked up {{count}} things",
+        "in_one": "Looked up {{count}} thing: {{places}}",
+        "in_other": "Looked up {{count}} things: {{places}}",
+        "places": {
+            "documents": "your documents",
+            "company": "the knowledge base",
+            "ouvrage": "Ouvrage's library",
+            "web": "web pages"
+        },
+        "named": {
+            "documents": "Documents",
+            "company": "Knowledge base",
+            "ouvrage": "Ouvrage",
+            "web": "Web pages"
+        },
+        "running": {
+            "search": "Searching for “{{query}}”…",
+            "list": "Going through your documents…",
+            "titles": "Looking for documents on “{{query}}”…",
+            "read": "Reading…",
+            "web": "Searching the web for “{{query}}”…",
+            "file": "Reading “{{query}}”…"
+        },
+        "allDocuments": "All documents",
+        "nothing": "Nothing found",
+        "unread": "Couldn't read “{{query}}”",
+        "more_one": "and {{count}} more",
+        "more_other": "and {{count}} more",
+        "nothingIn": "Nothing in {{places}}"
+    },
+    "offers": {
+        "label": "What you can do next",
+        "existing": "A document you already have",
+        "open": "Open it",
+        "create": {
+            "title": "New document: {{title}}",
+            "action": "Start it"
+        },
+        "submit": {
+            "title": "Send this document for review",
+            "action": "Send",
+            "done": "Sent"
+        },
+        "export": {
+            "title": "Download as {{format}}",
+            "action": "Download"
+        },
+        "detail": {
+            "action": "Set it",
+            "done": "Set"
+        },
+        "note": {
+            "where": "Knowledge base note",
+            "action": "Save it",
+            "done": "Saved"
+        },
+        "send": {
+            "title": "Ask {{name}} by email",
+            "action": "Send",
+            "done": "Sent",
+            "settled": "Settled"
+        }
+    },
+    "compared": {
+        "label": "Compared with {{names}}",
+        "nothing": "Nothing contradicts, overlaps or is missing.",
+        "here": "This document",
+        "gone": "The text no longer has this passage.",
+        "types": {
+            "contradiction": "Contradiction",
+            "overlap": "Overlap",
+            "gap": "Gap"
+        }
     }
 }

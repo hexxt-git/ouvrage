@@ -40,6 +40,8 @@ type Review = {
     /** In the order of the text, without those a pending edit deals with. */
     open: OpenIssue[];
     changes: Change[];
+    /** What the active issue suggests, as a change in the text that isn't proposed yet. */
+    fix: Change | null;
     active: string | null;
     hovered: string | null;
     /** The change that previous and next start from. */
@@ -69,6 +71,7 @@ const EMPTY: Review = {
     places: {},
     open: [],
     changes: [],
+    fix: null,
     active: null,
     hovered: null,
     current: null,
@@ -193,6 +196,28 @@ function changesOf(editor: Editor, doc: Node, edits: PlacedEdit[]): Change[] {
     return [...lines.values()].sort((a, b) => a.to - b.to);
 }
 
+/** Null when there is nothing to suggest, or when its line has proposed changes already. */
+function fixOf(editor: Editor, doc: Node, { open, active, changes }: Review): Change | null {
+    const issue = open.find(({ id }) => id === active);
+    if (!issue || issue.suggestion === null) return null;
+    const { id, section, quote, suggestion } = issue;
+    const at = gapOf(doc, issue);
+    if (!quote && at === undefined) return null;
+    const { from, to } = at === undefined ? issue : { from: at, to: at };
+    if (quote && changes.some((change) => from >= change.from && to <= change.to)) return null;
+    const edit: PlacedEdit = {
+        id,
+        section,
+        before: quote ?? "",
+        after: suggestion,
+        issueId: id,
+        state: "pending",
+        from,
+        to,
+    };
+    return changesOf(editor, doc, [edit])[0]!;
+}
+
 /** Widgets are only empty boxes: React draws in them, through `ReviewHosts`. */
 function host(hosts: ReviewHosts, id: string) {
     return () => {
@@ -212,6 +237,40 @@ export const gapHost = (id: string) => `gap:${id}`;
 export const gapOf = (doc: Node, { quote, section }: ReviewIssue) =>
     quote ? undefined : endOfSection(doc, section);
 
+/** The box under a passage where its issue is settled. */
+export const settleHost = (id: string) => `settle:${id}`;
+
+/** After the line a position is in, or after its whole table: a cell is too narrow for buttons. */
+function under(doc: Node, position: number): number {
+    const $position = doc.resolve(position);
+    for (let depth = 1; depth <= $position.depth; depth++)
+        if ($position.node(depth).type.spec.tableRole === "table") return $position.after(depth);
+    return lineAt(doc, position)?.after ?? position;
+}
+
+/** The old words struck and the new ones after them, within the line. */
+function marksOf({ from, parts }: Change): Decoration[] {
+    const marks: Decoration[] = [];
+    let at = from + 1;
+    for (const { type, text } of parts) {
+        if (type === "added") {
+            const added = () => {
+                const element = document.createElement("ins");
+                element.className = "word-added";
+                element.contentEditable = "false";
+                element.textContent = text;
+                return element;
+            };
+            marks.push(Decoration.widget(at, added, { key: `added:${at}:${text}`, side: -1 }));
+            continue;
+        }
+        if (type === "removed")
+            marks.push(Decoration.inline(at, at + text.length, { class: "word-removed" }));
+        at += text.length;
+    }
+    return marks;
+}
+
 /** What stands for an issue in the text, from its first piece to its last. */
 export const piecesOf = (editor: Editor, id: string) => [
     ...editor.view.dom.querySelectorAll<HTMLElement>(
@@ -221,6 +280,14 @@ export const piecesOf = (editor: Editor, id: string) => [
 
 function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
     const decorations: Decoration[] = [];
+    const box = (id: string, at: number, side: number) =>
+        Decoration.widget(at, host(hosts, id), {
+            key: id,
+            side,
+            ignoreSelection: true,
+            stopEvent: () => true,
+            destroy: (element) => hosts.remove(id, element as HTMLElement),
+        });
     for (const issue of review.open) {
         const { id, category, from, to } = issue;
         const gap = gapOf(doc, issue);
@@ -229,40 +296,34 @@ function decorate(doc: Node, review: Review, hosts: ReviewHosts) {
                 ? Decoration.inline(from, to, {
                       class: `issue issue-${category}`,
                       "data-issue": id,
-                      ...(id === review.active && { "data-active": "" }),
+                      ...(id === review.active && { "data-active": review.fix ? "fix" : "" }),
                       ...(id === review.hovered && { "data-hovered": "" }),
                   })
-                : Decoration.widget(gap, host(hosts, gapHost(id)), {
-                      key: gapHost(id),
-                      side: 2,
-                      ignoreSelection: true,
-                      stopEvent: () => true,
-                      destroy: (element) => hosts.remove(gapHost(id), element as HTMLElement),
-                  }),
+                : box(gapHost(id), gap, 2),
         );
+        if (id !== review.active) continue;
+        decorations.push(
+            gap === undefined ? box(settleHost(id), under(doc, from), -1) : box(settleHost(id), gap, 3),
+        );
+        if (review.fix) decorations.push(...marksOf(review.fix));
     }
     for (const { from, to } of review.fresh)
         decorations.push(Decoration.inline(from, to, { class: "fresh" }));
-    for (const { id, from, to, parts, added, swaps } of review.changes) {
-        if (!added || swaps) {
-            decorations.push(Decoration.node(from, to, { class: "change-old", "data-change": id }));
-            let at = from + 1;
-            for (const { type, text } of parts) {
-                if (type === "added") continue;
-                if (type === "removed")
-                    decorations.push(Decoration.inline(at, at + text.length, { class: "word-removed" }));
-                at += text.length;
-            }
-        }
-        decorations.push(
-            Decoration.widget(to, host(hosts, id), {
-                key: id,
-                side: added && !swaps ? 1 : -1,
-                ignoreSelection: true,
-                stopEvent: () => true,
-                destroy: (element) => hosts.remove(id, element as HTMLElement),
-            }),
-        );
+    for (const change of review.changes) {
+        const { id, from, to, added, swaps } = change;
+        if (!added || swaps)
+            decorations.push(
+                Decoration.node(from, to, { class: swaps ? "change-old" : "change-line", "data-change": id }),
+                ...marksOf(change),
+            );
+        if (added) decorations.push(box(id, to, swaps ? -1 : 1));
+        // One is settled at a time, and an open issue comes first.
+        if (id === review.current && !review.active)
+            decorations.push(
+                added
+                    ? box(settleHost(id), to, swaps ? 0 : 1)
+                    : box(settleHost(id), under(doc, from + 1), -1),
+            );
     }
     return DecorationSet.create(doc, decorations);
 }
@@ -393,6 +454,7 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                         if (!next.open.some(({ id }) => id === next.active)) next.active = null;
                         if (!next.changes.some(({ id }) => id === next.current))
                             next.current = next.changes[0]?.id ?? null;
+                        next.fix = fixOf(editor, tr.doc, next);
                         next.decorations = decorate(tr.doc, next, storage.hosts);
                         return next;
                     },
@@ -400,9 +462,13 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
                 props: {
                     decorations: (state) => reviewOf(state).decorations,
                     handleClick(view, _position, { target }) {
+                        const { active, current } = reviewOf(view.state);
                         const issue = issueUnder(target);
-                        if (issue !== reviewOf(view.state).active)
-                            view.dispatch(act(view.state.tr, { active: issue }));
+                        const change = issue ? null : changeUnder(target);
+                        if (issue !== active || (change && change !== current))
+                            view.dispatch(
+                                act(view.state.tr, { active: issue, ...(change && { current: change }) }),
+                            );
                         return false;
                     },
                     handleDOMEvents: {
@@ -417,6 +483,9 @@ export const ReviewExtension = Extension.create<object, { hosts: ReviewHosts }>(
 
 const issueUnder = (target: EventTarget | null) =>
     (target instanceof Element && target.closest<HTMLElement>("[data-issue]")?.dataset.issue) || null;
+
+const changeUnder = (target: EventTarget | null) =>
+    (target instanceof Element && target.closest<HTMLElement>("[data-change]")?.dataset.change) || null;
 
 export const setIssues = (editor: Editor, issues: ReviewIssue[]) => dispatch(editor, { issues });
 

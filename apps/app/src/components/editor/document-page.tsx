@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { DocumentDetails } from "@ouvrage/shared";
@@ -11,6 +12,7 @@ import { CURRENT, type DocumentView } from "./document-view";
 import { DocumentWorkspace } from "./document-workspace";
 import { History } from "./history";
 import { stepIssue, useReview } from "./review";
+import { showPassage } from "./show-passage";
 import { showText } from "./show-text";
 import { useDesk } from "./use-desk";
 import { useExport } from "./use-document";
@@ -43,7 +45,17 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
     const { editor, editable, restore, saving, status } = desk;
     const { open } = useReview(editor);
     const { exporting, exportAs } = useExport(document.id, saving);
-    const { version } = view;
+    const { version, section = "", passage } = view;
+    const arrive = useEffectEvent((quote: string) => {
+        if (!showPassage(editor, { section, quote })) toast.error(t("compared.gone"));
+        onViewChange({});
+    });
+    useEffect(() => {
+        if (!passage || version) return;
+        // The page has no height to scroll through before it is laid out.
+        const frame = requestAnimationFrame(() => arrive(passage));
+        return () => cancelAnimationFrame(frame);
+    }, [passage, version]);
     const restorable = editable && document.versions.some(({ id }) => id === version);
 
     function restoreVersion(versionId: string) {

@@ -817,7 +817,7 @@
             "found_zero": "Rien dans {{name}} ne répond à ce qui reste",
             "found_one": "{{count}} réponse trouvée dans {{name}}",
             "found_other": "{{count}} réponses trouvées dans {{name}}",
-            "start": "Ou déposez les fichiers que vous avez déjà",
+            "start": "Partir d'un fichier que vous avez déjà",
             "startHint": "Leur contenu répond à des questions pour vous. {{types}}",
             "releaseOne": "Il est lu pour la question affichée.",
             "one": {
@@ -864,6 +864,32 @@
         "source": {
             "upload": "Importer un fichier",
             "here": "Ce projet"
+        },
+        "say": {
+            "placeholder": "Ou dites ce que vous voulez : une autre réponse, une correction, une question",
+            "reading": "Lecture de votre message",
+            "failed": "Je n'ai pas pu lire ce message pour le moment. Il est gardé, et le cahier en tiendra compte.",
+            "unsent": "Le message n'est pas parti."
+        },
+        "incompleteFirst": "Dites d'abord ce qu'il vous faut, ou donnez un fichier.",
+        "import": {
+            "hint": "Gardez-le tel quel, ou faites-en écrire un nouveau à partir de lui. {{types}}",
+            "title_one": "Que faire de ce fichier ?",
+            "title_other": "Que faire de ces {{count}} fichiers ?",
+            "keep_one": "L'ouvrir tel quel",
+            "keep_other": "Les ouvrir tels quels",
+            "keepBody": "Le texte s'ouvre tel quel dans l'éditeur. Vous le modifiez, le vérifiez et le faites approuver ici.",
+            "use_one": "En écrire un nouveau à partir de lui",
+            "use_other": "En écrire un nouveau à partir d'eux",
+            "useBody": "Son contenu répond aux questions à votre place. On ne vous demande que ce qui manque.",
+            "back": "Retour",
+            "busy": "Import du cahier des charges",
+            "reading": "Lecture de chaque page",
+            "leave": "Un long PDF peut prendre quelques minutes. Vous pouvez quitter cette page : le cahier sera dans le projet.",
+            "done_one": "{{count}} cahier est dans le projet",
+            "done_other": "{{count}} cahiers sont dans le projet",
+            "unread": "{{name}} n'a pas pu être lu. Il est peut-être vide, abîmé ou protégé par un mot de passe.",
+            "failed": "{{name}} n'est pas passé. Réessayez."
         }
     },
     "team": {
@@ -1214,7 +1240,6 @@
         "outline": "Sections",
         "assistant": "Assistant",
         "conversation": "Conversation avec l'assistant",
-        "suggested": "Demandes proposées",
         "request": "Demandez une modification",
         "requestAbout": "Que faut-il changer ici ?",
         "withoutPassage": "Retirer le passage",
@@ -1328,28 +1353,10 @@
         "askIssue": "Explique ce problème et comment le régler : {{summary}}",
         "inAnswer_one": "{{count}} modification dans cette réponse",
         "inAnswer_other": "{{count}} modifications dans cette réponse",
-        "showInText": "Voir dans le texte",
         "became": {
             "pending": "N'est plus dans le texte",
             "accepted": "Acceptée",
             "rejected": "Refusée"
-        },
-        "lookUps": {
-            "count_one": "{{count}} recherche effectuée",
-            "count_other": "{{count}} recherches effectuées",
-            "running": {
-                "search": "Recherche de « {{query}} » dans la base documentaire…",
-                "read": "Lecture d'un document…",
-                "web": "Recherche de « {{query}} » sur le web…",
-                "file": "Lecture de « {{query}} »…"
-            },
-            "done": {
-                "search": "Base documentaire : « {{query}} »",
-                "read": "Document lu : « {{query}} »",
-                "web": "Web : « {{query}} »"
-            },
-            "nothing": "Aucun résultat",
-            "unread": "Impossible de lire « {{query}} »"
         },
         "details": {
             "title": "Informations du document",
@@ -1357,7 +1364,6 @@
             "all": "Détails",
             "notSet": "Non renseigné",
             "notChosen": "À choisir",
-            "putIn": "Mets le texte à jour : {{name}}, désormais {{value}}",
             "clientHint": "Sans réponse, c'est le client du projet.",
             "budgetHint": "N'apparaît pas dans le texte : les candidats ne doivent pas le voir.",
             "groups": {
@@ -1410,7 +1416,10 @@
         "attach": "Joindre des fichiers",
         "readFiles_one": "Lis ce fichier et dis ce qu'il change dans le document.",
         "readFiles_other": "Lis ces fichiers et dis ce qu'ils changent dans le document.",
-        "filesRejected": "{{count}} fichiers au plus : {{types}}, {{size}} chacun au maximum."
+        "filesRejected": "{{count}} fichiers au plus : {{types}}, {{size}} chacun au maximum.",
+        "openOther": "Ouvrir le cahier",
+        "adds": "Ajoute {{names}}",
+        "addsTo": "Ajoute à {{section}}"
     },
     "tags": {
         "label": "Mentionner",
@@ -1553,5 +1562,81 @@
             "account": "Votre nom et votre e-mail sont des données personnelles."
         },
         "check": "Ouvrage peut s'en servir pour gérer mon compte."
+    },
+    "lookUps": {
+        "count_one": "{{count}} recherche",
+        "count_other": "{{count}} recherches",
+        "in_one": "{{count}} recherche : {{places}}",
+        "in_other": "{{count}} recherches : {{places}}",
+        "places": {
+            "documents": "vos cahiers",
+            "company": "la base de connaissances",
+            "ouvrage": "la bibliothèque d'Ouvrage",
+            "web": "les pages web"
+        },
+        "named": {
+            "documents": "Cahiers",
+            "company": "Base de connaissances",
+            "ouvrage": "Ouvrage",
+            "web": "Pages web"
+        },
+        "running": {
+            "search": "Recherche de « {{query}} »…",
+            "list": "Parcours de vos cahiers…",
+            "titles": "Recherche de cahiers sur « {{query}} »…",
+            "read": "Lecture…",
+            "web": "Recherche de « {{query}} » sur le web…",
+            "file": "Lecture de « {{query}} »…"
+        },
+        "allDocuments": "Tous les cahiers",
+        "nothing": "Rien trouvé",
+        "unread": "« {{query}} » n'a pas pu être lu",
+        "more_one": "et {{count}} autre",
+        "more_other": "et {{count}} autres",
+        "nothingIn": "Rien dans {{places}}"
+    },
+    "offers": {
+        "label": "Ce que vous pouvez faire ensuite",
+        "existing": "Un cahier que vous avez déjà",
+        "open": "Ouvrir",
+        "create": {
+            "title": "Nouveau cahier : {{title}}",
+            "action": "Commencer"
+        },
+        "submit": {
+            "title": "Envoyer ce cahier en relecture",
+            "action": "Envoyer",
+            "done": "Envoyé"
+        },
+        "export": {
+            "title": "Télécharger en {{format}}",
+            "action": "Télécharger"
+        },
+        "detail": {
+            "action": "Renseigner",
+            "done": "Renseigné"
+        },
+        "note": {
+            "where": "Note de la base de connaissances",
+            "action": "Enregistrer",
+            "done": "Enregistrée"
+        },
+        "send": {
+            "title": "Demander à {{name}} par e-mail",
+            "action": "Envoyer",
+            "done": "Envoyée",
+            "settled": "Réglée"
+        }
+    },
+    "compared": {
+        "label": "Comparé avec {{names}}",
+        "nothing": "Rien ne se contredit, ne se répète ni ne manque.",
+        "here": "Ce cahier",
+        "gone": "Ce passage n'est plus dans le texte.",
+        "types": {
+            "contradiction": "Contradiction",
+            "overlap": "Répétition",
+            "gap": "Manque"
+        }
     }
 }

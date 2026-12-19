@@ -78,6 +78,15 @@ const byAgent = (change: Partial<Interview>) => (interview: Interview) => ({
     ...change,
 });
 export const Thinking: Story = at({ answered: 5, patch: byAgent({ question: null, thinking: true }) });
+export const SentBack: Story = {
+    name: "The first answer says nothing",
+    ...at({
+        patch: byAgent({
+            note: "One sentence on what you want to buy or build, and for whom, is enough to start.",
+            typed: { need: { value: "not sure", source: null } },
+        }),
+    }),
+};
 export const Reading: Story = {
     name: "Reading the first files",
     ...at({ patch: byAgent({ reading: ["cahier-2024.pdf"] }) }),

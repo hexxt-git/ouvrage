@@ -15,6 +15,7 @@ import {
     renameDocumentSchema,
     restoreVersionSchema,
     saveDocumentSchema,
+    settleActionSchema,
     settleEditsSchema,
     type AssistantEvent,
     type DocumentColumn,
@@ -47,6 +48,7 @@ import {
     saveText,
     setDocumentDetail,
     setDocumentStatus,
+    settleAction,
     settleProposals,
 } from "../store/documents.js";
 import { documentIssues, openIssues, setIssueDismissed } from "../store/issues.js";
@@ -250,6 +252,14 @@ export const documentsRouter = router({
             found(
                 await ctx.db.transaction((tx) => settleProposals(tx, ctx.organizationId, id, edits, state)),
             );
+        }),
+
+    /** Remembers that a button under an answer was pressed, when pressing it again would do the same twice. */
+    settleAction: organizationProcedure
+        .meta({ audit: false })
+        .input(settleActionSchema)
+        .mutation(async ({ ctx, input: { id, actionId } }) => {
+            found(await ctx.db.transaction((tx) => settleAction(tx, ctx.organizationId, id, actionId)));
         }),
 
     setStatus: organizationProcedure

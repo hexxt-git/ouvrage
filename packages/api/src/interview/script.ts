@@ -69,6 +69,13 @@ export function heldByScript(desk: Desk, project: ProjectDetails, interviewId: s
             await pause();
             return changeQuestion(questionId, (interview) => interview.assign(questionId, people));
         },
+        async say(text, locale) {
+            await pause();
+            return change((interview) => {
+                interview.speak(locale);
+                interview.say(text);
+            });
+        },
         async look(questionId) {
             await pause();
             const interview = await load(db);

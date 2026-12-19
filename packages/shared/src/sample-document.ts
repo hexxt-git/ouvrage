@@ -275,7 +275,7 @@ const SCRIPTS: Record<string, Script> = {
 
 /** For everything else it is asked: no model is connected to the samples. */
 const UNSCRIPTED =
-    "This is a sample answer: no model reads the sample documents. Try one of the suggested requests to see how changes are proposed.";
+    "This is a sample answer: no model reads the sample documents. Ask “Give every deadline a date” on the Oran hospital document to see how changes are proposed.";
 
 /** Closer wording for a passage picked by hand, where the review has nothing better. */
 const TIGHTER: [RegExp, string][] = [
@@ -286,7 +286,7 @@ const TIGHTER: [RegExp, string][] = [
     [/\bis flat and free of buildings\b/g, "is flat, fenced and free of buildings"],
 ];
 
-/** The same, for a document a demo workspace wrote itself, which has no suggested requests. */
+/** The same, for a document a demo workspace wrote itself. */
 const UNSCRIPTED_DEMO = "This is a sample answer: in a demo workspace, no model reads the documents.";
 
 /** What a demo workspace's assistant answers about a document of its own. */
@@ -359,7 +359,6 @@ export const sampleDocument = (): DocumentDetails => ({
     updatedAt: ago(0.4),
     issues: ISSUES.map((issue) => ({ ...issue, dismissed: false })),
     messages: [],
-    suggestions: Object.keys(SCRIPTS),
     versions: VERSIONS.map(([id, hours, people, markdown]): DocumentVersion => ({
         id,
         savedAt: ago(hours),
@@ -424,7 +423,6 @@ function openDocument(id: string): DocumentDetails | undefined {
         updatedAt: ago(30),
         issues: [],
         messages: [],
-        suggestions: [],
         versions: [{ id: "v1", savedAt: ago(30), people: project.people.slice(0, 1), markdown }],
     };
 }

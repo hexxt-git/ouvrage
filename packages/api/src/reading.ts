@@ -49,7 +49,7 @@ const READ_AT_ONCE = 3;
 let reading = 0;
 const waiting: (() => void)[] = [];
 
-async function inTurn<T>(read: () => Promise<T>): Promise<T> {
+export async function inTurn<T>(read: () => Promise<T>): Promise<T> {
     if (reading < READ_AT_ONCE) reading++;
     else await new Promise<void>((start) => waiting.push(start));
     try {

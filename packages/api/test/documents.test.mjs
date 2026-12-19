@@ -200,8 +200,12 @@ test("the assistant's answer is streamed and kept, with what became of its edits
             onEdit(edit);
             return {
                 text: "Done.",
-                suggestions: seen.length > 1 ? [] : ["Check the dates"],
                 edits: [edit],
+                offers: [
+                    { type: "note", title: "Rates", markdown: "12" },
+                    { type: "send", prompt: "When?", to: [{ name: "A", email: `${amina}@example.com` }] },
+                ],
+                comparison: { documents: [], findings: [] },
                 asked: [],
                 settled: [],
             };
@@ -220,7 +224,6 @@ test("the assistant's answer is streamed and kept, with what became of its edits
             { type: "drawing" },
             { type: "text", text: "ne." },
         ]);
-        assert.deepEqual(events.at(-1).suggestions, ["Check the dates"]);
         const [edit] = events.at(-1).message.edits;
         assert.equal(edit.state, "pending");
         await api.documents.settleEdits({ id, edits: [edit.id], state: "accepted" });
@@ -238,13 +241,16 @@ test("the assistant's answer is streamed and kept, with what became of its edits
             [["web", "Rates"]],
             "a look-up is kept once, with what came of it",
         );
+        const [button, ...others] = messages[1].actions;
+        assert.deepEqual([button.type, others], ["note", []], "nobody sends a question to themselves");
+        assert.deepEqual(messages[1].comparison, { documents: [], findings: [] });
+        await api.documents.settleAction({ id, actionId: button.id });
+        assert.equal((await api.documents.get({ id })).messages[1].actions[0].done, true);
         await ask("Again");
         assert.equal(seen[1].history.length, 2);
-        assert.deepEqual(
-            (await api.documents.get({ id })).suggestions,
-            ["Check the dates"],
-            "none is no news",
-        );
+        assert.match(seen[1].history[1].text, /buttons offered: note "Rates"/);
+        assert.ok(seen[0].offers.includes("submit") && seen[0].offers.includes("create"));
+        assert.ok((await seen[0].library.documents()).every((document) => document.id !== id));
 
         const broken = caller(amina, organizationId, async () => {
             throw new Error("down");
@@ -305,7 +311,7 @@ test("a document has settings of its own, which the assistant is told", { skip }
         let told;
         const asking = caller(amina, organizationId, async (input) => {
             told = input.details;
-            return { text: "Yes.", suggestions: [], edits: [], asked: [], settled: [] };
+            return { text: "Yes.", edits: [], offers: [], comparison: null, asked: [], settled: [] };
         });
         const request = { id, text: "Why?", quote: null, section: null, locale: "en" };
         for await (const _ of await asking.documents.ask(request));
@@ -344,7 +350,14 @@ test(
                     },
                     assist: async (input) => {
                         told = input;
-                        return { text: "Twelve.", suggestions: [], edits: [], asked: [], settled: [] };
+                        return {
+                            text: "Twelve.",
+                            edits: [],
+                            offers: [],
+                            comparison: null,
+                            asked: [],
+                            settled: [],
+                        };
                     },
                 },
             });

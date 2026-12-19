@@ -204,7 +204,7 @@ export async function reviewDocument(
     const { document, dismissed, others } = input;
     const sections = sectionsOf(document.markdown);
     if (!sections.length) return [];
-    const look = new LookUp(input, 2, options.signal);
+    const look = new LookUp(input, 4, options);
     look.citations.allow(document.markdown);
     const passages = await look.gather(
         [
@@ -227,7 +227,7 @@ export async function reviewDocument(
         thinking: "low",
         maxTokens: input.changed ? 8_000 : 20_000,
         timeoutMs: 240_000,
-        maxCalls: 9,
+        maxCalls: 11,
         tools: [
             ...look.tools(),
             defineTool({

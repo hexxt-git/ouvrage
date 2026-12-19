@@ -11,7 +11,7 @@ import { FoldToggles } from "./fold-toggles";
 import { unfoldAt } from "./folds";
 import { ImageMenu } from "./image-menu";
 import { addImages } from "./image-uploads";
-import { Gaps, IssueCard } from "./issue-card";
+import { Gaps, SettleIssue } from "./settle-issue";
 import { gapOf, piecesOf, useReview } from "./review";
 import { TableHandles } from "./table-handles";
 import type { Desk } from "./use-desk";
@@ -60,7 +60,11 @@ export function DocumentColumn({
     const { t } = useTranslation();
     useReveal(editor, scroller);
     return (
-        <div ref={column} className="relative mx-auto w-full max-w-212 min-w-0 ps-18 pe-14 pt-11 max-lg:pe-8">
+        // Centred, but never over the outline's marks: the handles stand at its very edge.
+        <div
+            ref={column}
+            className="relative ms-[max(3rem,calc(50%-26.5rem))] max-w-212 min-w-0 ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8"
+        >
             <EditorContent editor={editor} />
             {editable && (
                 <>
@@ -92,7 +96,7 @@ export function DocumentColumn({
             <FoldToggles editor={editor} />
             <Changes editor={editor} onSettle={settleEdits} />
             <Gaps editor={editor} />
-            <IssueCard desk={desk} column={column} />
+            <SettleIssue desk={desk} />
         </div>
     );
 }

@@ -6,11 +6,15 @@ import {
     FIRST_INTERVIEW,
     KNOWLEDGE_ORIGINS,
     LOCALES,
+    REMARK_MAX,
+    uploadedSchema,
     type FoundAnswer,
+    type ImportedDocument,
     type Interview,
     type ListedInterview,
     type SentQuestion,
 } from "@ouvrage/shared";
+import { importDocument } from "../import.js";
 import { interviewFor } from "../interview/desk.js";
 import { allInterviews } from "../interview/open.js";
 import { decline, keepReply, readSent, reply } from "../interview/sent.js";
@@ -94,6 +98,12 @@ export const interviewsRouter = router({
             return ctx.interview.assign(questionId, people);
         }),
 
+    /** Anything, at any time: an answer, a correction, a requirement nobody asked about, a question. */
+    say: interviewProcedure
+        .meta({ audit: false })
+        .input(z.object({ text: z.string().trim().min(1).max(REMARK_MAX), locale }))
+        .mutation(({ ctx, input }): Promise<Interview> => ctx.interview.say(input.text, input.locale)),
+
     /**
      * Looks for the answer to one question in the person's files, or in one entry of the knowledge base, and leaves it
      * to them to send it.
@@ -110,6 +120,16 @@ export const interviewsRouter = router({
         .meta({ audit: false })
         .input(z.object({ files, locale }))
         .mutation(({ ctx, input }): Promise<Interview> => ctx.interview.attach(input.files, input.locale)),
+
+    /** Makes a document of a file as it stands, without any question; null while it is being read: ask again. */
+    importFile: projectProcedure
+        .meta({ audit: "document.created" })
+        .input(z.object({ file: uploadedSchema, locale }))
+        .mutation(({ ctx, input: { projectId, file, locale } }): Promise<ImportedDocument | null> => {
+            if (ctx.samples.documentStore())
+                throw new TRPCError({ code: "PRECONDITION_FAILED", message: "A demo reads no files." });
+            return importDocument(ctx, projectId, file, locale);
+        }),
 
     /** Asks for the next question again after the agent failed. */
     resume: interviewProcedure

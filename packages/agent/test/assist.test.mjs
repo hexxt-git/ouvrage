@@ -48,6 +48,10 @@ test("the model is told when an edit can't be placed", async () => {
     await refused({ section: "9. Lost", before: "x", after: "y" }, /The headings are: .*1\. Purpose/);
     await refused({ section: "1. Purpose", before: "within 30 days", after: "y" }, /word for word/);
     await refused({ section: "1. Purpose", before: "500 trucks", after: "500 trucks" }, /changes nothing/);
+    await refused(
+        { section: "1. Purpose", before: "", after: "## 2. Parties\n\nx" },
+        /a section 2 already.*under "2\.1 Budget"/,
+    );
     assert.deepEqual(edits, []);
 });
 
