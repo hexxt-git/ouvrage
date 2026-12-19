@@ -1,13 +1,15 @@
 import { setTimeout } from "node:timers/promises";
 import { TRPCError } from "@trpc/server";
 import { UnreadableFileError } from "@ouvrage/agent";
-import type { FileRole, ImportedDocument, Locale } from "@ouvrage/shared";
+import { AUDITED_KINDS, type FileRole, type ImportedDocument, type Locale } from "@ouvrage/shared";
 import { runAgent } from "./agent-runs.js";
+import { auditInBackground } from "./auditing.js";
 import { storeDocument } from "./interview/document.js";
 import type { Desk } from "./interview/stored.js";
 import { logger } from "./logger.js";
 import { checkUpload, inTurn } from "./reading.js";
 import { scheduleReview, wakeReviewer } from "./review.js";
+import { insertAudit } from "./store/audits.js";
 
 /** Less than the proxy in front of the server waits for an answer. */
 const WAIT_MS = 45_000;
@@ -52,9 +54,10 @@ export async function sortFiles(
 async function read(
     ctx: ImportContext,
     projectId: string,
-    { key, name, mime }: { key: string; name: string; mime: string },
+    file: Awaited<ReturnType<typeof checkUpload>>,
     locale: Locale,
 ): Promise<ImportedDocument> {
+    const { key, name, mime } = file;
     const { incomplete, ...document } = await inTurn(async () => {
         const bytes = await ctx.storage.get(key);
         return runAgent(ctx, "importFile", (agent, options) =>
@@ -64,17 +67,29 @@ async function read(
             ),
         );
     });
-    const { id, title } = await ctx.db.transaction(async (tx) => {
+    const { kind, markdown } = document;
+    const { id, title, audit } = await ctx.db.transaction(async (tx) => {
         const stored = await storeDocument(tx, ctx, projectId, document);
         await scheduleReview(tx, stored.id, { soon: true });
-        return stored;
+        const audit = AUDITED_KINDS.includes(kind)
+            ? await insertAudit(tx, {
+                  ...file,
+                  organizationId: ctx.organizationId,
+                  documentId: stored.id,
+                  createdById: ctx.userId,
+                  markdown,
+                  incomplete,
+              })
+            : null;
+        return { ...stored, audit };
     });
+    if (audit) auditInBackground(ctx, { id: audit, documentId: id, markdown }, locale);
     wakeReviewer();
     return { id, title, incomplete };
 }
 
 /**
- * Makes a document of a file as it stands. Reading it can take longer than a request may: null then, and asking again
+ * Makes a document of a file as it stands, and has it audited when the rules are about its kind. Reading it can take longer than a request may: null then, and asking again
  * with the same file waits for the same document. It is made even if nobody asks again.
  */
 export async function importDocument(

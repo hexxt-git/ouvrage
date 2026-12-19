@@ -30,18 +30,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function Page() {
-    const [view, setView] = useState<DocumentView>({});
+function Page({ arrival = {} }: { arrival?: DocumentView }) {
+    const [view, setView] = useState(arrival);
     return <DocumentPage id="kora-oran" view={view} onViewChange={setView} />;
 }
 
-const show = (handlers = documentHandlers({ pace: 1 })) =>
+const show = (handlers = documentHandlers({ pace: 1 }), arrival?: DocumentView) =>
     render(
         <>
             <AppToaster />
             {withApp("/projects/kora/documents/kora-oran", handlers)(
                 () => (
-                    <Page />
+                    <Page arrival={arrival} />
                 ),
                 {} as never,
             )}
@@ -72,6 +72,17 @@ test("everything has a name", async () => {
     expect(entries.length).toBeGreaterThan(5);
     for (const entry of entries)
         expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+});
+
+test("an issue pressed in the audit is open on arrival; one that was settled since says so", async () => {
+    show(undefined, { issue: "i3" });
+    expect(
+        await screen.findByRole("group", { name: "“As soon as possible” weakens the 30 months" }),
+    ).toBeTruthy();
+    cleanup();
+    show(undefined, { issue: "gone" });
+    expect(await screen.findByText("The text no longer has this passage.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 });
 
 test("sections fold from the outline, and a search opens the one it finds something in", async () => {

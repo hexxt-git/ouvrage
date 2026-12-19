@@ -1,5 +1,6 @@
 export * from "./actions.js";
 export * from "./audit.js";
+export * from "./audit-text.js";
 export * from "./config.js";
 export * from "./details.js";
 export * from "./documents.js";

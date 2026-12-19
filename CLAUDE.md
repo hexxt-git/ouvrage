@@ -251,13 +251,18 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   Only the sections changed since `reviewedText` are read, the whole when much changed. The chat comes first: while it
   answers, nothing else reads that document (`holdReview`), or both would find the same things.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
-- Audit (`/audit`): a cahier des charges uploaded is read once (`auditing.ts`: `importFile`, then `agent.audit`), which
-  only proposes the facts of the purchase and finds every place each field is stated, quotes checked in code (`audit.ts`
-  in the agent). Which rules apply and whether each holds is decided in `packages/shared/src/audit.ts` (`auditReport`),
-  on every read: never stored, so confirming facts (`audits.confirm`) or changing a rule needs no model. An unknown fact
-  puts its rules "to confirm", never off. Only a rule with `evidence: "law"` may be an error (a test checks); each cites
-  knowledge entries. A reading cut off is failed, not restarted (`startAuditing`). Demo workspaces refuse audits.
-  Wording of rules, fields and reasons is in `audit.*` of the locales; a new rule needs both languages (a test checks).
+- Audit (`/projects/$id/documents/$documentId/audit`, `components/audit`): a file opened as the document in the wizard is audited, and
+  the wizard ends on its report instead of the editor; the editor's header leads back to it. Only `AUDITED_KINDS` (cdc, tdr) go through
+  the rules of public procurement; for any other kind the page shows what the review finds. `agent.audit` reads the text once
+  (`auditing.ts`): it only proposes the facts of the purchase and finds every place each field is stated. Which rules apply and whether
+  each holds is decided in `packages/shared/src/audit.ts` (`auditReport`) on every read, never stored, so confirming facts
+  (`audits.confirm`) or changing a rule needs no model. An unknown fact puts its rules "to confirm", never off. Only a rule with
+  `evidence: "law"` may be an error (a test checks); each cites knowledge entries.
+- What the rules find is stored as issues of the document (`audit-issues.ts`, `document_issue.rule`), in its language, and fixed in the
+  editor like any other (`?issue=` opens one); there is no second way to fix. A finding is "Settled" once none of its issues is open. The
+  category `compliance` only comes from the rules: the agent never uses it (`FOUND_CATEGORIES`). The review waits for the audit
+  (`holdReview`), to know what it found. A reading cut off is failed, not restarted (`startAuditing`); `audits.again` reads the text as it
+  stands. The rules' wording is in `packages/shared/src/audit-text.ts`, not in the locales, as the server writes issues with it.
 
 ## Deployment
 

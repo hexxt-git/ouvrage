@@ -7,6 +7,7 @@ const LOOKS: Record<ReviewCategory, string> = {
     missing: "bg-issue-missing mask-missing",
     repetition: "bg-issue-repetition mask-repetition",
     contradiction: "bg-issue-contradiction mask-contradiction",
+    compliance: "bg-issue-compliance mask-compliance",
 };
 
 export const CATEGORY_TEXT: Record<ReviewCategory, string> = {
@@ -14,6 +15,7 @@ export const CATEGORY_TEXT: Record<ReviewCategory, string> = {
     missing: "text-issue-missing",
     repetition: "text-issue-repetition",
     contradiction: "text-issue-contradiction",
+    compliance: "text-issue-compliance",
 };
 
 /** The category in words and in its colour, for who doesn't know what the line in the text means. */

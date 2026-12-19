@@ -13,7 +13,7 @@ import { UUID } from "./projects.js";
 
 const ISSUE = `json_build_object('id', i."id", 'category', i."category", 'quote', i."quote", 'section', i."section",
     'summary', i."summary", 'explanation', i."explanation", 'against', i."against",
-    'dismissed', i."dismissed")`;
+    'dismissed', i."dismissed", 'rule', i."rule")`;
 
 /** Everything the review ever found in a document, open or not. */
 export async function documentIssues(db: Db, documentId: string): Promise<ReviewIssue[]> {
@@ -25,7 +25,7 @@ export async function documentIssues(db: Db, documentId: string): Promise<Review
 }
 
 /** The most pressing first; documents waiting for approval come before that. */
-const PRESSING: ReviewCategory[] = ["contradiction", "missing", "ambiguity", "repetition"];
+const PRESSING: ReviewCategory[] = ["compliance", "contradiction", "missing", "ambiguity", "repetition"];
 
 /**
  * The open issues of one project, or of all those of a workspace that aren't archived, or that are; `owner` is who
@@ -102,8 +102,8 @@ export async function storeIssues(tx: Db, documentId: string, { added, changed, 
     for (const issue of added)
         await tx.query(
             `INSERT INTO "document_issue" ("documentId", "category", "quote", "section", "summary", "explanation",
-                                           "against") VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [documentId, ...values(issue)],
+                                           "against", "rule") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [documentId, ...values(issue), issue.rule ?? null],
         );
     for (const { id, issue } of changed)
         await tx.query(

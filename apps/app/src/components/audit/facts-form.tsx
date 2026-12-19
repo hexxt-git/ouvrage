@@ -98,7 +98,7 @@ export function FactsForm({ audit }: { audit: AuditDetail }) {
             className="flex flex-col gap-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                confirm.mutate({ id: audit.id, facts });
+                confirm.mutate({ documentId: audit.document.id, facts });
             }}
         >
             <p className="text-help text-muted">
@@ -128,7 +128,7 @@ export function FactsForm({ audit }: { audit: AuditDetail }) {
                 );
             })}
             <FormError error={confirm.error} />
-            <Button type="submit" variant="primary" disabled={confirm.isPending}>
+            <Button type="submit" variant="primary" disabled={confirm.isPending || audit.locked}>
                 {t("audit.facts.confirm")}
             </Button>
         </form>

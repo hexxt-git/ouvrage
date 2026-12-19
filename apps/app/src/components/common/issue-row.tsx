@@ -10,6 +10,7 @@ export const ISSUE_FILLS: Record<ReviewCategory, string> = {
     missing: "bg-chart-2",
     repetition: "bg-chart-3",
     contradiction: "bg-issue-contradiction",
+    compliance: "bg-issue-compliance",
 };
 
 const rowClass =

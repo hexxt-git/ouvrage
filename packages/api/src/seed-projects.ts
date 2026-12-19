@@ -1,5 +1,7 @@
 import type {
     Answer,
+    AuditFactProposals,
+    AuditFieldsFound,
     DocumentKind,
     DocumentSettings,
     EditState,
@@ -9,6 +11,7 @@ import type {
     Question,
     ReviewIssue,
 } from "@ouvrage/shared";
+import { FURNITURE_PROJECTS } from "./seed-audits.js";
 import { INSPECTION_PROJECTS } from "./seed-inspections.js";
 import { SCHOOL_PROJECTS } from "./seed-school.js";
 
@@ -29,6 +32,8 @@ type SeedDocument = {
     submitted?: Moment;
     approved?: Moment;
     issues?: SeedIssue[];
+    /** It was brought in from this file and audited: the rules find its issues. */
+    audit?: { file: string; locale: Locale; proposals: AuditFactProposals; fields: AuditFieldsFound };
     /** What people asked of the assistant, and its answers. */
     messages?: (
         | { text: string }
@@ -62,4 +67,8 @@ export type SeedProject = Moment & {
 };
 
 /** One story: schools are built, opened to pupils and inspected. */
-export const SEED_PROJECTS: SeedProject[] = [...SCHOOL_PROJECTS, ...INSPECTION_PROJECTS];
+export const SEED_PROJECTS: SeedProject[] = [
+    ...SCHOOL_PROJECTS,
+    ...INSPECTION_PROJECTS,
+    ...FURNITURE_PROJECTS,
+];

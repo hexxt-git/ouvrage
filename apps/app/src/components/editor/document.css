@@ -4,6 +4,9 @@
 @utility mask-contradiction {
     mask: linear-gradient(#000, #000) center / 100% 3px no-repeat;
 }
+@utility mask-compliance {
+    mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 10px) center / 100% 2.5px no-repeat;
+}
 @utility mask-missing {
     mask: radial-gradient(circle, #000 1.6px, transparent 1.9px) center / 5.33px 5px repeat-x;
 }
@@ -467,6 +470,11 @@
     .document .issue-contradiction {
         --issue: var(--color-issue-contradiction);
         text-decoration-style: solid;
+        text-decoration-thickness: 2.5px;
+    }
+    .document .issue-compliance {
+        --issue: var(--color-issue-compliance);
+        text-decoration-style: dashed;
         text-decoration-thickness: 2.5px;
     }
     .document :is(.change-old, .change-line) .issue {

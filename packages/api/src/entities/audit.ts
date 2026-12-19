@@ -1,10 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./auth.js";
+import { Document } from "./document.js";
 import { Organization } from "./organization.js";
 
 /**
- * A cahier des charges uploaded to be audited. What the model read is kept (`proposals`, `fields`); the report is
- * worked out from it and the facts on every read, so a change of rules or facts never needs the model again.
+ * The audit of a document that was brought in from a file. What the model read is kept (`proposals`, `fields`); the
+ * report is worked out from it and the facts on every read, so a change of rules or facts never needs the model again.
  */
 @Entity({ name: "document_audit" })
 @Index("document_audit_organizationId_createdAt_idx", ["organizationId", "createdAt"])
@@ -18,6 +19,15 @@ export class DocumentAudit {
     @ManyToOne(() => Organization, { onDelete: "CASCADE" })
     @JoinColumn({ name: "organizationId", foreignKeyConstraintName: "document_audit_organizationId_fkey" })
     organization?: Organization;
+
+    /** Null for those made before audits belonged to documents: nothing shows them. */
+    @Index("document_audit_documentId_key", { unique: true })
+    @Column({ type: "uuid", nullable: true })
+    documentId: string | null;
+
+    @ManyToOne(() => Document, { onDelete: "CASCADE" })
+    @JoinColumn({ name: "documentId", foreignKeyConstraintName: "document_audit_documentId_fkey" })
+    document?: Document;
 
     @Index("document_audit_createdById_idx")
     @Column({ type: "text", nullable: true })
@@ -44,9 +54,11 @@ export class DocumentAudit {
     @Column({ type: "text", default: "reading" })
     status: string;
 
+    /** Unused: the document has its own. */
     @Column({ type: "text", nullable: true })
     title: string | null;
 
+    /** The text that was read, which people may have changed since. */
     @Column({ type: "text", default: "" })
     markdown: string;
 

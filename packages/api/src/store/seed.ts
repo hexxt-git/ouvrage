@@ -14,7 +14,7 @@ export async function organizationIdBySlug(db: Db, slug: string): Promise<string
 export async function alreadyAdded(
     db: Db,
     organizationId: string,
-    action: "project.created" | "document.created" | "knowledge.added" | "audit.created",
+    action: "project.created" | "document.created" | "knowledge.added",
     subjects: string[],
 ): Promise<Set<string>> {
     const rows: { subject: string }[] = await db.query(

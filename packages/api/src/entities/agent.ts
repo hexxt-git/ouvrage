@@ -138,6 +138,10 @@ export class DocumentIssue {
     @Column({ type: "boolean", default: false })
     dismissed: boolean;
 
+    /** `ReviewIssue["rule"]` */
+    @Column({ type: "text", nullable: true })
+    rule: string | null;
+
     @Column({ type: "timestamptz", default: () => "now()" })
     createdAt: Date;
 }

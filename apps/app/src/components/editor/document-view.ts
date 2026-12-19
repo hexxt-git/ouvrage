@@ -8,9 +8,9 @@ export const CURRENT = "current";
 
 /**
  * Kept in the URL: which version the history shows, without which the document is open for writing, and the passage to
- * show on arrival, under its heading.
+ * show on arrival, under its heading, or the issue to open.
  */
-export type DocumentView = { version?: string; section?: string; passage?: string };
+export type DocumentView = { version?: string; section?: string; passage?: string; issue?: string };
 
 const written = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
@@ -18,6 +18,7 @@ export const validateDocumentView = (search: Record<string, unknown>): DocumentV
     version: written(search.version),
     section: written(search.section),
     passage: written(search.passage),
+    issue: written(search.issue),
 });
 
 /** The list unfolded in the chat: there is room for one at a time. */

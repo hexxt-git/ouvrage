@@ -61,6 +61,7 @@
     --color-issue-missing: #b83a78;
     --color-issue-repetition: #5a63c4;
     --color-issue-contradiction: #c4373a;
+    --color-issue-compliance: #1f7a86;
     --color-removed: #fbeaea;
     --color-removed-strong: #f4b9ba;
     --color-removed-mark: #a5282c;
@@ -195,6 +196,7 @@
     --color-issue-missing: #e487ae;
     --color-issue-repetition: #a3a9ee;
     --color-issue-contradiction: #f07678;
+    --color-issue-compliance: #74c6cf;
     --color-removed: #37262a;
     --color-removed-strong: #7a323a;
     --color-removed-mark: #f3a3a6;

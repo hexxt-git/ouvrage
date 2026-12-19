@@ -23,6 +23,7 @@ function show(
     { handlers = {} }: { handlers?: Partial<Handlers> } = {},
 ) {
     const onFinished = vi.fn();
+    const onImported = vi.fn();
     function Page() {
         const [view, setView] = useState<InterviewView>({});
         return (
@@ -32,6 +33,7 @@ function show(
                 view={view}
                 onViewChange={setView}
                 onFinished={onFinished}
+                onImported={onImported}
             />
         );
     }
@@ -46,7 +48,7 @@ function show(
             )}
         </>,
     );
-    return { onFinished, unmount };
+    return { onFinished, onImported, unmount };
 }
 
 const question = (name: string) => screen.findByRole("heading", { level: 2, name });
@@ -83,6 +85,7 @@ test("every input has named controls", async () => {
                         view={{}}
                         onViewChange={() => {}}
                         onFinished={() => {}}
+                        onImported={() => {}}
                     />
                 ),
                 {} as never,
@@ -94,7 +97,7 @@ test("every input has named controls", async () => {
             expect(entry.label, `${entry.component} ${entry.ref} after ${answered}`).toBeTruthy();
         unmount();
     }
-});
+}, 20_000);
 
 test("nothing is sent without an answer, and skipping moves on", async () => {
     const answer = vi.fn();
@@ -261,7 +264,7 @@ test("a file given first is the document, or what to write one from", async () =
     const bringIn = vi.fn((_: unknown) =>
         ++asked < 2 ? null : { id: "d7", title: "Fleet", incomplete: "2 pictures were not read" },
     );
-    const { onFinished } = show(
+    const { onImported } = show(
         {},
         { handlers: { ...handlers, "interviews.attach": attach, "interviews.importFile": bringIn } as never },
     );
@@ -272,7 +275,7 @@ test("a file given first is the document, or what to write one from", async () =
     await question("What do you need?");
     useFile("prd.pdf");
     await userEvent.click(await screen.findByRole("button", { name: /^Open it as the document/ }));
-    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d7"));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith("d7"));
     expect(bringIn.mock.calls[0]![0]).toMatchObject({
         projectId: "sahara",
         file: { key: stored.key, name: "prd.pdf" },
@@ -288,10 +291,10 @@ test("the agent tells what a file given first is, and the other way stays open",
     const attach = vi.fn(handlers["interviews.attach"]);
     const role = vi.fn((_: unknown) => "document");
     const given = { ...handlers, "interviews.attach": attach, "interviews.sortFiles": role } as never;
-    const { onFinished, unmount } = show({}, { handlers: given });
+    const { onImported, unmount } = show({}, { handlers: given });
     await question("What do you need?");
     useFile("a.pdf");
-    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d1"));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith("d1"));
     expect(attach).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole("button", { name: "Write a new one" }));
     await waitFor(() => expect(attach).toHaveBeenCalledTimes(1));

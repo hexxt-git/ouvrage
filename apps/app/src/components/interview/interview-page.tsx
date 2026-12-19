@@ -19,12 +19,15 @@ export function InterviewPage({
     view,
     onViewChange,
     onFinished,
+    onImported,
 }: {
     projectId: string;
     interviewId: string;
     view: InterviewView;
     onViewChange: (view: InterviewView) => void;
     onFinished: (documentId: string) => void;
+    /** A file became the document as it stands. */
+    onImported: (documentId: string) => void;
 }) {
     const { t } = useTranslation();
     const moves = useInterview(projectId, interviewId);
@@ -79,6 +82,7 @@ export function InterviewPage({
             view={view}
             onViewChange={onViewChange}
             onFinished={onFinished}
+            onImported={onImported}
             page={(body, actions) => page(interview.project.name, body, actions)}
         />
     );
@@ -90,6 +94,7 @@ function Answers({
     view,
     onViewChange,
     onFinished,
+    onImported,
     page,
 }: {
     interview: Interview;
@@ -97,6 +102,7 @@ function Answers({
     view: InterviewView;
     onViewChange: (view: InterviewView) => void;
     onFinished: (documentId: string) => void;
+    onImported: (documentId: string) => void;
     page: (body: ReactNode, actions: ReactNode) => ReactNode;
 }) {
     const { t } = useTranslation();
@@ -106,6 +112,7 @@ function Answers({
         edit: view.edit,
         onEdit: (edit) => onViewChange({ ...view, edit }),
         onFinished,
+        onImported,
     });
     return page(
         <div className="-mx-page -mb-page flex min-h-0 flex-1 flex-col lg:flex-row">

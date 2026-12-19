@@ -53,6 +53,14 @@ function NewDocumentRoute() {
                     replace: true,
                 })
             }
+            onImported={(documentId) =>
+                void navigate({
+                    to: "/projects/$id/documents/$documentId/audit",
+                    params: { id, documentId },
+                    search: {},
+                    replace: true,
+                })
+            }
         />
     );
 }

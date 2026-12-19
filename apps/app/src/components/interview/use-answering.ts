@@ -33,6 +33,7 @@ export function useAnswering({
     edit,
     onEdit,
     onFinished,
+    onImported,
 }: {
     interview: Interview;
     moves: InterviewMoves;
@@ -40,6 +41,8 @@ export function useAnswering({
     edit: string | undefined;
     onEdit: (questionId: string | undefined) => void;
     onFinished: (documentId: string) => void;
+    /** A file became the document as it stands. */
+    onImported: (documentId: string) => void;
 }) {
     const { t, i18n } = useTranslation();
     const { steps, project, question } = interview;
@@ -53,7 +56,7 @@ export function useAnswering({
     /** The files being sorted, until the person takes them back. */
     const sorted = useRef<File[]>(null);
     const uploads = useUploads();
-    const importing = useImport(project.id, uploads, onFinished);
+    const importing = useImport(project.id, uploads, onImported);
     const [tried, setTried] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
     /** An answer given before was changed, and what follows from it wasn't found again yet. */

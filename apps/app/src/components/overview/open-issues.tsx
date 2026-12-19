@@ -19,7 +19,7 @@ export function OpenIssues({
     const { t } = useTranslation();
     const categories = REVIEW_CATEGORIES.filter(
         (category) =>
-            category !== "contradiction" ||
+            (category !== "contradiction" && category !== "compliance") ||
             category === shown ||
             issues?.some((issue) => issue.category === category),
     );

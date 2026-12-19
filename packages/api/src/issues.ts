@@ -172,7 +172,7 @@ function sameness(text: DocumentText, stored: ReviewIssue, found: FoundIssue): n
     if (stored.quote || found.quote || stored.category !== found.category) return 0;
     const like = likeness(stored.summary, found.summary);
     // Something else absent from the same section is a new finding for whoever dismissed the first.
-    return like >= SAME_FINDING ? like : stored.dismissed ? 0 : 0.01;
+    return like >= SAME_FINDING ? like : stored.dismissed || stored.rule ? 0 : 0.01;
 }
 
 /** What a review changes in the issues kept for a document. */

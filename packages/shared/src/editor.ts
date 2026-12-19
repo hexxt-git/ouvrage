@@ -1,16 +1,19 @@
 import { z } from "zod";
 import type { AssistantAction, Comparison } from "./actions.js";
+import type { AuditRuleId } from "./audit.js";
 import { LOCALES } from "./config.js";
 import type { DocumentSettings } from "./details.js";
 import { attachmentSchema } from "./interview.js";
 import { DOCUMENT_STATUSES, documentTitleSchema, type ProjectDocument } from "./documents.js";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, type ImageExtension } from "./markdown.js";
-import { ISSUE_CATEGORIES, type IssueCategory } from "./overview.js";
+import { ISSUE_CATEGORIES } from "./overview.js";
 import type { Person, Project } from "./projects.js";
 
-/** `contradiction` sets a passage against another one, often in another document of the project. */
-export type ReviewCategory = IssueCategory | "contradiction";
-export const REVIEW_CATEGORIES = [...ISSUE_CATEGORIES, "contradiction"] as const;
+/** What the agent looks for. `contradiction` sets a passage against another one, often in another document. */
+export const FOUND_CATEGORIES = [...ISSUE_CATEGORIES, "contradiction"] as const;
+/** `compliance` only comes from the rules of the audit. */
+export const REVIEW_CATEGORIES = [...FOUND_CATEGORIES, "compliance"] as const;
+export type ReviewCategory = (typeof REVIEW_CATEGORIES)[number];
 
 /** Something the AI review found in the text. It is open while its passage is in the text and nobody dismissed it. */
 export type ReviewIssue = {
@@ -29,6 +32,8 @@ export type ReviewIssue = {
         quote: string;
     } | null;
     dismissed: boolean;
+    /** The rule of the audit it comes from; absent when the agent found it. */
+    rule?: AuditRuleId | null;
 };
 
 export const EDIT_STATES = ["pending", "accepted", "rejected"] as const;
@@ -152,6 +157,8 @@ export type DocumentDetails = ProjectDocument & {
     details: DocumentSettings;
     /** Its project is archived: it can only be read. */
     archived?: boolean;
+    /** It has the report of an audit. */
+    audited?: boolean;
     /** The reader may delete it: they created its project, or are an admin. */
     canRemove?: boolean;
     people: Person[];

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { DocumentKind, ProjectDocument } from "./documents.js";
+import type { ReviewIssue } from "./editor.js";
+import type { Project } from "./projects.js";
 
 /**
  * The audit of a cahier des charges for Algerian public procurement. The model only reads: it proposes the facts of
@@ -587,12 +590,16 @@ export const auditField = (id: AuditFieldId) => AUDIT_FIELDS.find((field) => fie
 /** The places a finding or a passed rule rests on. */
 export type AuditPlace = { quote: string; section: string };
 
+export type AuditPart = { reason: AuditReason; places: AuditPlace[] };
+
 export type AuditFinding = {
     rule: AuditRuleId;
     severity: AuditSeverity;
     evidence: AuditEvidence;
     reasons: AuditReason[];
     places: AuditPlace[];
+    /** Each reason with its own places. */
+    parts: AuditPart[];
     sources: string[];
 };
 
@@ -651,10 +658,11 @@ const SEVERITY_ORDER: Record<AuditSeverity, number> = { error: 0, warning: 1, in
 /** Which rules apply to these facts, and the report on what was found. Deterministic: no model, no clock. */
 export function auditReport(facts: AuditFacts, found: AuditFieldsFound): AuditReport {
     const derived = deriveFacts(facts);
-    const reasons = new Map<AuditRuleId, { reasons: AuditReason[]; places: AuditPlace[] }>();
+    const reasons = new Map<AuditRuleId, Pick<AuditFinding, "reasons" | "places" | "parts">>();
     const report = (rule: AuditRuleId, reason: AuditReason, places: AuditPlace[] = []) => {
-        const own = reasons.get(rule) ?? { reasons: [], places: [] };
+        const own = reasons.get(rule) ?? { reasons: [], places: [], parts: [] };
         own.reasons.push(reason);
+        own.parts.push({ reason, places });
         for (const at of places)
             if (!own.places.some((known) => known.quote === at.quote && known.section === at.section))
                 own.places.push(at);
@@ -771,6 +779,7 @@ export function auditReport(facts: AuditFacts, found: AuditFieldsFound): AuditRe
             evidence: rule.evidence,
             reasons: own.reasons,
             places: own.places,
+            parts: own.parts,
             sources: rule.sources,
         };
     });
@@ -793,30 +802,29 @@ export function auditReport(facts: AuditFacts, found: AuditFieldsFound): AuditRe
     return { findings, toConfirm, passed, counts };
 }
 
-/** An audit as the app lists it. */
+/** The kinds the rules are about; a file of any other kind is only read by the review. */
+export const AUDITED_KINDS: DocumentKind[] = ["cdc", "tdr"];
+
 export const AUDIT_STATUSES = ["reading", "ready", "failed"] as const;
 export type AuditStatus = (typeof AUDIT_STATUSES)[number];
 
-export type AuditSummary = {
-    id: string;
-    name: string;
-    title: string | null;
-    status: AuditStatus;
+/** What the audit of a document says, beside its open issues. */
+export type AuditDetail = {
+    document: Pick<ProjectDocument, "id" | "title" | "kind"> & { project: Pick<Project, "id" | "name"> };
+    /** Null when the rules aren't about this kind of document. */
+    status: AuditStatus | null;
     /** People confirmed the facts; until then the report rests on what the model proposed. */
     confirmed: boolean;
-    counts: Record<AuditSeverity, number> | null;
-    createdAt: Date;
-    createdBy: { name: string; email: string } | null;
-};
-
-export type AuditDetail = AuditSummary & {
     proposals: AuditFactProposals;
     /** The confirmed facts, or the proposed ones until then. */
     facts: AuditFacts;
     report: AuditReport | null;
-    /** What the file reading left out (pictures…), in the reader's language. */
+    /** What the file reading left out (pictures…), in the language of whoever uploaded it. */
     incomplete: string | null;
-    canRemove: boolean;
+    /** Those still open, of the rules (`rule`) and of the review. */
+    issues: ReviewIssue[];
+    /** The review hasn't read the text yet. */
+    reviewing: boolean;
+    /** Approved, or its project is archived: it can only be read. */
+    locked: boolean;
 };
-
-export const AUDIT_PAGE_SIZE = 30;

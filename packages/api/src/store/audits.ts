@@ -1,82 +1,91 @@
-import {
-    AUDIT_PAGE_SIZE,
-    type AuditFactProposals,
-    type AuditFacts,
-    type AuditFieldsFound,
-    type AuditStatus,
+import type {
+    AuditDetail,
+    AuditFactProposals,
+    AuditFacts,
+    AuditFieldsFound,
+    AuditStatus,
+    DocumentStatus,
 } from "@ouvrage/shared";
 import { returning, type Db } from "./db.js";
+import { UUID } from "./projects.js";
 
 export type AuditRow = {
     id: string;
-    organizationId: string;
-    createdById: string | null;
-    name: string;
-    key: string;
-    mime: string;
     status: AuditStatus;
-    title: string | null;
+    /** The text that was read. */
     markdown: string;
     incomplete: string | null;
     proposals: AuditFactProposals;
     fields: AuditFieldsFound;
     facts: AuditFacts | null;
-    createdAt: Date;
-    /** Null once their account is deleted. */
-    creatorName: string | null;
-    creatorEmail: string | null;
 };
 
-const COLUMNS = `a."id", a."organizationId", a."createdById", a."name", a."key", a."mime", a."status", a."title",
-    a."markdown", a."incomplete", a."proposals", a."fields", a."facts", a."createdAt",
-    u."name" AS "creatorName", u."email" AS "creatorEmail"`;
-const FROM = `"document_audit" a LEFT JOIN "user" u ON u."id" = a."createdById"`;
+export type AuditedDocument = AuditDetail["document"] & {
+    status: DocumentStatus;
+    markdown: string;
+    archived: boolean;
+    reviewed: boolean;
+    reviewDueAt: Date | null;
+    /** Null when the rules weren't applied to it. */
+    audit: AuditRow | null;
+};
 
+/** The audit of a document, which starts out being read. */
 export async function insertAudit(
     db: Db,
     audit: {
         organizationId: string;
+        documentId: string;
         createdById: string;
         name: string;
         key: string;
         mime: string;
         size: number;
+        markdown: string;
+        incomplete: string | null;
     },
 ): Promise<string> {
     const [{ id }]: { id: string }[] = await db.query(
-        `INSERT INTO "document_audit" ("organizationId", "createdById", "name", "key", "mime", "size")
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
-        [audit.organizationId, audit.createdById, audit.name, audit.key, audit.mime, audit.size],
+        `INSERT INTO "document_audit" ("organizationId", "documentId", "createdById", "name", "key", "mime", "size",
+                                       "markdown", "incomplete")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING "id"`,
+        [
+            audit.organizationId,
+            audit.documentId,
+            audit.createdById,
+            audit.name,
+            audit.key,
+            audit.mime,
+            audit.size,
+            audit.markdown,
+            audit.incomplete,
+        ],
     );
     return id;
 }
 
-export async function findAudit(db: Db, organizationId: string, id: string): Promise<AuditRow | null> {
-    const [row]: AuditRow[] = await db.query(
-        `SELECT ${COLUMNS} FROM ${FROM} WHERE a."organizationId" = $1 AND a."id" = $2`,
-        [organizationId, id],
+export async function auditedDocument(
+    db: Db,
+    organizationId: string,
+    documentId: string,
+): Promise<AuditedDocument | null> {
+    if (!UUID.test(documentId)) return null;
+    const [row]: AuditedDocument[] = await db.query(
+        `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."reviewDueAt",
+                d."reviewedRevision" IS NOT NULL AS "reviewed", p."archivedAt" IS NOT NULL AS "archived",
+                json_build_object('id', p."id", 'name', p."name") AS "project",
+                CASE WHEN a."id" IS NOT NULL THEN json_build_object('id', a."id", 'status', a."status",
+                    'markdown', a."markdown", 'incomplete', a."incomplete", 'proposals', a."proposals",
+                    'fields', a."fields", 'facts', a."facts") END AS "audit"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         LEFT JOIN "document_audit" a ON a."documentId" = d."id"
+         WHERE p."organizationId" = $1 AND d."id" = $2`,
+        [organizationId, documentId],
     );
     return row ?? null;
 }
 
-/** A cursor is the last row's `createdAt` and id, so rows added meanwhile never shift a page. */
-const cursorOf = ({ createdAt, id }: AuditRow) => `${createdAt.toISOString()}_${id}`;
-
-/** One page, newest first. */
-export async function auditPage(db: Db, organizationId: string, cursor?: string | null) {
-    const [at, id] = cursor ? cursor.split("_") : [null, null];
-    const rows: AuditRow[] = await db.query(
-        `SELECT ${COLUMNS} FROM ${FROM}
-         WHERE a."organizationId" = $1
-           AND ($2::timestamptz IS NULL OR (a."createdAt", a."id") < ($2::timestamptz, $3::uuid))
-         ORDER BY a."createdAt" DESC, a."id" DESC LIMIT ${AUDIT_PAGE_SIZE + 1}`,
-        [organizationId, at, id],
-    );
-    const page = rows.slice(0, AUDIT_PAGE_SIZE);
-    return { rows: page, next: rows.length > AUDIT_PAGE_SIZE ? cursorOf(page.at(-1)!) : null };
-}
-
-/** Says the file is still being read: one that stays silent was cut off (`failSilentAudits`). */
+/** Says the text is still being read: one that stays silent was cut off (`failSilentAudits`). */
 export async function stillAuditing(db: Db, id: string) {
     await db.query(
         `UPDATE "document_audit" SET "updatedAt" = now() WHERE "id" = $1 AND "status" = 'reading'`,
@@ -84,63 +93,55 @@ export async function stillAuditing(db: Db, id: string) {
     );
 }
 
-/** What came of reading. The first outcome stands. */
+/** What came of reading. The first outcome stands: null when there was one already. */
 export async function settleAudit(
     db: Db,
     id: string,
     outcome:
-        | { status: "failed" }
-        | {
-              status: "ready";
-              title: string;
-              markdown: string;
-              incomplete: string | null;
-              proposals: AuditFactProposals;
-              fields: AuditFieldsFound;
-          },
-): Promise<boolean> {
-    // Postgres refuses a null character in text, and files hold some.
-    const clean = (text: string) => text.replaceAll("\0", "");
+        { status: "failed" } | { status: "ready"; proposals: AuditFactProposals; fields: AuditFieldsFound },
+): Promise<Pick<AuditRow, "facts"> | null> {
     const ready = outcome.status === "ready" ? outcome : null;
-    const settled = await returning(
+    const [settled] = await returning<Pick<AuditRow, "facts">>(
         db,
         `UPDATE "document_audit"
-         SET "status" = $2, "title" = $3, "markdown" = COALESCE($4, "markdown"), "incomplete" = $5,
-             "proposals" = COALESCE($6::jsonb, "proposals"), "fields" = COALESCE($7::jsonb, "fields"), "updatedAt" = now()
-         WHERE "id" = $1 AND "status" = 'reading' RETURNING "id"`,
-        [
-            id,
-            outcome.status,
-            ready && clean(ready.title),
-            ready && clean(ready.markdown),
-            ready?.incomplete ?? null,
-            ready && JSON.stringify(ready.proposals),
-            ready && JSON.stringify(ready.fields),
-        ],
+         SET "status" = $2, "proposals" = COALESCE($3::jsonb, "proposals"),
+             "fields" = COALESCE($4::jsonb, "fields"), "updatedAt" = now()
+         WHERE "id" = $1 AND "status" = 'reading' RETURNING "facts"`,
+        [id, outcome.status, ready && JSON.stringify(ready.proposals), ready && JSON.stringify(ready.fields)],
     );
-    return settled.length > 0;
+    return settled ?? null;
+}
+
+/** Has the text read again as it stands now. False when it is being read. */
+export async function restartAudit(db: Db, id: string, markdown: string): Promise<boolean> {
+    const restarted = await returning(
+        db,
+        `UPDATE "document_audit" SET "status" = 'reading', "markdown" = $2, "updatedAt" = now()
+         WHERE "id" = $1 AND "status" <> 'reading' RETURNING "id"`,
+        [id, markdown],
+    );
+    return restarted.length > 0;
 }
 
 /** Readings whose process went away: they are not started again, which would pay for the model twice unasked. */
-export async function failSilentAudits(db: Db, silentSeconds: number): Promise<string[]> {
-    const failed = await returning<{ organizationId: string }>(
+export async function failSilentAudits(
+    db: Db,
+    silentSeconds: number,
+): Promise<{ organizationId: string; documentId: string | null }[]> {
+    return returning(
         db,
         `UPDATE "document_audit" SET "status" = 'failed', "updatedAt" = now()
          WHERE "status" = 'reading' AND "updatedAt" < now() - $1 * interval '1 second'
-         RETURNING "organizationId"`,
+         RETURNING "organizationId", "documentId"`,
         [silentSeconds],
     );
-    return [...new Set(failed.map(({ organizationId }) => organizationId))];
 }
 
-export async function confirmAuditFacts(db: Db, organizationId: string, id: string, facts: AuditFacts) {
-    const changed = await returning(
-        db,
-        `UPDATE "document_audit" SET "facts" = $3::jsonb, "updatedAt" = now()
-         WHERE "organizationId" = $1 AND "id" = $2 AND "status" = 'ready' RETURNING "id"`,
-        [organizationId, id, JSON.stringify(facts)],
-    );
-    return changed.length > 0;
+export async function confirmAuditFacts(db: Db, id: string, facts: AuditFacts) {
+    await db.query(`UPDATE "document_audit" SET "facts" = $2::jsonb, "updatedAt" = now() WHERE "id" = $1`, [
+        id,
+        JSON.stringify(facts),
+    ]);
 }
 
 /** For the seed: an audit made some days ago. */
@@ -148,12 +149,5 @@ export async function dateAudit(db: Db, id: string, at: Date) {
     await db.query(`UPDATE "document_audit" SET "createdAt" = $2, "updatedAt" = $2 WHERE "id" = $1`, [
         id,
         at,
-    ]);
-}
-
-export async function deleteAudit(db: Db, organizationId: string, id: string) {
-    await db.query(`DELETE FROM "document_audit" WHERE "organizationId" = $1 AND "id" = $2`, [
-        organizationId,
-        id,
     ]);
 }

@@ -121,8 +121,13 @@ export function DocumentHeader({
     const navigate = useNavigate();
     const [asking, setAsking] = useState(false);
     const phone = useMedia(PHONE);
-    const { title, status, project, here, updatedAt, archived } = document;
+    const { title, status, project, here, updatedAt, archived, audited } = document;
     const { step, to } = NEXT[status];
+    const openAudit = () =>
+        void navigate({
+            to: "/projects/$id/documents/$documentId/audit",
+            params: { id: project.id, documentId: document.id },
+        });
     const actions = history ? (
         <div className="flex shrink-0 items-center gap-2.5">
             {!phone && <ExportMenu exporting={exporting} onExport={onExport} />}
@@ -163,6 +168,14 @@ export function DocumentHeader({
             )}
             {!phone && (
                 <>
+                    {audited && (
+                        <IconButton
+                            icon="document-search"
+                            iconClassName="size-5"
+                            label={t("audit.open")}
+                            onClick={openAudit}
+                        />
+                    )}
                     <IconButton
                         icon="history"
                         iconClassName="size-5"
@@ -198,6 +211,12 @@ export function DocumentHeader({
                                 <Icon name="search" className="size-5" />
                                 {t("editor.find.label")}
                             </MenuItem>
+                            {audited && (
+                                <MenuItem value="audit" onSelect={openAudit}>
+                                    <Icon name="document-search" className="size-5" />
+                                    {t("audit.open")}
+                                </MenuItem>
+                            )}
                             <MenuItem value="history" onSelect={onHistory}>
                                 <Icon name="history" />
                                 {t("editor.history.label")}

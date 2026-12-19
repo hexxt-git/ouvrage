@@ -5,7 +5,6 @@ import { verifyPassword } from "better-auth/crypto";
 import { createDataSource, SEED_PEOPLE, seedContent, seedWorkspace } from "../dist/index.js";
 import { openIn, readText, stands } from "../dist/issues.js";
 import { auditReport, proposedFacts, readImageAddress } from "@ouvrage/shared";
-import { SEED_AUDITS } from "../dist/seed-audits.js";
 import { SEED_SOURCES } from "../dist/seed-knowledge.js";
 import { SEED_PROJECTS } from "../dist/seed-projects.js";
 import { librarySources } from "../dist/store/sources.js";
@@ -104,7 +103,10 @@ test("every edit the seeded assistant proposes has its place in the text", () =>
 });
 
 test("a seeded audit quotes its text word for word, under the headings it names", () => {
-    for (const { markdown, fields, proposals } of SEED_AUDITS) {
+    for (const { audit, versions } of SEED_PROJECTS.flatMap(({ documents }) => documents)) {
+        if (!audit) continue;
+        const { fields, proposals } = audit;
+        const { markdown } = versions[0];
         for (const occurrences of Object.values(fields))
             for (const { quote, section } of occurrences) {
                 assert.ok(markdown.includes(`## ${section}\n`), section);
@@ -124,27 +126,30 @@ test("the seed fills a workspace that is already in use, once", { skip }, async 
         `INSERT INTO "audit_log" ("organizationId", "actorName", "action") VALUES ($1, 'Sara', 'account.signedIn')`,
         [organizationId],
     );
-    assert.equal(
-        await seedContent(db, storage, slug),
-        SEED_PROJECTS.length + SEED_SOURCES.length + SEED_AUDITS.length,
-    );
+    assert.equal(await seedContent(db, storage, slug), SEED_PROJECTS.length + SEED_SOURCES.length);
     assert.equal(await seedContent(db, storage, slug), 0);
 
     const audits = await db.query(
-        `SELECT "name", "status", "proposals", "fields" FROM "document_audit" WHERE "organizationId" = $1`,
+        `SELECT "documentId", "name", "status", "proposals", "fields" FROM "document_audit" WHERE "organizationId" = $1`,
         [organizationId],
     );
     assert.deepEqual(
         audits.map(({ name, status }) => [name, status]),
-        SEED_AUDITS.map(({ name }) => [name, "ready"]),
+        [["CDC-mobilier-scolaire.pdf", "ready"]],
     );
     const report = auditReport(proposedFacts(audits[0].proposals), audits[0].fields);
     assert.ok(report.counts.error > 0 && report.counts.warning > 0, "the seeded audit shows what it catches");
+    const furniture = await findDocument(db, organizationId, audits[0].documentId);
+    assert.deepEqual(
+        new Set(openIn(furniture.markdown, furniture.issues).map(({ rule }) => rule)),
+        new Set(report.findings.map(({ rule }) => rule)),
+    );
 
     const { entries } = await projectPage(db, organizationId);
     assert.deepEqual(
         entries.map(({ name, status }) => [name, status]),
         [
+            ["Mobilier des écoles de Bir El Djir", "attention"],
             ["Site inspections on a tablet", "attention"],
             ["Inscriptions en ligne El Nour", "attention"],
             ["Lycée El Nour à Djelfa", "attention"],
@@ -156,14 +161,14 @@ test("the seed fills a workspace that is already in use, once", { skip }, async 
         SEED_PROJECTS.filter(({ archived }) => archived).map(({ name }) => name),
     );
     for (const { documents } of SEED_PROJECTS)
-        for (const { title, versions, issues = [] } of documents) {
+        for (const { title, versions, audit, issues = [] } of documents) {
             const { id } = [...entries, ...away]
                 .flatMap((entry) => entry.documents)
                 .find((item) => item.title === title);
             const stored = await findDocument(db, organizationId, id);
             assert.equal(stored.versions.length, versions.length);
             assert.equal(stored.versions[0].markdown, stored.markdown);
-            assert.equal(openIn(stored.markdown, stored.issues).length, issues.length);
+            if (!audit) assert.equal(openIn(stored.markdown, stored.issues).length, issues.length);
         }
 
     const log = await db.query(

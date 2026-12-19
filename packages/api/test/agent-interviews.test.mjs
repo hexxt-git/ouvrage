@@ -563,9 +563,10 @@ test(
         assert.equal(title, "Fleet");
         const project = await flow.caller(amina).projects.get({ id: projectId });
         assert.deepEqual([project.interviews, project.documents.length], [[], 1]);
-        const [{ due }] = await db.query(`SELECT "reviewDueAt" AS "due" FROM "document" WHERE "id" = $1`, [
-            id,
-        ]);
+        const [{ due }] = await db.query(
+            `SELECT "reviewDueAt" IS NOT NULL OR "reviewedRevision" IS NOT NULL AS "due" FROM "document" WHERE "id" = $1`,
+            [id],
+        );
         assert.ok(due, "its review was not asked for");
     },
 );

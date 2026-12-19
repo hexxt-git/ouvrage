@@ -1,5 +1,5 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
-import { REVIEW_CATEGORIES, type DocumentKind, type ReviewCategory, type ReviewIssue } from "@ouvrage/shared";
+import { FOUND_CATEGORIES, type DocumentKind, type ReviewIssue } from "@ouvrage/shared";
 import { Type } from "typebox";
 import type { FoundIssue } from "../contract.js";
 import { said, trimKeys } from "../library-tools.js";
@@ -104,8 +104,8 @@ function settleFinding(
     sections: Section[],
     settle: (markdown: string) => string = (text) => text,
 ): FoundIssue {
-    const category = REVIEW_CATEGORIES.find((own) => own === written.category) as ReviewCategory | undefined;
-    if (!category) throw new Refused(`"${written.category}" isn't one of ${REVIEW_CATEGORIES.join(", ")}.`);
+    const category = FOUND_CATEGORIES.find((own) => own === written.category);
+    if (!category) throw new Refused(`"${written.category}" isn't one of ${FOUND_CATEGORIES.join(", ")}.`);
     const named = findSections(sections, written.section);
     const quoted = written.quote ? plain(written.quote) : "";
     let quote: string | null = null;
@@ -214,7 +214,7 @@ export function issueTools(
             }),
             findings: Type.Array(
                 Type.Object({
-                    category: Type.String({ description: REVIEW_CATEGORIES.join(", ") }),
+                    category: Type.String({ description: FOUND_CATEGORIES.join(", ") }),
                     section: Type.String(),
                     quote: Type.Union([Type.String(), Type.Null()]),
                     summary: Type.String(),

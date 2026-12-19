@@ -97,7 +97,6 @@ export const LOADING: Handlers = Object.fromEntries(
         "knowledge.entry",
         "knowledge.source",
         "knowledge.ofProject",
-        "audits.list",
         "audits.get",
     ].map((path) => [path, never]),
 );

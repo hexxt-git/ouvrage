@@ -352,7 +352,8 @@ export async function findDocument(
             `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
                 d."details",
                 json_build_object('id', p."id", 'name', p."name", 'client', p."client") AS "project",
-                p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read"
+                p."archivedAt" IS NOT NULL AS "archived",
+                EXISTS (SELECT 1 FROM "document_audit" a WHERE a."documentId" = d."id") AS "audited", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
          WHERE d."id" = $1 AND p."organizationId" = $2`,
             [id, organizationId],

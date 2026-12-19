@@ -24,6 +24,7 @@ const MARKS: Record<ReviewCategory, string> = {
     missing: "bg-issue-missing",
     repetition: "bg-issue-repetition",
     contradiction: "bg-issue-contradiction",
+    compliance: "bg-issue-compliance",
 };
 const KINDS = { ...BLOCKS, ...INSERTS };
 /** How far under the top of the window a section is brought, in pixels. */

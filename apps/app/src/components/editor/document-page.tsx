@@ -11,7 +11,7 @@ import { CURRENT, type DocumentView } from "./document-view";
 import { DocumentWorkspace, WorkspaceSkeleton } from "./document-workspace";
 import { openFind } from "./find";
 import { History } from "./history";
-import { stepIssue, useReview } from "./review";
+import { openIssue, stepIssue, useReview } from "./review";
 import { showPassage } from "./show-passage";
 import { showText } from "./show-text";
 import { useDesk } from "./use-desk";
@@ -45,7 +45,7 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
     const { editor, editable, restore, saving, status } = desk;
     const { open } = useReview(editor);
     const { exporting, exportAs } = useExport(document.id, saving);
-    const { version, section = "", passage } = view;
+    const { version, section = "", passage, issue } = view;
     const arrive = useEffectEvent((quote: string) => {
         if (!showPassage(editor, { section, quote })) toast.error(t("compared.gone"));
         onViewChange({});
@@ -56,6 +56,16 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
         const frame = requestAnimationFrame(() => arrive(passage));
         return () => cancelAnimationFrame(frame);
     }, [passage, version]);
+    const arriveAt = useEffectEvent((id: string) => {
+        if (open.some((own) => own.id === id)) openIssue(editor, id);
+        else toast.error(t("compared.gone"));
+        onViewChange({});
+    });
+    useEffect(() => {
+        if (!issue || version) return;
+        const frame = requestAnimationFrame(() => arriveAt(issue));
+        return () => cancelAnimationFrame(frame);
+    }, [issue, version]);
     const restorable = editable && document.versions.some(({ id }) => id === version);
 
     function restoreVersion(versionId: string) {

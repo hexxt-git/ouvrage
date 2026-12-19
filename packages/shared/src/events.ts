@@ -12,7 +12,7 @@ export type LiveEvent =
     | { type: "log.added"; organizationId: string }
     /** A workspace's projects changed. */
     | { type: "projects.changed"; organizationId: string }
-    /** A document's text, status or title changed. */
+    /** A document's text, status, title, issues or audit changed. */
     | { type: "document.changed"; organizationId: string; documentId: string }
     /** What is still to be found out for a document changed. */
     | { type: "questions.changed"; organizationId: string; documentId: string }
@@ -20,8 +20,6 @@ export type LiveEvent =
     | { type: "sources.changed"; organizationId: string }
     /** The interview of one project moved on by itself: its draft was written, or a colleague answered. */
     | { type: "interview.changed"; organizationId: string; projectId: string }
-    /** A workspace's audits changed: one was added, read, confirmed or removed. */
-    | { type: "audits.changed"; organizationId: string }
     /** The reading of a company's website moved on, for the person whose onboarding it is. */
     | { type: "research.changed" }
     /** The user joined, left or was removed from a workspace. */

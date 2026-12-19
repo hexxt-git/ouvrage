@@ -20,6 +20,7 @@ function Page(_: { answered?: number }) {
                 view={view}
                 onViewChange={setView}
                 onFinished={() => {}}
+                onImported={() => {}}
             />
         </AppShell>
     );

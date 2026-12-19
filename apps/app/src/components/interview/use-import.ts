@@ -9,11 +9,11 @@ import { untilReached } from "@/libs/unsent";
 import { useTRPC, useTRPCClient } from "@/trpc";
 import type { useUploads } from "./use-uploads";
 
-/** Makes documents of files as they stand, then opens the one, or the project when there are several. */
+/** Makes documents of files as they stand, then shows the audit of the one, or the project when there are several. */
 export function useImport(
     projectId: string,
     uploads: ReturnType<typeof useUploads>,
-    onFinished: (documentId: string) => void,
+    onImported: (documentId: string) => void,
 ) {
     const { t, i18n } = useTranslation();
     const trpc = useTRPC();
@@ -73,7 +73,7 @@ export function useImport(
             }),
         });
         setCurrent(null);
-        if (files.length === 1) return onFinished(done.get(files[0]!)!);
+        if (files.length === 1) return onImported(done.get(files[0]!)!);
         void navigate({ to: "/projects/$id", params: { id: projectId } });
     }
 
