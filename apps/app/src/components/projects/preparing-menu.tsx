@@ -52,7 +52,7 @@ export function PreparingMenu({
                 >
                     <Icon name="more" className="text-ink-soft" />
                 </MenuTrigger>
-                <MenuContent align="end" sideOffset={4}>
+                <MenuContent align="end">
                     <MenuItem value="remove" destructive onSelect={() => setAsking(true)}>
                         <Icon name="trash" />
                         {t("projects.document.remove")}

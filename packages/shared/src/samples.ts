@@ -1,12 +1,6 @@
 import type { DocumentKind, DocumentStatus, ProjectDocument, RecentDocument } from "./documents.js";
 import type { Issue, IssueCategory, OverviewData } from "./overview.js";
-import {
-    projectStatus,
-    type Person,
-    type Project,
-    type ProjectDetails,
-    type ProjectTask,
-} from "./projects.js";
+import { projectStatus, type Person, type Project, type ProjectDetails } from "./projects.js";
 
 /**
  * Made-up work for what isn't built yet (documents, AI findings). The API serves it outside production, and
@@ -117,49 +111,12 @@ export const SAMPLE_OVERVIEW: OverviewData = {
 
 const HOUR = 3_600_000;
 
-/** The project as `me` sees it. Its tasks follow from its documents' statuses and findings. */
-export function sampleProject(id: string, me: Person): ProjectDetails | undefined {
+export function sampleProject(id: string): ProjectDetails | undefined {
     const project = SAMPLE_PROJECTS.find((item) => item.id === id);
     if (!project) return;
-    const { documents, people } = project;
-    const tasks: ProjectTask[] = [];
-    const add = (task: Pick<ProjectTask, "type" | "list" | "person" | "document"> & Partial<ProjectTask>) =>
-        tasks.push({
-            id: `${id}-t${tasks.length}`,
-            count: 0,
-            summary: "",
-            at: new Date(Date.now() - (3 + tasks.length * 11) * HOUR),
-            ...task,
-        });
-    documents
-        .filter(({ status }) => status === "draft")
-        .forEach((document, index) =>
-            add({
-                type: "answer",
-                list: index ? "others" : "mine",
-                person: index ? people.at(-1)! : me,
-                document,
-                count: index ? 2 : 5,
-            }),
-        );
-    for (const document of documents.filter(({ status }) => status === "review"))
-        add({ type: "review", list: "mine", person: me, document });
-    FINDINGS.filter(([, , , document]) => document.startsWith(`${id}-`)).forEach(
-        ([, , summary, documentId, , owner], index) =>
-            add({
-                type: "fix",
-                list: index ? "others" : "mine",
-                person: index ? owner : me,
-                document: documentOf(documentId),
-                summary,
-            }),
-    );
-    for (const document of documents.filter(({ status }) => status === "approved")) {
-        add({ type: "review", list: "done", person: people[0]!, document });
-        add({ type: "answer", list: "done", person: people.at(-1)!, document, count: 12 });
-    }
     const edited = editedDocuments().filter((document) => document.project.id === id);
-    return { ...project, documents: edited, brief: "", tasks, archivedAt: null };
+    const openIssues = SAMPLE_OVERVIEW.issues.filter((issue) => issue.project.id === id);
+    return { ...project, documents: edited, brief: "", openIssues, questions: [], archivedAt: null };
 }
 
 export const sampleDocuments = (limit = 10) => editedDocuments().slice(0, limit);

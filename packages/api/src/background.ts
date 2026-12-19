@@ -1,5 +1,5 @@
 import type { Background } from "@ouvrage/agent";
-import { PRESETS, type Locale, type Person, type PresetId } from "@ouvrage/shared";
+import { PRESETS, type Locale, type PresetId } from "@ouvrage/shared";
 import { libraryFor } from "./library.js";
 import type { Samples } from "./samples.js";
 import type { Db } from "./store/db.js";
@@ -11,20 +11,14 @@ import { findProject } from "./store/projects.js";
  * `except` is the document it works on.
  */
 export async function background(
-    {
-        db,
-        organizationId,
-        samples,
-        session,
-    }: { db: Db; organizationId: string; samples: Samples; session: { user: Person } },
+    { db, organizationId, samples }: { db: Db; organizationId: string; samples: Samples },
     projectId: string,
     locale: Locale,
     except?: string,
 ): Promise<Background> {
-    const { name, email } = session.user;
     const [company, project] = await Promise.all([
         organizationDetails(db, organizationId),
-        findProject(db, organizationId, projectId, { name, email }, samples),
+        findProject(db, organizationId, projectId, samples),
     ]);
     const preset = company?.preset as PresetId | null | undefined;
     return {

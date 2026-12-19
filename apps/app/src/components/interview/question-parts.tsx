@@ -282,16 +282,24 @@ export function AnswerBar({ answering, className }: { answering: Answering; clas
 }
 
 /** Picks who gets the question; the first of them to answer settles it. */
-function SendTo({ people, onSend }: { people: Person[]; onSend: (emails: string[]) => void }) {
+export function SendTo({
+    people,
+    onSend,
+    className = quietButton,
+}: {
+    people: Person[];
+    onSend: (emails: string[]) => void;
+    className?: string;
+}) {
     const { t } = useTranslation();
     const [picked, setPicked] = useState<string[]>([]);
     if (!people.length) return null;
     return (
         <Menu onOpenChange={(open) => open && setPicked([])}>
-            <MenuTrigger className={buttonClass("ghost", "md", cn(quietButton, "data-open:bg-hover"))}>
+            <MenuTrigger className={buttonClass("ghost", "md", cn(className, "data-open:bg-hover"))}>
                 {t("interview.send.open")}
             </MenuTrigger>
-            <MenuContent side="top" align="start" sideOffset={6} className="w-72">
+            <MenuContent side="top" align="start" className="w-72">
                 <MenuGroup className="relative max-h-72 overflow-y-auto">
                     <MenuGroupLabel>{t("interview.send.who")}</MenuGroupLabel>
                     {people.map(({ name, email }) => (

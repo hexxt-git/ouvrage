@@ -289,7 +289,6 @@ export function BlockHandle({
                     <MenuContent
                         side="bottom"
                         align="start"
-                        sideOffset={4}
                         className="min-w-66"
                         finalFocus={() => editor.view.dom}
                     >

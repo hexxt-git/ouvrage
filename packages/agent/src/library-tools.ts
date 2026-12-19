@@ -1,10 +1,12 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import type { Background, Library, Passage } from "./contract.js";
+import type { AssistantStep } from "@ouvrage/shared";
+import type { Background, Library, Passage, RunOptions } from "./contract.js";
 import { figuresIn } from "./figures.js";
 import { clip, fenced } from "./material.js";
 import type { AgentTool } from "./session.js";
 import { Citations } from "./tags.js";
+import type { WebSearch } from "./web-search.js";
 
 const FROM: Record<Passage["origin"], string> = {
     ouvrage: "Ouvrage's knowledge base",
@@ -48,6 +50,9 @@ export class LookUp {
     #left: number;
     #given = new Set<string>();
     #signal: AbortSignal | undefined;
+    #steps = 0;
+    /** Told of each look-up the model asks for, when it starts and when it is over. */
+    onStep: ((step: AssistantStep) => void) | undefined;
 
     constructor({ library, project }: Background, calls: number, signal?: AbortSignal) {
         this.#library = library;
@@ -68,6 +73,17 @@ export class LookUp {
             for (const figure of figuresIn(text)) this.figures.add(figure);
             return fenced("passage", clip(text, max), { address: href, title, section, from: FROM[origin] });
         });
+    }
+
+    /** Says that a look-up started; what it returns says what came of it. */
+    #begin(type: AssistantStep["type"], query: string) {
+        const step = { id: `step-${++this.#steps}`, type, query };
+        this.onStep?.({ ...step, found: null });
+        return (found: { title: string; href: string }[], named = query) => {
+            const seen = new Set<string>();
+            const once = found.filter(({ href }) => !seen.has(href) && seen.add(href));
+            this.onStep?.({ ...step, query: named, found: once });
+        };
     }
 
     /** What the library says on these, looked up before the model is called: a round trip less. */
@@ -99,7 +115,12 @@ export class LookUp {
                 execute: async (_, { query }) => {
                     if (!spend()) return said(NO_MORE);
                     this.#signal?.throwIfAborted();
-                    const passages = await this.#library.search(query.slice(0, 400));
+                    const end = this.#begin("search", query.slice(0, 400));
+                    const passages = await this.#library.search(query.slice(0, 400)).catch((error) => {
+                        end([]);
+                        throw error;
+                    });
+                    end(passages.map(({ title, href }) => ({ title, href })));
                     if (!passages.length) return said("Nothing matches.");
                     return said(this.#show(passages).join("\n") || "Only passages you already have.");
                 },
@@ -113,7 +134,12 @@ export class LookUp {
                 execute: async (_, { address }) => {
                     if (!spend()) return said(NO_MORE);
                     this.#signal?.throwIfAborted();
-                    const found = await this.#library.read(address.trim());
+                    const end = this.#begin("read", "");
+                    const found = await this.#library.read(address.trim()).catch((error) => {
+                        end([]);
+                        throw error;
+                    });
+                    end(found ? [{ title: found.title, href: found.href }] : [], found?.title);
                     if (!found) return said("There is nothing at this address.");
                     this.citations.add(found.href, found.title);
                     this.citations.allowLinksOf(found.markdown);
@@ -127,5 +153,42 @@ export class LookUp {
                 },
             }),
         ];
+    }
+    /** Public pages, for what the library doesn't settle. It counts among the look-ups. */
+    webTool(web: WebSearch, options: RunOptions): AgentTool {
+        return defineTool({
+            name: "web_search",
+            label: "Search the web",
+            description:
+                "Search public web pages, when the library doesn't settle a law, a standard, a price or another public fact, or when the person asks for it. The words go to a search engine outside: never put the name of a person, of the company, of its client or of the project in them, nor a figure of the document.",
+            parameters: Type.Object({ query: Type.String() }),
+            execute: async (_, { query }) => {
+                if (this.#left-- <= 0) return said(NO_MORE);
+                options.signal?.throwIfAborted();
+                const end = this.#begin("web", query.slice(0, 300));
+                const found = await web({ query: query.slice(0, 300), ...options }).catch(
+                    (error: unknown) => {
+                        end([]);
+                        options.signal?.throwIfAborted();
+                        throw error;
+                    },
+                );
+                end(found.pages.map(({ title, url }) => ({ title, href: url })));
+                for (const { url, text } of found.pages) {
+                    this.citations.allowLinksOf(url);
+                    for (const figure of figuresIn(text)) this.figures.add(figure);
+                }
+                return said(
+                    [
+                        found.answer && fenced("source", clip(found.answer, 4000), { from: "a web search" }),
+                        ...found.pages.map(({ url, title, text }) =>
+                            fenced("source", clip(text, 1500), { address: url, title, from: "the web" }),
+                        ),
+                    ]
+                        .filter(Boolean)
+                        .join("\n") || "Nothing came back.",
+                );
+            },
+        });
     }
 }

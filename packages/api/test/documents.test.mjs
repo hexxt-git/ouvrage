@@ -16,7 +16,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     for (const id of [organizationId, otherId]) {
         await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'O', $1)`, [id]);
         await setDemo(db, id);
@@ -50,7 +49,10 @@ const caller = (id, activeOrganizationId = organizationId, assist, storage = {})
         db,
         session: { user: { id, email: `${id}@example.com`, name: id }, activeOrganizationId },
         storage,
-        agent: { configured: () => true, assist },
+        agent: {
+            configured: () => true,
+            assist: async (...given) => ({ asked: [], settled: [], ...(await assist(...given)) }),
+        },
     });
 
 /** A new project with one document, written through the interview. */
@@ -90,7 +92,8 @@ test("a finished interview is a stored document of its project", { skip }, async
     const { api, projectId, id, title } = await written();
     const document = await api.documents.get({ id });
     assert.ok(document.markdown.startsWith(`# ${title}`));
-    assert.deepEqual(document.project, { id: projectId, name: "Fleet" });
+    assert.deepEqual(document.project, { id: projectId, name: "Fleet", client: "" });
+    assert.deepEqual(document.details, {});
     assert.equal(document.versions.length, 1);
     assert.equal(document.versions[0].people[0].email, `${amina}@example.com`);
     const project = await api.projects.get({ id: projectId });
@@ -185,15 +188,22 @@ test("the assistant's answer is streamed and kept, with what became of its edits
     await setDemo(db, organizationId, false);
     try {
         const seen = [];
-        const api = caller(amina, organizationId, async (input, { onText, onDraw }) => {
+        const api = caller(amina, organizationId, async (input, { onText, onDraw, onEdit, onStep }) => {
             seen.push(input);
             onText("Do");
             onDraw();
             onText("ne.");
+            const step = { id: "step-1", type: "web", query: "rates" };
+            onStep({ ...step, found: null });
+            onStep({ ...step, found: [{ title: "Rates", href: "https://example.com" }] });
+            const edit = { section: "Purpose", before: "9", after: "ten" };
+            onEdit(edit);
             return {
                 text: "Done.",
                 suggestions: seen.length > 1 ? [] : ["Check the dates"],
-                edits: [{ section: "Purpose", before: "9", after: "ten" }],
+                edits: [edit],
+                asked: [],
+                settled: [],
             };
         });
         const ask = async (text) => {
@@ -203,6 +213,8 @@ test("the assistant's answer is streamed and kept, with what became of its edits
             return events;
         };
         const events = await ask("Change it");
+        const early = events.filter(({ type }) => type === "edit").map(({ edit }) => edit);
+        assert.deepEqual(early, events.at(-1).message.edits, "an edit comes before the answer is over");
         assert.deepEqual(events.slice(0, 3), [
             { type: "text", text: "Do" },
             { type: "drawing" },
@@ -221,6 +233,11 @@ test("the assistant's answer is streamed and kept, with what became of its edits
             ],
         );
         assert.equal(messages[1].edits[0].state, "accepted");
+        assert.deepEqual(
+            messages[1].steps.map(({ type, found }) => [type, found[0].title]),
+            [["web", "Rates"]],
+            "a look-up is kept once, with what came of it",
+        );
         await ask("Again");
         assert.equal(seen[1].history.length, 2);
         assert.deepEqual(
@@ -250,6 +267,130 @@ test("the assistant's answer is streamed and kept, with what became of its edits
         await setDemo(db, organizationId);
     }
 });
+
+test("a document has settings of its own, which the assistant is told", { skip }, async () => {
+    const { api, id } = await written();
+    const set = (field, value) => api.documents.setDetail({ id, field, value });
+    await set("client", "Atlas");
+    await set("buyer", "public");
+    await set("procedure", "openMinimum");
+    await set("procedure", "openMinimum");
+    assert.equal((await actions()).filter((action) => action === "document.detailed").length, 3);
+    await set("budget", "90 M DZD");
+    const details = async () => (await api.documents.get({ id })).details;
+    assert.deepEqual(await details(), {
+        client: "Atlas",
+        buyer: "public",
+        procedure: "openMinimum",
+        budget: "90 M DZD",
+    });
+    await set("buyer", "private");
+    assert.equal((await details()).procedure, undefined, "a private buyer has no such procedure");
+    await set("client", "");
+    assert.deepEqual(await details(), { buyer: "private", budget: "90 M DZD" });
+
+    for (const [field, value] of [
+        ["dueOn", "soon"],
+        ["buyer", "me"],
+        ["procedure", "lottery"],
+        ["size", "9"],
+    ])
+        await assert.rejects(set(field, value), { code: "BAD_REQUEST" });
+    await assert.rejects(caller(outsider, otherId).documents.setDetail({ id, field: "client", value: "x" }), {
+        code: "NOT_FOUND",
+    });
+
+    await setDemo(db, organizationId, false);
+    try {
+        let told;
+        const asking = caller(amina, organizationId, async (input) => {
+            told = input.details;
+            return { text: "Yes.", suggestions: [], edits: [], asked: [], settled: [] };
+        });
+        const request = { id, text: "Why?", quote: null, section: null, locale: "en" };
+        for await (const _ of await asking.documents.ask(request));
+        assert.ok(told.some((line) => line.startsWith("Buyer: a private company")));
+        assert.ok(told.some((line) => /^Budget \(confidential.*: 90 M DZD$/.test(line)));
+    } finally {
+        await setDemo(db, organizationId);
+    }
+
+    for (const status of ["review", "approved"]) await api.documents.setStatus({ id, status });
+    await assert.rejects(set("client", "x"), { code: "PRECONDITION_FAILED" });
+});
+
+test(
+    "files given with a request are read first, kept as sources of the project, and named after",
+    { skip },
+    async () => {
+        const { projectId, id } = await written();
+        await setDemo(db, organizationId, false);
+        try {
+            const key = (name) => `users/${amina}/${randomUUID()}/${name}`;
+            const files = ["plan.md", "broken.md"].map((name) => ({ key: key(name), name, size: 9 }));
+            let told;
+            const api = createCallerFactory(appRouter)({
+                db,
+                session: {
+                    user: { id: amina, email: `${amina}@example.com`, name: amina },
+                    activeOrganizationId: organizationId,
+                },
+                storage: { size: async () => 9, get: async (at) => Buffer.from(at) },
+                agent: {
+                    configured: () => true,
+                    readFile: async ({ name }) => {
+                        if (name === "broken.md") throw new Error("no");
+                        return { markdown: "Twelve bays.", summary: "" };
+                    },
+                    assist: async (input) => {
+                        told = input;
+                        return { text: "Twelve.", suggestions: [], edits: [], asked: [], settled: [] };
+                    },
+                },
+            });
+            const request = { id, text: "How many bays?", quote: null, section: null, locale: "en" };
+            const events = [];
+            for await (const event of await api.documents.ask({ ...request, files })) events.push(event);
+            assert.deepEqual(
+                told.files.map(({ name, markdown }) => [name, markdown]),
+                [["plan.md", "Twelve bays."]],
+            );
+            assert.deepEqual(told.unread, ["broken.md"]);
+            assert.deepEqual(
+                events.slice(0, 2).map(({ step }) => [step.query, step.found]),
+                [
+                    ["plan.md", null],
+                    ["broken.md", null],
+                ],
+            );
+            const [asked] = (await api.documents.get({ id })).messages.slice(-2);
+            assert.deepEqual(
+                asked.files.map(({ name, href }) => [name, href !== null]),
+                [
+                    ["plan.md", true],
+                    ["broken.md", false],
+                ],
+            );
+            assert.ok(
+                (await api.knowledge.ofProject({ projectId })).sources.some(({ title }) =>
+                    title.startsWith("plan"),
+                ),
+            );
+            for await (const _ of await api.documents.ask(request));
+            assert.match(told.history.at(-2).text, /\[files: plan\.md, broken\.md\]/);
+
+            const theirs = [{ key: `users/${yanis}/${randomUUID()}/a.md`, name: "a.md", size: 9 }];
+            await assert.rejects(
+                async () => {
+                    for await (const _ of await api.documents.ask({ ...request, files: theirs }));
+                },
+                { code: "NOT_FOUND" },
+            );
+        } finally {
+            await setDemo(db, organizationId);
+        }
+    },
+);
 
 test("a demo's assistant answers about a stored document without the model", { skip }, async () => {
     const { id } = await written();

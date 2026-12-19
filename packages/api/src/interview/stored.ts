@@ -2,6 +2,7 @@ import type { Agent } from "@ouvrage/agent";
 import type { Locale } from "@ouvrage/shared";
 import type { DataSource } from "typeorm";
 import { publish } from "../live.js";
+import { tellQuestions } from "../tell.js";
 import type { Email } from "../providers/email.js";
 import type { Storage } from "../providers/storage.js";
 import type { Samples } from "../samples.js";
@@ -73,7 +74,10 @@ async function change(
         const before = structuredClone(state);
         const after = act(state) ?? state;
         await saveInterviewState(tx, key, after);
-        if (!quiet) await tell(tx, key, before, after);
+        if (!quiet) {
+            await tell(tx, key, before, after);
+            if (after.documentId) await tellQuestions(tx, key.organizationId, after.documentId);
+        }
         return after;
     });
 }

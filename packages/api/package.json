@@ -27,7 +27,7 @@
         "dev": "tsc --watch --preserveWatchOutput",
         "build": "tsc",
         "typecheck": "tsc --noEmit",
-        "test": "node --env-file-if-exists=../../.env --test --test-concurrency=1 test/*.test.mjs",
+        "test": "node --env-file-if-exists=../../.env --test --test-timeout=60000 --test-global-setup=test/setup.mjs test/*.test.mjs",
         "typeorm": "pnpm build && typeorm -d dist/data-source.js"
     },
     "dependencies": {

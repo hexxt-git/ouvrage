@@ -5,7 +5,6 @@ import {
     PasswordInputControl,
     PasswordInputToggle,
 } from "@ui-sdk/react/password-input";
-import { Textarea as BaseTextarea } from "@ui-sdk/react/textarea";
 import { cn } from "../libs/cn";
 
 export const controlClass = cn(
@@ -19,10 +18,6 @@ type WithClass<T> = Omit<T, "className"> & { className?: string };
 
 export function Input({ className, ...props }: WithClass<ComponentProps<typeof BaseInput>>) {
     return <BaseInput className={cn(controlClass, "h-12", className)} {...props} />;
-}
-
-export function Textarea({ className, ...props }: WithClass<ComponentProps<typeof BaseTextarea>>) {
-    return <BaseTextarea className={cn(controlClass, "min-h-24 py-3", className)} {...props} />;
 }
 
 export type PasswordInputProps = WithClass<ComponentProps<typeof BasePasswordInput>> & {

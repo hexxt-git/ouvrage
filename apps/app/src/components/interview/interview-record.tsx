@@ -121,7 +121,7 @@ export function InterviewRecord({
                     onPanelChange={(panel) => onViewChange({ ...view, panel })}
                     onOpen={(edit) => onViewChange({ edit })}
                     className={cn(
-                        "max-lg:flex-1 lg:w-[clamp(24rem,40%,32rem)] lg:flex-none lg:border-s lg:border-table-line",
+                        "max-lg:flex-1 lg:w-[clamp(24rem,48%,44rem)] lg:flex-none lg:border-s lg:border-table-line",
                         !view.panel && "max-lg:hidden",
                     )}
                 />

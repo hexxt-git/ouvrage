@@ -11,27 +11,29 @@ import { FoldToggles } from "./fold-toggles";
 import { unfoldAt } from "./folds";
 import { ImageMenu } from "./image-menu";
 import { addImages } from "./image-uploads";
-import { issueHost, useReview } from "./review";
+import { Gaps, IssueCard } from "./issue-card";
+import { gapOf, piecesOf, useReview } from "./review";
 import { TableHandles } from "./table-handles";
 import type { Desk } from "./use-desk";
 
 /** Scrolls to the open issue, or to the current change, each time one is asked for. */
 function useReveal(editor: Editor, scroller: RefObject<HTMLElement | null>) {
-    const { active, current, reveal, open, preview, changes } = useReview(editor);
+    const { active, current, reveal, open, changes } = useReview(editor);
     const show = useEffectEvent(() => {
         const issue = open.find(({ id }) => id === active);
-        const change = active ? preview : changes.find(({ id }) => id === current);
-        if (issue) unfoldAt(editor, issue.from);
+        if (issue) {
+            unfoldAt(editor, (gapOf(editor.state.doc, issue) ?? issue.from + 1) - 1);
+            return bringTo(scroller.current, piecesOf(editor, issue.id)[0]);
+        }
+        const change = changes.find(({ id }) => id === current);
+        if (!change) return;
         // What is added stands after the last line of its section, so on the edge of it.
-        if (change) unfoldAt(editor, change.added && !change.swaps ? change.from - 1 : change.from);
-        const find = (selector: string) => editor.view.dom.querySelector(selector);
-        const target = active
-            ? (find(`[data-issue="${CSS.escape(active)}"]`) ??
-              find(
-                  `[data-change="${CSS.escape(issueHost(active))}"], [data-host="${CSS.escape(issueHost(active))}"]`,
-              ))
-            : current && find(`[data-change="${CSS.escape(current)}"], [data-host="${CSS.escape(current)}"]`);
-        bringTo(scroller.current, target || null);
+        unfoldAt(editor, change.added && !change.swaps ? change.from - 1 : change.from);
+        const id = CSS.escape(change.id);
+        bringTo(
+            scroller.current,
+            editor.view.dom.querySelector(`[data-change="${id}"], [data-host="${id}"]`),
+        );
     });
     useEffect(() => {
         if (reveal) show();
@@ -40,7 +42,7 @@ function useReveal(editor: Editor, scroller: RefObject<HTMLElement | null>) {
 
 /** The text itself, with its handles and menus. */
 export function DocumentColumn({
-    desk: { editor, editable, settleEdits },
+    desk,
     scroller,
     onAsk,
     onDraw,
@@ -52,12 +54,13 @@ export function DocumentColumn({
     /** Asks the assistant for an image. */
     onDraw: () => void;
 }) {
+    const { editor, editable, settleEdits } = desk;
     const column = useRef<HTMLDivElement>(null);
     const picker = useRef<HTMLInputElement>(null);
     const { t } = useTranslation();
     useReveal(editor, scroller);
     return (
-        <div ref={column} className="relative mx-auto w-full max-w-184 min-w-0 ps-18 pe-8 pt-10">
+        <div ref={column} className="relative mx-auto w-full max-w-212 min-w-0 ps-18 pe-14 pt-11 max-lg:pe-8">
             <EditorContent editor={editor} />
             {editable && (
                 <>
@@ -88,6 +91,8 @@ export function DocumentColumn({
             )}
             <FoldToggles editor={editor} />
             <Changes editor={editor} onSettle={settleEdits} />
+            <Gaps editor={editor} />
+            <IssueCard desk={desk} column={column} />
         </div>
     );
 }

@@ -20,7 +20,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     for (const id of [organizationId, otherId])
         await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'O', $1)`, [id]);
     for (const user of people) {
@@ -58,7 +57,7 @@ const found = (id, rest = {}) => ({
  * remembers what it was asked.
  */
 function stub(overrides = {}) {
-    const calls = { nextStep: [], write: [], readFile: [], answerFrom: [] };
+    const calls = { nextStep: [], write: [], readFile: [], answerFrom: [], assist: [] };
     const acts = {
         nextStep: async ({ asked }) => found(`q${asked.length}`),
         write: async ({ asked }, { onSection }) => {
@@ -164,8 +163,8 @@ test("a question sent from one of several interviews comes back to that one", { 
     const second = { projectId, interviewId: randomUUID() };
     await mine.get({ ...second, locale });
     await mine.assign({ ...second, questionId: "need", emails: [emailOf(karim)] });
-    const { tasks } = await caller(amina).projects.get({ id: projectId });
-    const { ask } = tasks.find(({ list }) => list === "others");
+    const { questions } = await caller(amina).projects.get({ id: projectId });
+    const ask = questions.find(({ mine }) => !mine);
     assert.equal(ask.interviewId, second.interviewId);
     const sent = { projectId, id: ask.id };
     await caller(karim).interviews.reply({ ...sent, answer: { text: "Tyres", value: "Tyres" } });
@@ -509,10 +508,8 @@ test("a file someone else uploaded is refused", { skip }, async () => {
     assert.equal(calls.nextStep.at(-1).files[0].markdown, "The depots");
 });
 
-const taskOf = async (api, projectId, list) =>
-    (await api.projects.get({ id: projectId })).tasks.filter(
-        (task) => task.list === list && task.type === "answer",
-    );
+const questionsOf = async (api, projectId, mine) =>
+    (await api.projects.get({ id: projectId })).questions.filter((question) => question.mine === mine);
 
 test(
     "a colleague finds the question in the project, answers it, and the interview goes on",
@@ -526,16 +523,13 @@ test(
         assert.deepEqual(emails.map(({ to }) => to).sort(), [emailOf(karim), emailOf(lina)].sort());
         assert.match(emails[0].subject, /has a question for you/);
 
-        const [task] = await taskOf(caller(karim), projectId, "mine");
-        assert.deepEqual(
-            [task.ask.prompt, task.ask.from.email, task.document.title],
-            ["q1?", emailOf(amina), "Fleet"],
-        );
-        assert.ok(emails[0].html.includes(`/app/projects/${projectId}/answer/${task.ask.id}`));
-        assert.equal((await taskOf(caller(amina), projectId, "others")).length, 1);
-        assert.equal((await taskOf(caller(amina), projectId, "mine")).length, 0);
+        const [sent] = await questionsOf(caller(karim), projectId, true);
+        assert.deepEqual([sent.prompt, sent.from.email, sent.title], ["q1?", emailOf(amina), "Fleet"]);
+        assert.ok(emails[0].html.includes(`/app/projects/${projectId}/answer/${sent.id}`));
+        assert.equal((await questionsOf(caller(amina), projectId, false)).length, 1);
+        assert.equal((await questionsOf(caller(amina), projectId, true)).length, 0);
 
-        const ask = { projectId, id: task.ask.id };
+        const ask = { projectId, id: sent.id };
         const theirs = caller(karim).interviews;
         await theirs.keepReply({ ...ask, value: "half" });
         const open = await theirs.sent(ask);
@@ -558,8 +552,8 @@ test(
         assert.equal(now.question.id, "q2", "the question on screen stays");
         for (let tries = 0; tries < 100 && calls.nextStep.length === before; tries++) await sleep(20);
         assert.equal(calls.nextStep.length, before + 1);
-        assert.equal((await taskOf(caller(lina), projectId, "mine")).length, 0);
-        assert.equal((await taskOf(caller(amina), projectId, "done")).length, 1);
+        assert.equal((await questionsOf(caller(lina), projectId, true)).length, 0);
+        assert.equal((await questionsOf(caller(amina), projectId, false)).length, 0);
     },
 );
 
@@ -573,11 +567,11 @@ test("an answer from a colleague survives the thought under way", { skip }, asyn
         return found("q2", { title: asked[1]?.answer ? "Complete" : "Partial" });
     };
     await mine.assign({ projectId, questionId: "q1", emails: [emailOf(karim)] });
-    const [task] = await taskOf(caller(karim), projectId, "mine");
+    const [sent] = await questionsOf(caller(karim), projectId, true);
     const before = calls.nextStep.length;
     await caller(karim).interviews.reply({
         projectId,
-        id: task.ask.id,
+        id: sent.id,
         answer: { text: "mine", value: "mine" },
     });
     slow.release();
@@ -591,8 +585,8 @@ test("colleagues can say they can't answer; the last one leaves the question ope
     await answer("need", "trucks");
     await asks("q1");
     await mine.assign({ projectId, questionId: "q1", emails: [emailOf(karim), emailOf(lina)] });
-    const [task] = await taskOf(caller(karim), projectId, "mine");
-    const ask = { projectId, id: task.ask.id };
+    const [sent] = await questionsOf(caller(karim), projectId, true);
+    const ask = { projectId, id: sent.id };
     assert.equal((await caller(karim).interviews.decline(ask)).status, "declined");
     assert.deepEqual(
         (await get()).steps[1].assignees.map(({ email }) => email),
@@ -614,8 +608,8 @@ test("nobody outside the project or the workspace gets near a question", { skip 
         code: "BAD_REQUEST",
     });
     await mine.assign({ projectId, questionId: "q1", emails: [emailOf(karim)] });
-    const [task] = await taskOf(caller(karim), projectId, "mine");
-    const ask = { projectId, id: task.ask.id };
+    const [sent] = await questionsOf(caller(karim), projectId, true);
+    const ask = { projectId, id: sent.id };
     const given = { ...ask, answer: { text: "x", value: "x" } };
     // Lina works on the project, but wasn't asked.
     for (const who of [caller(stranger), caller(lina), caller(outsider, otherId)]) {
@@ -632,38 +626,160 @@ test("nobody outside the project or the workspace gets near a question", { skip 
     await assert.rejects(caller(karim).interviews.reply(given), refused);
 });
 
-test(
-    "documents waiting for approval and with open issues are tasks of those on the project",
-    { skip },
-    async () => {
-        const { projectId, mine, caller, answer, asks } = await setUp({
-            nextStep: async () => found("q1", { title: "A title of its own" }),
-        });
-        await answer("need", "trucks");
-        await asks("q1");
-        const { id } = await mine.finish({ projectId });
-        await db.query(
-            `INSERT INTO "document_issue" ("documentId", "category", "quote", "section", "summary", "explanation")
+test("a project lists what the review found in its documents until they are settled", { skip }, async () => {
+    const { projectId, mine, caller, answer, asks } = await setUp({
+        nextStep: async () => found("q1", { title: "A title of its own" }),
+    });
+    await answer("need", "trucks");
+    await asks("q1");
+    const { id } = await mine.finish({ projectId });
+    await db.query(
+        `INSERT INTO "document_issue" ("documentId", "category", "quote", "section", "summary", "explanation")
          VALUES ($1, 'missing', NULL, '1. Purpose', 'No dates', 'There are none.')`,
-            [id],
-        );
-        const { documents } = caller(amina);
-        await documents.setStatus({ id, status: "review" });
-        const tasks = async (who) => (await caller(who).projects.get({ id: projectId })).tasks;
-        const brief = ({ type, list, summary }) => [type, list, summary];
-        assert.deepEqual((await tasks(karim)).map(brief), [
-            ["review", "mine", ""],
-            ["fix", "mine", "No dates"],
-        ]);
-        assert.deepEqual((await tasks(stranger)).map(brief), [
-            ["review", "others", ""],
-            ["fix", "others", "No dates"],
-        ]);
-        await documents.setStatus({ id, status: "approved" });
-        const [done, ...rest] = await tasks(karim);
-        assert.deepEqual([done.list, done.person.email, rest.length], ["done", emailOf(amina), 0]);
-    },
-);
+        [id],
+    );
+    const { documents } = caller(amina);
+    await documents.setStatus({ id, status: "review" });
+    const open = async () => (await caller(karim).projects.get({ id: projectId })).openIssues;
+    assert.deepEqual(
+        (await open()).map(({ summary, section, document }) => [summary, section, document.id]),
+        [["No dates", "1. Purpose", id]],
+    );
+    await db.query(`UPDATE "document_issue" SET "dismissed" = true WHERE "documentId" = $1`, [id]);
+    assert.deepEqual(await open(), []);
+});
+
+test("a document takes the questions left with it, and its colleagues still answer", { skip }, async () => {
+    const { projectId, mine, caller, answer, asks, calls, emails } = await setUp();
+    await answer("need", "trucks");
+    await asks("q1");
+    await mine.assign({ projectId, questionId: "q1", emails: [emailOf(karim)] });
+    await asks("q2");
+    await mine.keep({ projectId, questionId: "q2", locale, value: "half", answer: null });
+    const { id: documentId } = await mine.finish({ projectId });
+    assert.equal((await mine.finish({ projectId })).id, documentId, "finishing again gives the same one");
+    assert.equal((await mine.get({ projectId, locale })).documentId, documentId);
+    await assert.rejects(answer("q2", "late"), { code: "CONFLICT" });
+    assert.deepEqual((await caller(amina).projects.get({ id: projectId })).interviews, []);
+
+    const { questions } = caller(karim);
+    const brief = (list) => list.map(({ question, status, answer }) => [question.id, status, answer?.text]);
+    const left = await questions.list({ documentId });
+    assert.deepEqual(brief(left), [
+        ["q2", "open", undefined],
+        ["q1", "waiting", undefined],
+    ]);
+    assert.equal(left[0].typed.value, "half", "what was typed is still there");
+
+    const [sent] = await questionsOf(caller(karim), projectId, true);
+    assert.equal(sent.documentId, documentId);
+    const asked = calls.nextStep.length;
+    await caller(karim).interviews.reply({ projectId, id: sent.id, answer: { text: "48 h", value: "48 h" } });
+    assert.deepEqual(brief(await questions.list({ documentId })), [
+        ["q2", "open", undefined],
+        ["q1", "answered", "48 h"],
+    ]);
+    assert.deepEqual(brief(await questions.drop({ documentId, questionId: "q1" })), [
+        ["q2", "open", undefined],
+    ]);
+
+    const before = emails.length;
+    await questions.send({ documentId, questionId: "q2", emails: [emailOf(lina)] });
+    assert.equal(emails.length, before + 1);
+    const [theirs] = await questionsOf(caller(lina), projectId, true);
+    assert.equal(theirs.from.email, emailOf(karim), "whoever sends it asks");
+    const answered = await questions.answer({
+        documentId,
+        questionId: "q2",
+        answer: { text: "Two", value: "Two" },
+    });
+    assert.deepEqual(brief(answered), [["q2", "answered", "Two"]]);
+    assert.deepEqual(await questions.drop({ documentId, questionId: "q2" }), []);
+    assert.equal(calls.nextStep.length, asked, "nothing more is asked by itself");
+    await assert.rejects(caller(outsider, otherId).questions.list({ documentId }), { code: "NOT_FOUND" });
+    await assert.rejects(questions.drop({ documentId, questionId: "q2" }), { code: "NOT_FOUND" });
+});
+
+test("leaving makes a document of the draft, and of nothing less", { skip }, async () => {
+    const flow = await setUp();
+    const { projectId, mine, caller, answer, asks, until } = flow;
+    const documents = async () => (await caller(amina).projects.get({ id: projectId })).documents;
+    await answer("need", "trucks");
+    await asks("q1");
+    await mine.leave({ projectId });
+    await sleep(100);
+    assert.deepEqual(
+        [(await documents()).length, (await mine.get({ projectId, locale })).documentId],
+        [0, null],
+    );
+    await answerEight(flow);
+    await until(({ draft }) => draft, "there was never a draft");
+    await mine.leave({ projectId });
+    const { documentId } = await until((now) => now.documentId, "it never became a document");
+    assert.deepEqual(
+        (await documents()).map(({ id, status }) => [id, status]),
+        [[documentId, "draft"]],
+    );
+});
+
+test("the assistant works on the questions of the document, which go when it does", { skip }, async () => {
+    const { projectId, mine, caller, answer, asks, acts, calls } = await setUp();
+    await answer("need", "trucks");
+    await asks("q1");
+    const { id } = await mine.finish({ projectId });
+    const { documents, questions } = caller(amina);
+    const ask = async (more = {}) => {
+        const input = { id, text: "x", quote: null, section: null, locale, ...more };
+        let last;
+        for await (const event of await documents.ask(input)) last = event;
+        return last.message;
+    };
+    const ids = async () =>
+        (await questions.list({ documentId: id })).map(({ question, status }) => [question.id, status]);
+    const reply = { text: "Done.", edits: [], suggestions: [], asked: [], settled: [] };
+    const edit = { section: "Purpose", before: "", after: "48 h" };
+
+    acts.assist = async () => ({ ...reply, asked: [question("place"), question("price")] });
+    assert.deepEqual((await ask()).asked, ["place?", "price?"]);
+    assert.deepEqual(await ids(), [
+        ["q1", "open"],
+        ["place", "open"],
+        ["price", "open"],
+    ]);
+
+    acts.assist = async (_, { onEdit }) => {
+        onEdit(edit);
+        return {
+            ...reply,
+            settled: [
+                { id: "place", answer: { text: "Blida", value: "Blida" } },
+                { id: "q1", answer: null },
+                { id: "unknown", answer: null },
+            ],
+        };
+    };
+    await ask();
+    assert.deepEqual(await ids(), [["price", "open"]], "settled, dropped, and one that is gone ignored");
+    assert.deepEqual(
+        calls.assist.at(-1).questions.map(({ question }) => question.id),
+        ["q1", "place", "price"],
+    );
+
+    await questions.answer({ documentId: id, questionId: "price", answer: { text: "9", value: "9" } });
+    acts.assist = async () => reply;
+    await ask({ answered: "price" });
+    assert.deepEqual(await ids(), [["price", "answered"]], "nothing went in the text");
+    acts.assist = async (_, { onEdit }) => (onEdit(edit), reply);
+    await ask({ answered: "price" });
+    assert.deepEqual(await ids(), []);
+
+    await documents.remove({ id });
+    const [{ count }] = await db.query(
+        `SELECT count(*)::int AS "count" FROM "interview" WHERE "state" ->> 'documentId' = $1`,
+        [id],
+    );
+    assert.equal(count, 0);
+});
 
 test("without the agent there is no interview", { skip }, async () => {
     const { projectId } = await setUp();

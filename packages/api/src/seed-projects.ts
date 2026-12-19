@@ -1,6 +1,7 @@
 import type {
     Answer,
     DocumentKind,
+    DocumentSettings,
     EditState,
     Locale,
     Need,
@@ -22,6 +23,7 @@ type SeedIssue = Omit<ReviewIssue, "id" | "dismissed" | "against"> & {
 type SeedDocument = {
     title: string;
     kind: DocumentKind;
+    details?: DocumentSettings;
     /** The oldest first; the last one is the text as it stands. */
     versions: (Moment & { markdown: string })[];
     submitted?: Moment;

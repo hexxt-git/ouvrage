@@ -31,7 +31,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     auth = createAuth(db, { email: { send: async () => {} } });
 });
 

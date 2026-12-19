@@ -318,6 +318,138 @@ test("the assistant draws an image, and another in the place of one", async () =
     assert.deepEqual(costs, [0.01, 0.01, 0.01]);
 });
 
+test("an edit is told of at once, and a passage picked by hand is changed without thinking", async () => {
+    const order = [];
+    const { agent, heard } = playing(
+        { tool: "propose_edit", given: { section: "Objet", before: "sous 4 mois", after: "sous 5 mois" } },
+        "Fait.",
+    );
+    const { edits } = await agent.assist(
+        assisting({ quote: "sous 4 mois", details: ["Contractor: Atlas"] }),
+        {
+            onEdit: (edit) => order.push(edit),
+            onText: () => order.push("text"),
+        },
+    );
+    assert.equal(order[0], edits[0]);
+    assert.equal(order.filter((item) => item !== "text").length, 1);
+    assert.equal(heard.runs[0].thinking, "off");
+    assert.match(heard.prompts[0], /<details>\nContractor: Atlas\n<\/details>/);
+});
+
+test("files given with a request are in the prompt, and can be cited", async () => {
+    const { agent, heard } = playing("Voir [le plan](knowledge:company/abc).");
+    const { text } = await agent.assist(
+        assisting({
+            files: [{ name: "Plan.pdf", markdown: "Douze quais.", href: "knowledge:company/abc" }],
+            unread: ["vide.pdf"],
+        }),
+    );
+    assert.match(heard.prompts[0], /<file name="Plan.pdf" address="knowledge:company\/abc">\nDouze quais\./);
+    assert.match(heard.prompts[0], /couldn't be read, say so: vide\.pdf/);
+    assert.equal(text, "Voir [#Plan.pdf](knowledge:company/abc).");
+});
+
+test("look-ups are told of as they start and end, the web's pages can be linked to", async () => {
+    const steps = [];
+    const { agent, heard } = playing(
+        { tool: "search", given: { query: "caution" } },
+        { tool: "web_search", given: { query: "seuil des marchés publics" } },
+        "Voir [les seuils](https://example.com/seuils), pas [ici](https://example.com/autre).",
+    );
+    const { text } = await agent.assist(assisting(), { onStep: (step) => steps.push(step) });
+    assert.deepEqual(heard.searched, ["seuil des marchés publics"]);
+    assert.deepEqual(
+        steps.map(({ id, type, query, found }) => [
+            id,
+            type,
+            query,
+            found && found.map(({ title }) => title),
+        ]),
+        [
+            ["step-1", "search", "caution", null],
+            ["step-1", "search", "caution", ["Cautions"]],
+            ["step-2", "web", "seuil des marchés publics", null],
+            ["step-2", "web", "seuil des marchés publics", ["Seuils"]],
+        ],
+    );
+    assert.equal(text, "Voir [les seuils](https://example.com/seuils), pas ici.");
+});
+
+test("a document checked before is only checked where it changed", async () => {
+    const { agent, heard } = playing(report(finding()));
+    await agent.review(
+        reviewing({
+            changed: ["1. Objet"],
+            missing: [{ section: "2. Calendrier", summary: "Pas de garantie" }],
+        }),
+    );
+    assert.match(heard.prompts[0], /only the text right under these headings changed:\n- 1\. Objet/);
+    assert.match(heard.prompts[0], /- in "2\. Calendrier": Pas de garantie/);
+    assert.ok(heard.runs[0].maxTokens < 20_000);
+});
+
+const listed = (id, more = {}) => ({
+    question: { id, prompt: `Question ${id} ?`, input: { type: "text" } },
+    status: "open",
+    to: [],
+    answer: null,
+    ...more,
+});
+
+test("the assistant adds typed questions to the list, and is told what is wrong with one", async () => {
+    const ask = (question) => ({ tool: "ask_questions", given: { questions: [question] } });
+    const choice = {
+        id: "delivery-place",
+        prompt: "Où les camions sont-ils livrés ?",
+        input: { type: "choice", options: [{ label: "Au dépôt de Blida" }, { label: "Au port" }] },
+    };
+    const { agent, heard } = playing(
+        ask({ ...choice, id: "known" }),
+        ask({ ...choice, input: { type: "choice" } }),
+        ask(choice),
+        "Il manque le lieu.",
+    );
+    const { asked, settled } = await agent.assist(
+        assisting({ request: "Que manque-t-il dans le document ?", questions: [listed("known")] }),
+    );
+    assert.match(heard.refusals[0], /already asked/);
+    assert.match(heard.refusals[1], /needs `options`/);
+    assert.deepEqual(
+        asked.map(({ id, input }) => [id, input.type, input.options.length]),
+        [["delivery-place", "choice", 2]],
+    );
+    assert.deepEqual(settled, []);
+    assert.match(heard.prompts[0], /- known: Question known \? \(open\)/);
+});
+
+test("an answer given in the chat settles its question, in the shape of its input", async () => {
+    const settle = (id, answer) => ({ tool: "settle_question", given: { id, answer } });
+    const days = { type: "amount", unit: "jours", min: 0, max: 90, step: 1, range: false };
+    const { agent, heard } = playing(
+        settle("nope", "1"),
+        settle("delay", "soon"),
+        settle("delay", "30"),
+        settle("gone"),
+        "Noté.",
+    );
+    const { settled } = await agent.assist(
+        assisting({
+            questions: [
+                listed("delay", { question: { id: "delay", prompt: "Quel délai ?", input: days } }),
+                listed("gone", { status: "waiting", to: [{ name: "Lina", email: "lina@example.com" }] }),
+            ],
+        }),
+    );
+    assert.match(heard.refusals[0], /There is no question "nope"/);
+    assert.match(heard.refusals[1], /one number, in jours/);
+    assert.deepEqual(settled, [
+        { id: "delay", answer: { value: [30], text: "30 jours" } },
+        { id: "gone", answer: null },
+    ]);
+    assert.match(heard.prompts[0], /sent to Lina/);
+});
+
 test("an approved document has no tool to change it", async () => {
     const { agent, heard } = playing("Non.");
     await agent.assist(assisting({ locked: true }));

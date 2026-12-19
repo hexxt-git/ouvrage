@@ -131,6 +131,8 @@ export type Interview = {
     /** Held by a demo's script: only the names of files are sent to it, nothing is uploaded. */
     scripted: boolean;
     draft: DraftPreviewSection[] | null;
+    /** The document it became: its questions are answered there from then on. */
+    documentId: string | null;
     /** What is typed and not sent yet, by question. */
     typed: Record<string, TypedAnswer>;
     updatedAt: Date;

@@ -15,7 +15,6 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     await db.query(`INSERT INTO "organization" ("id", "name", "slug") VALUES ($1, 'O', $1)`, [
         organizationId,
     ]);
@@ -162,6 +161,38 @@ test("a person prepares several documents of a project at once", { skip }, async
     await projects.remove({ id });
     const left = await db.query(`SELECT 1 FROM "interview" WHERE "projectId" LIKE $1`, [`%${id}%`]);
     assert.equal(left.length, 0);
+});
+
+test("a demo's document keeps the questions left, without the model", { skip }, async () => {
+    const { interviews, projects, questions, documents } = caller(u1);
+    const { id: projectId } = await projects.create({ name: "Left open", client: "" });
+    await interviews.answer({ projectId, questionId: "need", answer, locale });
+    await interviews.skip({ projectId, questionId: "way" });
+    const { question } = await interviews.skip({ projectId, questionId: "choose" });
+    const typed = { questionId: question.id, value: "half typed", answer: null, source: null };
+    await interviews.keep({ projectId, ...typed, locale });
+    const { id: documentId } = await interviews.finish({ projectId });
+
+    const left = await questions.list({ documentId });
+    assert.deepEqual(
+        left.map(({ question, status }) => [question.id, status]),
+        [
+            [question.id, "open"],
+            ["way", "open"],
+            ["choose", "open"],
+        ],
+    );
+    assert.equal(left[0].typed.value, "half typed");
+
+    const way = { documentId, questionId: "way" };
+    const file = { name: "plan.pdf", size: 9, key: `users/${u1}/x/plan.pdf` };
+    assert.deepEqual(await questions.look({ ...way, files: [file] }), { answer: null });
+    await questions.answer({ ...way, answer: { text: "We buy", value: "We buy" } });
+    const request = { id: documentId, text: "Add it", quote: null, section: null, locale, answered: "way" };
+    let last;
+    for await (const event of await documents.ask(request)) last = event;
+    assert.match(last.message.edits[0].after, /We buy$/);
+    assert.equal((await questions.list({ documentId })).length, 2);
 });
 
 test("people, projects and documents can be found to be tagged", { skip }, async () => {

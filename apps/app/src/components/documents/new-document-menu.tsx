@@ -24,7 +24,7 @@ export function NewDocumentMenu() {
                 <Icon name="add" />
                 {t("projects.newDocument")}
             </MenuTrigger>
-            <MenuContent align="end" sideOffset={6} className="w-76">
+            <MenuContent align="end" className="w-76">
                 {!!projects?.length && (
                     <>
                         <MenuGroup className="relative max-h-72 overflow-y-auto">

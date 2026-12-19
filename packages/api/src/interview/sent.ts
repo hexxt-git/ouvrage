@@ -1,8 +1,15 @@
 import { TRPCError } from "@trpc/server";
-import type { Answer, Person, ProjectDetails, SentQuestion, TypedAnswer } from "@ouvrage/shared";
+import type {
+    Answer,
+    Person,
+    ProjectDetails,
+    ProjectQuestion,
+    SentQuestion,
+    TypedAnswer,
+} from "@ouvrage/shared";
 import { projectInterviews, type InterviewKey } from "../store/interviews.js";
 import { checkAnswerFiles } from "./files.js";
-import { hasEmail, isWaiting, settle, shown, toRead, type State, type StoredStep } from "./state.js";
+import { hasEmail, isWaiting, settle, shown, stepOf, toRead, type State, type StoredStep } from "./state.js";
 import { changeStored, type Desk } from "./stored.js";
 import { think } from "./thinking.js";
 
@@ -26,7 +33,7 @@ async function find(desk: Desk, project: ProjectDetails, id: string): Promise<Fo
         if (!step.sent!.asked.includes(session.user.email)) break;
         return {
             key: { organizationId, userId, projectId: project.id, interviewId },
-            from: person,
+            from: step.sent!.by ?? person,
             state,
             step,
         };
@@ -111,6 +118,7 @@ export async function reply(desk: Desk, project: ProjectDetails, id: string, ans
         const sent = { ...step.sent!, settledAt: new Date().toISOString() };
         settle(state, step.question.id, { status: "answered", answer, assignees: [me], sent });
         toRead(state, files, false);
+        if (state.documentId) return void (stepOf(state, step.question.id)!.late = true);
         state.answersOfOthers++;
         state.owed = true;
         state.stalled = false;
@@ -129,17 +137,33 @@ export const decline = async (desk: Desk, project: ProjectDetails, id: string) =
         })
     ).question;
 
-/** The questions sent in a project, with who sent them and whose interview they are in. */
-export async function sentQuestions(
+/** The questions sent in a project that wait for the person with this address, or that this person sent. */
+export async function waitingQuestions(
     { db, organizationId }: Pick<Desk, "db" | "organizationId">,
     projectId: string,
-) {
+    email: string,
+): Promise<ProjectQuestion[]> {
     const interviews = await projectInterviews<State>(db, organizationId, projectId);
     return interviews
         .filter(({ state }) => state.heldBy === "agent")
         .flatMap(({ person, interviewId, state }) =>
-            shown(state).flatMap((step) =>
-                step.sent ? [{ from: person, interviewId, state, step, sent: step.sent }] : [],
-            ),
+            shown(state).flatMap((step): ProjectQuestion[] => {
+                const mine = hasEmail(step.assignees, email);
+                const from = step.sent?.by ?? person;
+                if (!step.sent || !isWaiting(step) || !(mine || from.email === email)) return [];
+                return [
+                    {
+                        id: step.sent.id,
+                        interviewId,
+                        questionId: step.question.id,
+                        prompt: step.question.prompt,
+                        title: state.title ?? "",
+                        documentId: state.documentId ?? null,
+                        from,
+                        to: step.assignees,
+                        mine,
+                    },
+                ];
+            }),
         );
 }

@@ -139,7 +139,7 @@ export function DocumentsPage({
                         <SelectTrigger aria-label={t("documents.filterKind")} className={filterClass}>
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent sideOffset={6}>
+                        <SelectContent>
                             <SelectItem value="all">{t("documents.allKinds")}</SelectItem>
                             {DOCUMENT_KINDS.map((item) => (
                                 <SelectItem key={item} value={item}>
@@ -157,7 +157,7 @@ export function DocumentsPage({
                         <SelectTrigger aria-label={t("team.filterStatus")} className={filterClass}>
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent sideOffset={6}>
+                        <SelectContent>
                             <SelectItem value="all">{t("team.allStatuses")}</SelectItem>
                             {LISTED_STATUSES.map((item) => (
                                 <SelectItem key={item} value={item}>

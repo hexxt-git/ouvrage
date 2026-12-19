@@ -1,4 +1,4 @@
-import type { AssistantMessage } from "@ouvrage/shared";
+import type { AssistantMessage, DocumentSettings } from "@ouvrage/shared";
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./auth.js";
 import { Project } from "./project.js";
@@ -27,6 +27,10 @@ export class Document {
     @Column({ type: "text", default: "draft" })
     status: string;
 
+    /** What is settled about it besides its text. */
+    @Column({ type: "jsonb", default: () => "'{}'" })
+    details: DocumentSettings;
+
     @Column({ type: "text" })
     markdown: string;
 
@@ -53,6 +57,10 @@ export class Document {
     /** The revision the review read last. */
     @Column({ type: "int", nullable: true })
     reviewedRevision: number | null;
+
+    /** The text it read last, to tell which sections changed since; null when all of it is to be read. */
+    @Column({ type: "text", nullable: true })
+    reviewedText: string | null;
 
     /** When the first edit since the last version was made; null when that version is the text as it stands. */
     @Column({ type: "timestamptz", nullable: true })

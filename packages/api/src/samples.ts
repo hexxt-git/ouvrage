@@ -65,16 +65,14 @@ export const samplesFor = (demo: boolean, organizationId: string) => {
                       }),
                   )
                 : [],
-        project(id: string, me: Person): ProjectDetails | undefined {
-            const found = demo ? sampleProject(id, me) : undefined;
-            const at = archivedAt(id);
+        project(id: string): ProjectDetails | undefined {
+            const found = demo ? sampleProject(id) : undefined;
             return (
                 found && {
                     ...found,
                     ...changeOf(id),
                     documents: found.documents.map(titled),
-                    archivedAt: at,
-                    ...(at && { tasks: [] }),
+                    archivedAt: archivedAt(id),
                 }
             );
         },
@@ -146,7 +144,8 @@ export const samplesFor = (demo: boolean, organizationId: string) => {
                 title,
                 kind,
                 status: "draft",
-                project: { id: project.id, name: project.name },
+                project: { id: project.id, name: project.name, client: project.client },
+                details: {},
                 people: project.people,
                 here: [],
                 markdown,

@@ -53,7 +53,7 @@ export function FindBar({ editor, scroller }: { editor: Editor; scroller: RefObj
             role="search"
             aria-label={t("editor.find.label")}
             onKeyDown={onKeyDown}
-            className="absolute end-4 top-3 z-20 flex w-86 flex-col gap-2 rounded-card border border-edge bg-surface p-2 font-display"
+            className="absolute end-4 top-3 z-20 flex w-86 flex-col gap-2 rounded-card border border-edge bg-surface shadow-float p-2 font-display"
         >
             <div className="flex items-center gap-1">
                 <div className="relative min-w-0 flex-1">

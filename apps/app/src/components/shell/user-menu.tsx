@@ -79,7 +79,7 @@ export function UserMenu({ me }: { me: { name: string; email: string } }) {
                 </span>
                 <Icon name="chevron-up-down" className={cn("me-1.5 text-ink-soft", foldingLabel)} />
             </MenuTrigger>
-            <MenuContent side="top" align="start" sideOffset={8} className="w-72">
+            <MenuContent side="top" align="start" className="w-72">
                 <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">
                     <Avatar name={me.name || me.email} email={me.email} />
                     <span className="flex min-w-0 flex-col">

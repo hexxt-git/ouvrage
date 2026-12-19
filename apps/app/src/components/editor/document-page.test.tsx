@@ -4,17 +4,27 @@ import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
 import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { sampleDocument } from "@ouvrage/shared/sample-document";
 import { AppToaster } from "@/components/shell/app-toaster";
-import { documentHandlers, withAnswer } from "@/test/documents";
+import { documentHandlers, sampleQuestions, withAnswer } from "@/test/documents";
 import { withApp } from "@/test/stories";
 import { DocumentPage } from "./document-page";
 import { type DocumentView } from "./document-view";
+
+vi.mock("@/libs/upload", () => ({
+    upload: async (_client: unknown, { name, size }: File) => ({
+        key: `users/u/${name}`,
+        name,
+        size,
+        mime: "text/plain",
+    }),
+}));
 
 const agent = createAgent();
 
 beforeEach(() => {
     localStorage.clear();
-    // Wide enough for the panel beside the document.
+    // Wide enough for the chat beside the document.
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.startsWith("(min-width") }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -104,6 +114,178 @@ test("an issue is opened, fixed, and the next one opens", async () => {
     expect(await screen.findByText(/30 months from 1 March 2027/)).toBeTruthy();
 });
 
+test("an issue opens from the list, can be asked about, and one missing something shows where", async () => {
+    const asked: unknown[] = [];
+    const handlers = documentHandlers({ pace: 1 });
+    show({
+        ...handlers,
+        "documents.ask": (input: unknown) => {
+            asked.push(input);
+            return handlers["documents.ask"](input);
+        },
+    });
+    await text();
+    const list = within(screen.getByRole("region", { name: "Issues" }));
+    await userEvent.click(list.getByRole("button", { name: /Missing · 7. Acceptance/ }));
+    const missing = sampleDocument().issues.find(({ id }) => id === "i6")!;
+    const card = await screen.findByRole("group", { name: missing.summary });
+    expect(
+        screen.getByRole("button", { name: `Missing: ${missing.summary}` }).getAttribute("aria-expanded"),
+    ).toBe("true");
+    await userEvent.click(within(card).getByRole("button", { name: "Ask about it" }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({ section: "7. Acceptance", quote: null });
+    expect(screen.queryByRole("group", { name: missing.summary })).toBeNull();
+});
+
+test("who it is for is settled over the text, and the assistant offers to write it there", async () => {
+    const handlers = documentHandlers({ pace: 1 });
+    const set = vi.fn(handlers["documents.setDetail"]);
+    show({ ...handlers, "documents.setDetail": set });
+    await text();
+    expect(screen.getByRole("button", { name: /^Client\s*Kora Health$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Bids due/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /^Contractor\s*Not chosen yet$/ }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Contractor" }), "Atlas Build");
+    await userEvent.keyboard("{Enter}{Escape}");
+    await waitFor(() =>
+        expect(set).toHaveBeenCalledExactlyOnceWith({
+            id: "kora-oran",
+            field: "contractor",
+            value: "Atlas Build",
+        }),
+    );
+    expect(await screen.findByRole("button", { name: /^Contractor\s*Atlas Build$/ })).toBeTruthy();
+    // Nobody bids any more.
+    expect(screen.queryByRole("button", { name: /^Bids due/ })).toBeNull();
+    expect(
+        screen.getByRole("button", { name: "Update the text: Contractor is now Atlas Build" }),
+    ).toBeTruthy();
+});
+
+test("a change can be settled while its answer is still being written, and what was looked up folds away", async () => {
+    const handlers = documentHandlers({ pace: 1 });
+    const settle = vi.fn(handlers["documents.settleEdits"]);
+    let find = () => {};
+    let finish = () => {};
+    const edit = {
+        id: "e1",
+        section: "8. Penalties",
+        before: "The contractor pays penalties if the works are late.",
+        after: "The contractor pays 1/3000 of the price for each day.",
+        issueId: "i4",
+        state: "pending",
+    };
+    const step = { id: "s1", type: "web", query: "penalties", found: null };
+    const steps = [{ ...step, found: [{ title: "Rates", href: "https://example.com/rates" }] }];
+    show({
+        ...handlers,
+        "documents.settleEdits": settle,
+        "documents.ask": async function* () {
+            yield { type: "step", step } as never;
+            await new Promise<void>((resolve) => (find = resolve));
+            yield { type: "step", step: steps[0] } as never;
+            yield { type: "edit", edit } as never;
+            await new Promise<void>((resolve) => (finish = resolve));
+            yield {
+                type: "done",
+                message: { id: "a", from: "assistant", text: "Done.", quote: null, edits: [edit], steps },
+            } as never;
+        },
+    } as never);
+    await text();
+    await userEvent.click(screen.getByRole("button", { name: "Write the penalties in full" }));
+    expect(await screen.findByText("Searching the web for “penalties”…")).toBeTruthy();
+    find();
+    const answer = await screen.findByRole("group", { name: "1 change in this answer" });
+    expect(answer.textContent).toContain("1/3000");
+    await userEvent.click(within(answer).getByRole("button", { name: "Accept the change in 8. Penalties" }));
+    expect(await text()).toContain("1/3000");
+    expect(settle).not.toHaveBeenCalled();
+    finish();
+    await waitFor(() =>
+        expect(settle).toHaveBeenCalledWith({ id: "kora-oran", edits: ["e1"], state: "accepted" }),
+    );
+    expect(await screen.findByText("Accepted")).toBeTruthy();
+    const looked = screen.getByRole("button", { name: "Looked up 1 thing" });
+    expect(looked.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(looked);
+    expect((await screen.findByRole("link", { name: "Rates" })).getAttribute("href")).toBe(
+        "https://example.com/rates",
+    );
+});
+
+test("files go with a request, even without words, and can be taken back", async () => {
+    const asked: unknown[] = [];
+    const handlers = documentHandlers({ pace: 1 });
+    show({
+        ...handlers,
+        "documents.ask": (input: unknown) => {
+            asked.push(input);
+            return handlers["documents.ask"](input);
+        },
+    });
+    await text();
+    const picker = document.querySelector<HTMLInputElement>('input[type="file"][accept*=".pdf"]')!;
+    // The input itself is only drawn, its button is what is pressed.
+    await userEvent
+        .setup({ pointerEventsCheck: 0 })
+        .upload(picker, [new File(["a"], "plan.pdf"), new File(["b"], "notes.md")]);
+    const chips = within(await screen.findByRole("list", { name: "Files for this request" }));
+    await userEvent.click(chips.getByRole("button", { name: /notes\.md/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({
+        text: "Read this file and say what it changes in the document.",
+        files: [{ key: "users/u/plan.pdf", name: "plan.pdf" }],
+    });
+    const conversation = within(screen.getByRole("log"));
+    expect(await conversation.findByText("plan.pdf")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Files for this request" })).toBeNull();
+});
+
+test("a date is typed or picked in a calendar, and saved as one", async () => {
+    const handlers = documentHandlers({ pace: 1 });
+    const set = vi.fn(handlers["documents.setDetail"]);
+    show({ ...handlers, "documents.setDetail": set });
+    await text();
+    await userEvent.click(screen.getByRole("button", { name: /^Bids due/ }));
+    const field = await screen.findByRole("textbox", { name: "Bids due" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "20/02/2027{Enter}");
+    await waitFor(() =>
+        expect(set).toHaveBeenLastCalledWith({ id: "kora-oran", field: "dueOn", value: "2027-02-20" }),
+    );
+    expect(screen.getByRole("button", { name: /^Bids due\s*20 Feb 2027$/ })).toBeTruthy();
+});
+
+test("stopping an answer takes back what it proposed", async () => {
+    const handlers = documentHandlers({ pace: 1 });
+    show({
+        ...handlers,
+        "documents.ask": async function* () {
+            yield {
+                type: "edit",
+                edit: {
+                    id: "e1",
+                    section: "8. Penalties",
+                    before: "The contractor pays penalties if the works are late.",
+                    after: "None.",
+                    issueId: null,
+                    state: "pending",
+                },
+            } as never;
+            await new Promise(() => {});
+        },
+    } as never);
+    await text();
+    await userEvent.click(screen.getByRole("button", { name: "Write the penalties in full" }));
+    await screen.findByRole("group", { name: "1 change in this answer" });
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.queryByRole("group", { name: "1 change in this answer" })).toBeNull();
+    expect(document.querySelector(".change-old")).toBeNull();
+});
+
 test("an agent asks for a change, and what it proposes waits in the text", async () => {
     show();
     await text();
@@ -166,13 +348,13 @@ test("an image is drawn, proposed, and takes the place and the size of another",
     const save = vi.fn(handlers["documents.save"]);
     show({ ...handlers, "documents.save": save } as never);
     await text();
-    await userEvent.click(screen.getByRole("tab", { name: "Assistant" }));
     const request = { ref: "Ask for a change or a question", action: "setValue", args: ["Draw the front"] };
     await agent.act({ steps: [request] });
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Drawing the image…")).toBeTruthy();
     const bar = await screen.findByRole("group", { name: /proposed changes/ });
-    expect(screen.getByRole("img", { name: "The plan at dusk" })).toBeTruthy();
+    // In the text, and in the answer.
+    expect(screen.getAllByRole("img", { name: "The plan at dusk" })).toHaveLength(2);
     expect(screen.getByRole("img", { name: "The plan" })).toBeTruthy();
 
     await userEvent.click(within(bar).getByRole("button", { name: "Accept all" }));
@@ -220,7 +402,6 @@ test("the document is made into a file, one at a time, and a failure says so", a
 test("it says how far the review is, and an edit puts it behind", async () => {
     show(documentHandlers({ pace: 1, change: (document) => ({ ...document, review: "done" }) }));
     await text();
-    await userEvent.click(screen.getByRole("tab", { name: /Issues/ }));
     expect(await screen.findByText("The text was checked after the last edit.")).toBeTruthy();
     await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
@@ -249,11 +430,11 @@ test("a check can be asked for, of what is on the screen", async () => {
     await text();
     await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Check now" });
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Check now" });
     await userEvent.click(button);
     expect(await screen.findByText("Checking the text…")).toBeTruthy();
     await waitFor(() => expect(calls).toEqual(["save", "check"]));
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
 });
 
 test("an assistant that is off says so, without offering to ask again", async () => {
@@ -266,7 +447,6 @@ test("an assistant that is off says so, without offering to ask again", async ()
         }) as never,
     });
     await text();
-    await userEvent.click(screen.getByRole("tab", { name: "Assistant" }));
     await userEvent.click(await screen.findByRole("button", { name: "Write the penalties in full" }));
     expect(await screen.findByText("The assistant isn't available at the moment.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
@@ -338,6 +518,90 @@ test("sending for review with open issues asks first, and approving locks the te
     await screen.findByRole("button", { name: "Reopen for editing" });
     const written = screen.getByLabelText(/Oran hospital construction/, { selector: ".document" });
     expect(written.getAttribute("contenteditable")).toBe("false");
-    await userEvent.click(screen.getByRole("tab", { name: "Assistant" }));
     expect(await screen.findByRole("textbox", { name: "Ask a question" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /^Client/ }));
+    expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Client" })).disabled).toBe(true);
+});
+
+/** The list of questions, unfolded: which list is comes from the test before. */
+async function listOf() {
+    const list = within(await screen.findByRole("region", { name: "Open questions" }));
+    const trigger = list.getByRole("button", { name: /open questions?$/ });
+    if (trigger.getAttribute("aria-expanded") === "false") await userEvent.click(trigger);
+    return list;
+}
+
+test("an open question is answered in the chat, and the assistant is asked to put it in the text", async () => {
+    const asked: unknown[] = [];
+    const handlers = documentHandlers({ pace: 1, questions: sampleQuestions() });
+    show({
+        ...handlers,
+        "documents.ask": (input: unknown) => {
+            asked.push(input);
+            return handlers["documents.ask"](input);
+        },
+    });
+    await text();
+    const list = await listOf();
+    await userEvent.click(list.getByRole("button", { name: /When is the contractor paid/ }));
+    await userEvent.click(list.getByRole("button", { name: "Answer" }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({
+        answered: "payment",
+        text: expect.stringMatching(/^Put this answer in the text\. When is the contractor paid\?/),
+    });
+    expect(list.queryByRole("button", { name: "Answer" })).toBeNull();
+});
+
+test("a question can be dropped, and a colleague's answer put in the text", async () => {
+    const asked: unknown[] = [];
+    const handlers = documentHandlers({ pace: 1, questions: sampleQuestions() });
+    show({
+        ...handlers,
+        "documents.ask": (input: unknown) => {
+            asked.push(input);
+            return handlers["documents.ask"](input);
+        },
+    });
+    await text();
+    const list = await listOf();
+    expect(list.getByText(/Waiting for/)).toBeTruthy();
+    await userEvent.click(list.getByRole("button", { name: "Put it in the text" }));
+    await waitFor(() => expect(asked).toMatchObject([{ answered: "repair" }]));
+    await userEvent.click(list.getByRole("button", { name: /How many beds/ }));
+    await userEvent.click(list.getByRole("button", { name: "Remove" }));
+    expect(await list.findByRole("button", { name: /2 open questions/ })).toBeTruthy();
+});
+
+test("the questions an answer added open from it, and an approved document shows none", async () => {
+    const withAsked = (status: "draft" | "approved") =>
+        documentHandlers({
+            pace: 1,
+            questions: sampleQuestions(),
+            change: (document) => ({
+                ...document,
+                status,
+                messages: [
+                    {
+                        id: "a1",
+                        from: "assistant",
+                        text: "Two things are missing.",
+                        quote: null,
+                        edits: [],
+                        asked: ["When is the contractor paid?", "One that is gone?"],
+                    },
+                ],
+            }),
+        });
+    show(withAsked("draft"));
+    await text();
+    await listOf();
+    const added = within(screen.getByRole("list", { name: "Asked 2 questions" }));
+    expect(added.queryByRole("button", { name: "One that is gone?" })).toBeNull();
+    await userEvent.click(added.getByRole("button", { name: "When is the contractor paid?" }));
+    expect((await listOf()).getByRole("form", { name: "When is the contractor paid?" })).toBeTruthy();
+    cleanup();
+    show(withAsked("approved"));
+    await text();
+    expect(screen.queryByRole("region", { name: "Open questions" })).toBeNull();
 });

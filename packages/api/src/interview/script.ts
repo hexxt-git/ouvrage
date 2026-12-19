@@ -13,6 +13,7 @@ import {
 } from "../store/interviews.js";
 import { unknownQuestion, type HeldInterview } from "./desk.js";
 import { keepDocument } from "./document.js";
+import { questionsOf } from "./questions.js";
 import { idOf, type Desk } from "./stored.js";
 
 /** The script answers at once; the agent doesn't. */
@@ -84,15 +85,35 @@ export function heldByScript(desk: Desk, project: ProjectDetails, interviewId: s
         resume: readNow,
         restart: () => change((interview) => interview.restart()),
         discard: () => deleteInterview(db.manager, key),
+        async leave() {
+            const { title, kind, draft } = (await load(db)).read();
+            if (title && kind && draft) await this.finish();
+        },
         async finish() {
             await pause();
-            return db.transaction(async (tx) => {
+            const { kept, kind, left, typed, locale } = await db.transaction(async (tx) => {
                 await lockInterview(tx, key);
-                const { title, kind, draft } = (await load(tx)).read();
+                const { title, kind, draft, question, steps, ...rest } = (await load(tx)).read();
                 if (!title || !kind) throw new TRPCError({ code: "PRECONDITION_FAILED" });
                 await deleteInterview(tx, key);
-                return keepDocument(tx, desk, project, { title, kind, draft });
+                const open = steps.filter(({ status }) => status !== "answered");
+                return {
+                    ...rest,
+                    kind,
+                    kept: await keepDocument(tx, desk, project, { title, kind, draft }),
+                    left: [...(question ? [question] : []), ...open.map(({ question }) => question)],
+                };
             });
+            // A sample project's documents aren't stored, and neither are their questions.
+            if (left.length && !desk.samples.project(project.id)) {
+                const questions = questionsOf({ ...desk, member: { demo: true } }, project, {
+                    ...kept,
+                    kind,
+                });
+                await questions.ask(left, locale);
+                for (const { id } of left) if (typed[id]) await questions.keep(id, typed[id]);
+            }
+            return kept;
         },
     };
 }

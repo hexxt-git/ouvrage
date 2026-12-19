@@ -8,6 +8,7 @@ import { logsRouter } from "./logs.js";
 import { invitationsRouter, organizationsRouter } from "./organizations.js";
 import { overviewRouter } from "./overview.js";
 import { projectsRouter } from "./projects.js";
+import { questionsRouter } from "./questions.js";
 import { researchRouter } from "./research.js";
 import { tagsRouter } from "./tags.js";
 import { protectedProcedure, publicProcedure, router } from "../trpc.js";
@@ -22,6 +23,7 @@ export const appRouter = router({
     projects: projectsRouter,
     documents: documentsRouter,
     interviews: interviewsRouter,
+    questions: questionsRouter,
     knowledge: knowledgeRouter,
     logs: logsRouter,
     tags: tagsRouter,

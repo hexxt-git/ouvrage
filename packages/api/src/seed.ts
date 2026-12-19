@@ -257,6 +257,7 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
                 issues = [],
                 suggestions = [],
                 messages = [],
+                details = {},
             } of documents) {
                 const id = await insertPastDocument(tx, {
                     projectId,
@@ -264,6 +265,7 @@ export async function seedContent(db: DataSource, storage: Storage, slug = SEED_
                     kind,
                     status: approved ? "approved" : submitted ? "review" : "draft",
                     suggestions,
+                    details,
                     messages: await Promise.all(
                         messages.map(async (message): Promise<AssistantMessage> => {
                             const answered = "answer" in message;

@@ -40,11 +40,6 @@ export function Sheet({ className, children }: { className?: string; children: R
     );
 }
 
-/** Stands for text not written yet. */
-const Bar = ({ className }: { className?: string }) => (
-    <span aria-hidden="true" className={cn("my-1 block h-2.5 rounded-xs bg-hover", className)} />
-);
-
 /** An empty square, half filled, then checked. */
 export function Mark({ status }: { status: Need["status"] }) {
     return (

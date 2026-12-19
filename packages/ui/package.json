@@ -9,6 +9,7 @@
     "exports": {
         "./theme.css": "./src/styles/theme.css",
         "./cn": "./src/libs/cn.ts",
+        "./popup": "./src/libs/popup.ts",
         "./*": "./src/components/*.tsx"
     },
     "scripts": {

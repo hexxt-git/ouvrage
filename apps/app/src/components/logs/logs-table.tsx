@@ -99,7 +99,7 @@ export function LogsTable({
                     >
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent sideOffset={6}>
+                    <SelectContent>
                         <SelectItem value="all">{t("logs.allModules")}</SelectItem>
                         {LOG_MODULES.map((item) => (
                             <SelectItem key={item} value={item}>

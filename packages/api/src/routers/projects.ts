@@ -12,6 +12,7 @@ import {
 } from "@ouvrage/shared";
 import { audit } from "../audit.js";
 import { interviewsIn } from "../interview/open.js";
+import { waitingQuestions } from "../interview/sent.js";
 import type { Samples } from "../samples.js";
 import { publish } from "../live.js";
 import type { Db } from "../store/db.js";
@@ -28,7 +29,6 @@ import {
     setProjectArchived,
     updateProject,
 } from "../store/projects.js";
-import { projectTasks } from "../tasks.js";
 import { tellDocument, tellProjects } from "../tell.js";
 import { mayRemove, organizationProcedure, router, type SessionUser } from "../trpc.js";
 
@@ -108,26 +108,25 @@ export const projectsRouter = router({
     get: organizationProcedure
         .input(z.object({ id: z.string().min(1).max(100) }))
         .query(async ({ ctx, input: { id } }): Promise<ProjectDetails> => {
-            const { name, email } = ctx.session.user;
-            const found = await findProject(ctx.db, ctx.organizationId, id, { name, email }, ctx.samples);
+            const found = await findProject(ctx.db, ctx.organizationId, id, ctx.samples);
             if (!found) throw new TRPCError({ code: "NOT_FOUND" });
-            const { organizationId, userId } = ctx;
+            const { userId } = ctx;
             if (ctx.member.demo)
                 return {
                     ...found,
                     canRemove:
-                        !ctx.samples.project(id, ctx.session.user) &&
+                        !ctx.samples.project(id) &&
                         (ctx.member.role === "admin" || (await isCreator(ctx.db, id, userId))),
                     documents: [...ctx.samples.written(id), ...found.documents],
                     interviews: await interviewsIn(ctx, found),
                 };
             const canRemove = ctx.member.role === "admin" || (await isCreator(ctx.db, id, userId));
             if (found.archivedAt) return { ...found, canRemove };
-            const [tasks, interviews] = await Promise.all([
-                projectTasks(ctx.db, organizationId, found, { name, email }),
+            const [questions, interviews] = await Promise.all([
+                waitingQuestions(ctx, id, ctx.session.user.email),
                 interviewsIn(ctx, found),
             ]);
-            return { ...found, tasks, canRemove, interviews };
+            return { ...found, questions, canRemove, interviews };
         }),
 
     /** The newest few, for the sidebar. */
@@ -144,7 +143,7 @@ export const projectsRouter = router({
         .input(updateProjectSchema)
         .mutation(async ({ ctx, input }) => {
             const { id, ...change } = input;
-            if (ctx.samples.project(id, ctx.session.user)?.archivedAt) allowed("locked");
+            if (ctx.samples.project(id)?.archivedAt) allowed("locked");
             if (ctx.samples.change(id, change)) return;
             await ctx.db.transaction(async (tx) => {
                 const changed = allowed(await updateProject(tx, ctx.organizationId, input));
@@ -159,8 +158,7 @@ export const projectsRouter = router({
         .mutation(async ({ ctx, input }) => {
             const { id, add, remove } = input;
             const { db, organizationId } = ctx;
-            const { name, email } = ctx.session.user;
-            const sample = ctx.samples.project(id, { name, email });
+            const sample = ctx.samples.project(id);
             if (sample) {
                 if (sample.archivedAt) allowed("locked");
                 const stay = sample.people.filter((person) => !remove.includes(person.email));

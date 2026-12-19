@@ -10,6 +10,7 @@ import { Research1797618072023 } from "./1797618072023-Research.js";
 import { SourceProjects1797618510612 } from "./1797618510612-SourceProjects.js";
 import { NoTeamSize1797618713198 } from "./1797618713198-NoTeamSize.js";
 import { ProjectArchive1797624728443 } from "./1797624728443-ProjectArchive.js";
+import { DocumentSettings1797636140952 } from "./1797636140952-DocumentSettings.js";
 
 /** Every migration, in order. A generated one is added here in the same change. */
-export const migrations: Function[] = [Init1797560717676, Organizations1797565881840, AuditLog1797601873971, Projects1797604949418, ProjectDetails1797605438195, Documents1797614288325, Interviews1797614955802, Agent1797616120401, Research1797618072023, SourceProjects1797618510612, NoTeamSize1797618713198, ProjectArchive1797624728443];
+export const migrations: Function[] = [Init1797560717676, Organizations1797565881840, AuditLog1797601873971, Projects1797604949418, ProjectDetails1797605438195, Documents1797614288325, Interviews1797614955802, Agent1797616120401, Research1797618072023, SourceProjects1797618510612, NoTeamSize1797618713198, ProjectArchive1797624728443, DocumentSettings1797636140952];

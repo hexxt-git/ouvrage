@@ -2,21 +2,24 @@ import {
     DOCUMENTS_PAGE_SIZE,
     VERSION_AT_MOST_MS,
     VERSION_REST_MS,
+    withDetail,
     type AssistantMessage,
+    type DetailId,
     type DocumentColumn,
     type DocumentDetails,
     type DocumentKind,
+    type DocumentSettings,
     type DocumentStatus,
     type DocumentVersion,
     type EditState,
     type ListDocumentsInput,
     type ListedDocument,
-    type Person,
     type RecentDocument,
     type SavedDocument,
 } from "@ouvrage/shared";
 import { readText, stands } from "../issues.js";
 import type { Db } from "./db.js";
+import { deleteDocumentQuestions } from "./interviews.js";
 import { documentIssues } from "./issues.js";
 import { PROJECT_PEOPLE, UUID } from "./projects.js";
 import { beingRead } from "./reviews.js";
@@ -203,7 +206,30 @@ export async function renameDocument(
     return { changed: true };
 }
 
-/** Deletes a document with its versions and issues; not while its project is archived. */
+/** `changed` is false when it already had this value. */
+export async function setDocumentDetail(
+    tx: Db,
+    organizationId: string,
+    id: string,
+    field: DetailId,
+    value: string,
+): Promise<Refused | { changed: boolean; title: string }> {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return "notFound";
+    if (isLocked(row)) return "locked";
+    const [{ details }]: [{ details: DocumentSettings }] = await tx.query(
+        `SELECT "details" FROM "document" WHERE "id" = $1`,
+        [id],
+    );
+    if ((details[field] ?? "") === value) return { changed: false, title: row.title };
+    await tx.query(`UPDATE "document" SET "details" = $2::jsonb WHERE "id" = $1`, [
+        id,
+        JSON.stringify(withDetail(details, field, value)),
+    ]);
+    return { changed: true, title: row.title };
+}
+
+/** Deletes a document with its versions, issues and questions; not while its project is archived. */
 export async function deleteDocument(
     tx: Db,
     organizationId: string,
@@ -219,6 +245,7 @@ export async function deleteDocument(
     );
     if (!mayRemove(project!.createdById)) return "forbidden";
     await tx.query(`DELETE FROM "document" WHERE "id" = $1`, [id]);
+    await deleteDocumentQuestions(tx, organizationId, id);
     return { title: row.title };
 }
 
@@ -267,7 +294,8 @@ export async function findDocument(
     const [row]: (Omit<DocumentDetails, "here" | "issues" | "versions"> & { read: boolean })[] =
         await db.query(
             `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
-                d."suggestions", json_build_object('id', p."id", 'name', p."name") AS "project",
+                d."suggestions", d."details",
+                json_build_object('id', p."id", 'name', p."name", 'client', p."client") AS "project",
                 p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
                 CASE WHEN o."demo" OR p."archivedAt" IS NOT NULL OR d."status" = 'approved' THEN NULL
                      WHEN ${beingRead("$3")} THEN 'reading'
@@ -435,6 +463,17 @@ export async function documentTexts(
          ORDER BY d."updatedAt" DESC, d."id"`,
         [organizationId, except ?? null],
     );
+}
+
+/** Changes whenever what `documentTexts` gives does. */
+export async function textsVersion(db: Db, organizationId: string): Promise<string> {
+    const [row]: { version: string }[] = await db.query(
+        `SELECT md5(COALESCE(string_agg(concat_ws('/', d."id", d."revision", d."title", p."name"), ',' ORDER BY d."id"), ''))
+             AS "version"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId" WHERE p."organizationId" = $1`,
+        [organizationId],
+    );
+    return row!.version;
 }
 
 export async function documentCounts(db: Db, organizationId: string) {

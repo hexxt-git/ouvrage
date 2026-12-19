@@ -1026,6 +1026,7 @@ export function sampleInterview(
                 reading: [],
                 unread: [],
                 scripted: true,
+                documentId: null,
                 draft:
                     shown().filter(({ status }) => status === "answered").length >= DRAFT_AFTER
                         ? draft(known)

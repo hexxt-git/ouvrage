@@ -78,10 +78,9 @@ export function projectHandlers(initial = SAMPLE_PROJECTS, pageSize = 24) {
             const { id } = input as { id: string };
             const found = projects.find((project) => project.id === id);
             if (!found) throw new Error("not found");
-            const me = { name: "Amina Haddad", email: "amina@example.com" };
             const archivedAt = away.get(id) ?? null;
             return {
-                ...(sampleProject(id, me) ?? { brief: "", tasks: [], ...found }),
+                ...(sampleProject(id) ?? { brief: "", openIssues: [], questions: [], ...found }),
                 canRemove: true,
                 ...changes.get(id),
                 archivedAt,

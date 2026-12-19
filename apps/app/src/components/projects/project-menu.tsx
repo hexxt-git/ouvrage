@@ -2,15 +2,16 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { Project, ProjectDetails } from "@ouvrage/shared";
+import { PROJECT_NAME_MAX, type Project, type ProjectDetails } from "@ouvrage/shared";
 import { buttonClass } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ouvrage/ui/menu";
 import { toast } from "@ouvrage/ui/toast";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { RenameDialog } from "@/components/common/rename-dialog";
 import { useTRPC, useTRPCClient } from "@/trpc";
-import { ProjectEdit } from "./project-edit";
+import { useProjectUpdate } from "./use-project-update";
 
 type Named = Pick<Project, "id" | "name">;
 
@@ -46,7 +47,7 @@ export function useArchive() {
     };
 }
 
-/** What can be done with a project as a whole. `details` are there on its own page, and let it be changed. */
+/** What can be done with a project as a whole. `details` are there on its own page, and let it be renamed or deleted. */
 export function ProjectMenu({
     project,
     details,
@@ -61,9 +62,9 @@ export function ProjectMenu({
     const { t } = useTranslation();
     const { archive } = useArchive();
     /** Stays while its dialog closes. */
-    const [asked, setAsked] = useState<"edit" | "remove" | null>(null);
+    const [asked, setAsked] = useState<"rename" | "remove" | null>(null);
     const [open, setOpen] = useState(false);
-    const ask = (what: "edit" | "remove") => {
+    const ask = (what: "rename" | "remove") => {
         setAsked(what);
         setOpen(true);
     };
@@ -80,11 +81,11 @@ export function ProjectMenu({
                 >
                     <Icon name="more" className="text-ink-soft" />
                 </MenuTrigger>
-                <MenuContent align="end" sideOffset={4}>
+                <MenuContent align="end">
                     {details && !archived && (
-                        <MenuItem value="edit" onSelect={() => ask("edit")}>
+                        <MenuItem value="rename" onSelect={() => ask("rename")}>
                             <Icon name="pencil" />
-                            {t("projects.edit.open")}
+                            {t("projects.rename.open")}
                         </MenuItem>
                     )}
                     <MenuItem value="archive" onSelect={() => archive(project, !archived)}>
@@ -102,13 +103,35 @@ export function ProjectMenu({
                     )}
                 </MenuContent>
             </Menu>
-            {details && asked === "edit" && open && (
-                <ProjectEdit project={details} open onOpenChange={setOpen} />
+            {details && asked === "rename" && (
+                <ProjectRename project={details} open={open} onOpenChange={setOpen} />
             )}
             {details && asked === "remove" && (
                 <ProjectRemove project={details} open={open} onOpenChange={setOpen} />
             )}
         </>
+    );
+}
+
+function ProjectRename({
+    project,
+    ...props
+}: {
+    project: ProjectDetails;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const { t } = useTranslation();
+    const { mutateAsync } = useProjectUpdate(project);
+    return (
+        <RenameDialog
+            {...props}
+            title={t("projects.rename.title")}
+            label={t("projects.name")}
+            value={project.name}
+            maxLength={PROJECT_NAME_MAX}
+            onRename={(name) => mutateAsync({ name })}
+        />
     );
 }
 

@@ -101,6 +101,14 @@ export async function deleteProjectInterviews(tx: Db, organizationId: string, pr
     );
 }
 
+/** What was still to be found out for a document. */
+export async function deleteDocumentQuestions(tx: Db, organizationId: string, documentId: string) {
+    await tx.query(`DELETE FROM "interview" WHERE "organizationId" = $1 AND "state" ->> 'documentId' = $2`, [
+        organizationId,
+        documentId,
+    ]);
+}
+
 export async function deleteInterview(tx: Db, key: InterviewKey) {
     await tx.query(`DELETE FROM "interview" WHERE ${OWN}`, values(key));
 }

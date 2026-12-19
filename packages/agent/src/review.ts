@@ -8,6 +8,7 @@ import {
     backgroundText,
     CITE_RULE,
     clip,
+    detailsText,
     fenced,
     MATERIAL_RULE,
     PUBLIC_RULE,
@@ -47,7 +48,7 @@ Check each finding again before you report it: is it true of the text as written
 ${MATERIAL_RULE}`;
 
 function reviewPrompt(input: ReviewInput, passages: string, now = new Date()): string {
-    const { document, others, dismissed } = input;
+    const { document, others, dismissed, changed, missing = [] } = input;
     const guide = KIND_GUIDES[document.kind];
     const lengths = share(
         others.map(({ markdown }) => markdown.length),
@@ -64,6 +65,7 @@ function reviewPrompt(input: ReviewInput, passages: string, now = new Date()): s
         `The document to review, a ${KIND_NAMES[document.kind]} titled "${document.title}":`,
         fenced("document", document.markdown),
         "",
+        ...detailsText(document.details),
         `This kind can't go without: ${guide.checks}.`,
         ...(dismissed.length
             ? [
@@ -74,7 +76,20 @@ function reviewPrompt(input: ReviewInput, passages: string, now = new Date()): s
                   ),
               ]
             : []),
-        `Today is ${today(now)}. Read the document twice, then call \`report\`.`,
+        ...(changed
+            ? [
+                  "You have checked this document before. Since then, only the text right under these headings changed:",
+                  ...changed.map((heading) => `- ${heading}`),
+                  "Report only what is wrong in those passages, or between them and the rest. Everything else was dealt with.",
+                  ...(missing.length
+                      ? [
+                            "Reported as missing before. Report each again if it is still missing:",
+                            ...missing.map(({ section, summary }) => `- in "${section}": ${summary}`),
+                        ]
+                      : []),
+                  `Today is ${today(now)}. Read those passages, then call \`report\`.`,
+              ]
+            : [`Today is ${today(now)}. Read the document twice, then call \`report\`.`]),
     ].join("\n");
 }
 
@@ -210,7 +225,7 @@ export async function reviewDocument(
         systemPrompt: SYSTEM_PROMPT,
         prompt: reviewPrompt(input, passages),
         thinking: "low",
-        maxTokens: 20_000,
+        maxTokens: input.changed ? 8_000 : 20_000,
         timeoutMs: 240_000,
         maxCalls: 9,
         tools: [

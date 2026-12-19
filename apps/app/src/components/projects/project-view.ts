@@ -1,8 +1,9 @@
-import { TASK_LISTS, type TaskList } from "@ouvrage/shared";
+export const PROJECT_LISTS = ["documents", "issues", "files"] as const;
+export type ProjectList = (typeof PROJECT_LISTS)[number];
 
-/** Which of the project's tasks are listed, kept in the URL. None means those waiting on you. */
-export type ProjectView = { tasks?: TaskList };
+/** Which of the project's lists is shown, kept in the URL. None means its documents. */
+export type ProjectView = { list?: ProjectList };
 
 export const validateProjectView = (search: Record<string, unknown>): ProjectView => ({
-    tasks: TASK_LISTS.find((list) => list === search.tasks),
+    list: PROJECT_LISTS.find((list) => list === search.list),
 });

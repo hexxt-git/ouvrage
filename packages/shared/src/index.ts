@@ -1,4 +1,5 @@
 export * from "./config.js";
+export * from "./details.js";
 export * from "./documents.js";
 export * from "./editor.js";
 export * from "./events.js";
@@ -10,5 +11,6 @@ export * from "./organization.js";
 export * from "./overview.js";
 export * from "./password.js";
 export * from "./projects.js";
+export * from "./questions.js";
 export * from "./research.js";
 export * from "./tags.js";

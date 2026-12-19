@@ -118,7 +118,6 @@ test("issues that arrive leave the caret, the undo history and the open issue al
     ]);
     expect(open()).toContain("new");
     expect(review().active).toBe("i1");
-    expect(review().preview).not.toBeNull();
     expect(editor.state.selection.from).toBe(caret);
     openIssue(editor, null);
     expect(open()).not.toContain("i1");

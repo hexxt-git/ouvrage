@@ -14,6 +14,8 @@ export type LiveEvent =
     | { type: "projects.changed"; organizationId: string }
     /** A document's text, status or title changed. */
     | { type: "document.changed"; organizationId: string; documentId: string }
+    /** What is still to be found out for a document changed. */
+    | { type: "questions.changed"; organizationId: string; documentId: string }
     /** The company's knowledge base changed, or a file given to a project was read. */
     | { type: "sources.changed"; organizationId: string }
     /** The interview of one project moved on by itself: its draft was written, or a colleague answered. */

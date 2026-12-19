@@ -58,12 +58,13 @@ export function useAnswering({
     const moving = useRef(false);
     const words = { t, locale: i18n.resolvedLanguage ?? "en" };
 
-    const open = sending ? undefined : steps.find((step) => step.question.id === edit);
+    const open = sending || moves.finishing ? undefined : steps.find((step) => step.question.id === edit);
     const waitingFor = sending && question?.id === sending.questionId ? question : null;
     const thinking =
         !open &&
+        !moves.finishing &&
         Boolean(waitingFor || reading || interview.thinking || closing || (moves.busy && interview.stalled));
-    const asked = open?.question ?? (sending || thinking ? null : question);
+    const asked = moves.finishing ? null : (open?.question ?? (sending || thinking ? null : question));
     const typed: TypedAnswer | null = asked && (keeping.typed[asked.id] ?? interview.typed[asked.id] ?? null);
     const value = asked && (typed ? typed.value : startingValue(asked, open?.answer ?? null));
     const source = typed ? typed.source : (open?.source ?? null);
@@ -300,6 +301,8 @@ export function useAnswering({
         submit,
         read,
         readEntry,
+        /** Writes the document from the answers there are. The questions left go with it. */
+        finish,
         reopen(questionId: string | undefined) {
             moves.clearError();
             setTried(null);

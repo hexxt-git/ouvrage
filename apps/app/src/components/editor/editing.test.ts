@@ -313,8 +313,9 @@ test("an open issue in a folded section can be brought into view", () => {
     setIssues(editor, [issue("2.1 Surfaces", "30 seats")]);
     foldAll(editor, true);
     openIssue(editor, "x");
-    const { open, preview } = reviewOf(editor.state);
-    expect(preview).not.toBeNull();
+    const { open } = reviewOf(editor.state);
+    const passage = () => editor.view.dom.querySelector("[data-issue=x]")!;
+    expect(passage().closest(".folded-away")).not.toBeNull();
     unfoldAt(editor, open[0]!.from);
-    expect(editor.view.dom.querySelector(".change-old")!.closest(".folded-away")).toBeNull();
+    expect(passage().closest(".folded-away")).toBeNull();
 });

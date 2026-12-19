@@ -78,6 +78,7 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
 - New dependencies at their latest major. `pnpm-workspace.yaml` has `minimumReleaseAge` (3 days): if
   it blocks an install, ask the user rather than changing it.
 - No secrets in the repo; local values go in the gitignored `.env`. Test credentials only.
+- Nothing unused stays: the compiler refuses unused imports, locals and parameters.
 - Comments only for what the code cannot say: mechanics, gotchas, constraints. Never why a change was
   made.
 - Colours come from the theme tokens in `packages/ui/src/styles/theme.css` (`ground`, `surface`,
@@ -96,7 +97,11 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
   has no tabular digits: ours come from `packages/ui/scripts/tabular-digits.py`; rerun it if the font is updated.
 - Icons are SVG files used as CSS masks over `currentColor` (`@utility icon-*` in
   `packages/ui/src/styles/icons.css`, `<Icon name>` in `@ouvrage/ui/icon`); the wordmark likewise
-  (`mask-wordmark` in `apps/app/src/index.css`). Popups are flat: border, no drop shadow.
+  (`mask-wordmark` in `apps/app/src/index.css`).
+- What floats (popups, dialogs, the editor's cards and bars) has the light `edge` border and `shadow-float`, never a darker
+  border (the user's call). Popups stand `POPUP_GAP` from what opened them: the wrappers in `packages/ui` set it, call sites
+  don't. ui-sdk lines a popup up with the very element that opens it: when that is only part of a drawn box, pass
+  `anchor={boxAnchor(…)}` or `barAnchor(…)` (`@ouvrage/ui/popup`). Dates use `@ouvrage/ui/date-picker`, never `type="date"`.
 - The square logo (the wordmark's O, night on steel) and the favicons are in `apps/web/public`, served at the
   origin's root for both front ends; `apps/app/index.html` links them with `vite-ignore`.
 - Icons are mostly rectangular with slight rounding: line ends are flat with corners softened by about
@@ -199,10 +204,17 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   is left out. The assistant has `propose_image`: a proposed edit, with `image` when it takes the place of one in the text.
 - Demo: a workspace switched to demo (Team, workspace settings) shows samples and scripted answers (`ctx.samples`) and
   never calls the model, in production too; any other has no samples. DB tests that need them call `setDemo`.
+- The assistant streams (`documents.ask`): each edit as it is proposed, each look-up (`AssistantStep`: library, file, web) as it starts
+  and ends. An edit can be settled before the answer is over: `useAssistant` holds what became of it until the server has the message.
+  All of it is in `packages/api/src/assistant.ts`. It acts first: without a fact it proposes the wording with a blank in brackets, and never invents. `web-search.ts` asks OpenRouter's
+  `openrouter:web_search` (Exa, under a cent). Files given with a request become sources of the project (`readUploads`).
+- A document's details (`packages/shared/src/details.ts`): client, who does the work, procedure, dates, signatories; which ones
+  depends on its kind. The assistant, the review and the exports use them; the budget never goes in the text.
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
   moment; a minute's rest brings it forward. A claim is an advisory lock on one connection: store only through its `runner`.
   Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
-  `documents.check` (the "Check now" button) has the text read at once, even one read already.
+  Only the sections changed since `reviewedText` are read, the whole when much changed. `documents.check` (the "Check now" button) has
+  all of it read at once, even one read already.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
 
 ## Deployment
@@ -287,7 +299,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - `/documents` (`components/documents`): every document outside archived projects, in a table like Team's
   (`documents.list`). Gotcha: tRPC's infinite queries send an input of their own called `direction`; never name one that.
 - A project's page manages it: people (`ProjectPeople`, saved as its list closes; questions can only be sent to them),
-  details, archive, delete (its creator or an admin: `canRemove`, `mayRemove`). Documents are renamed (not once approved)
+  details, and from its menu rename, archive, delete (its creator or an admin: `canRemove`, `mayRemove`). Documents are renamed (not once approved)
   and deleted from `DocumentMenu`. An archived project (`project.archivedAt`) leaves every list, search and figure and can
   only be read: writes to its documents and interviews are refused. Samples keep such changes in the server's memory.
 - `ConfirmDialog`, `RenameDialog` and `TickRow` (`components/common`) are for any delete, rename and list to tick.
@@ -302,9 +314,12 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   (`packages/api/src/samples.ts`) show in demo workspaces only. A sidebar entry without an address (Templates) only shows
   an error toast.
 - `/projects/$id/documents/$documentId` (`components/editor`): the document editor, Tiptap 3 with Markdown in and out.
-  An outline of the sections and the blocks in each (`outline-blocks.ts`), the text, then Issues and Assistant in tabs. `review.ts` is the ProseMirror plugin that keeps
-  issues on their passages and draws an open issue's fix, and what the assistant proposes, as red and green blocks in the
-  text. `?version=` opens the history. The tab left open is remembered (Zustand).
+  The chat on the left (resized, hidden), the text at 720px on the right, under a strip of the document's details; the outline is marks
+  at the edge that open into names on hover. No tabs (the user's call). Issues are listed in one island with the suggestions, the
+  files and the input (`chat-issues.tsx`), open by default; one opens as a card under its passage (`issue-card.tsx`). What is missing has no words
+  to underline: `Gaps` writes it where it should be. `review.ts` is the ProseMirror plugin that keeps issues on their passages and draws
+  what the assistant proposes as red and green blocks in the text; the same diffs are in its answer. `?version=` opens the history.
+  An image's width counts on a page `TEXT_WIDTH` wide and is drawn as a share of the text, except in a cell.
   The browser's spellcheck is off in it and in notes: the review does that (the user's call).
   Gotchas: a chain's `focus()` acts a frame later, so call `editor.view.focus()` before typing a `/` for someone;
   `@tiptap/core` can't be imported (take it from `@tiptap/react`); never read `editor` in render, the
@@ -326,10 +341,13 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   overview, and the landing. Never write that Ouvrage complies with it: nobody has checked, and the AI runs abroad.
 - The sidebar's current entry is a slightly darker tint (`bg-ink/9`), never a white block (the user's call).
 - The sidebar folds to its icons (`sidebar-state.ts`, in localStorage): its logo toggles it, and pages that need the width
-  (`WIDE_PAGE`, the editor) fold it on the way in and open it again on the way out, unless the person toggled it since.
+  (`WIDE_PAGE`: the editor, the document wizard) fold it on the way in and open it again on the way out, unless the person toggled it since.
   Icons stay where they are while it folds; labels only fade.
-- `/projects/$id`: the project's tasks by who has to act (`?tasks=`), what is tagged with it in the knowledge base under
-  them, and its documents in a list, the last edited first.
+- `/projects/$id` is the overview for one project (the user chose it over bolder layouts: no new colours or sizes): a steel
+  banner with how far along it is and what waits (`ProjectBanner`, its art shared as `BannerArt`), then a tab card with its
+  documents, open issues and files (`?list=`) beside "About the project" (`ProjectAbout`), where the brief, client and
+  people are changed in place. No list of tasks: a document's row says what is left to do on it. `projects.get` gives
+  `openIssues` and `questions` (those the reader has to answer, or sent and waits for; none in demos).
 - `/knowledge` (`components/knowledge`): the company's files and notes, and Ouvrage's entries. Everything is in one
   place: a project is only a tag on a file or note (`source.projectIds`, several allowed), never where it lives. The agent
   finds it from any project, what is tagged with the one at hand a little before the rest (the user's call). An uploaded file goes through
@@ -353,7 +371,14 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   person sees it, as a document with the status "Preparing" (`PreparingRow`, `PreparingMenu`), which is never a stored `DocumentStatus`. Nothing typed is ever lost and nothing has a Save
   button (the user's rule): `useKeeping` sends every change to `interviews.keep`, retries until the server has it, and a
   reopened answer counts as it is changed. A question can go to several people, never to oneself; the first answer settles it.
-  Finishing stores the draft as a document and opens it in the editor.
+  Once there is a draft, "Save as is" stores it as a document and opens it in the editor, and so does leaving the page inside the
+  app (`interviews.leave`, the route's `onLeave`); closing the tab doesn't. The interview's row stays, with `documentId` in its state: it
+  is no longer "Preparing", asks nothing by itself, and holds the document's open questions (`interview/questions.ts`).
+- Open questions of a document (`questions` router, `chat-questions.tsx` in the island over the chat's input, one list unfolded at a
+  time): left by the wizard or added by the assistant (`ask_questions`, `settle_question`), seen and answered by the whole workspace;
+  colleagues still answer those sent to them at the same address. An answer stays listed until the assistant proposes edits for it
+  (`answered` in `documents.ask`). Changes are told with `questions.changed`, never `document.changed`, which would fetch the
+  document again under an answer that is streaming. Sending one is always a person's click: it sends an email.
 - Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
   `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
   `Input`. With `page` (notes) it also takes titles and tables, and has the document editor's `BlockHandle`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
@@ -363,7 +388,7 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - A document is always drawn as a file with its kind's glyph on it (`DocumentIcon`, over `@ouvrage/ui/file-icon`), never
   the bare glyph.
 - A page under another (`/projects/new`, `/projects/$id`) starts with `BreadcrumbBar`, which holds its
-  title, status and people: no second title row under it. Pages in between go in its `trail`.
+  title and menu: no second title row under it. Pages in between go in its `trail`.
 - Resting the mouse on any `Avatar` shows who it is (`PersonCard`, mounted once in the root and in Storybook): don't
   add a `title` or tooltip to people.
 - A form with several parts is a page of steps (`NewProjectPage`, `/projects/new?step=`), not a dialog: `Stepper`, the
@@ -393,7 +418,9 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 
 ## Testing
 
-- `packages/*` use `node:test` against built `dist` (turbo builds first). DB tests read
+- `packages/*` use `node:test` against built `dist` (turbo builds first), with a time limit: a hang fails. The API's files run side by
+  side on one database that `test/setup.mjs` migrates once: a test only looks at rows and events of its own.
+- While working run only the files you touched; the whole set once, at the end. DB tests read
   `TEST_DATABASE_URL` from `.env` and are skipped without it.
 - `apps/app` uses Vitest + jsdom + Testing Library; `src/test/trpc.tsx` builds a fake tRPC client.
 - Before calling work done: `pnpm build typecheck test` through turbo, and for UI changes look at it

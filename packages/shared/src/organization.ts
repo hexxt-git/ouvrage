@@ -70,7 +70,6 @@ export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 
 /** Ouvrage's built-in presets, the company's own templates, or both. */
 export const STANDARDS_SOURCES = ["builtin", "custom", "mixed"] as const;
-export type StandardsSource = (typeof STANDARDS_SOURCES)[number];
 
 export const ORGANIZATION_NAME_MAX = 120;
 export const JOB_TITLE_MAX = 120;

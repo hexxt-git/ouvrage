@@ -14,7 +14,7 @@ export function Toolbar({ className, ...props }: WithClass<ComponentProps<typeof
     return (
         <BaseToolbar
             className={cn(
-                "flex w-max items-center gap-0.5 rounded-card border border-edge bg-surface p-1 font-display text-ink-soft",
+                "flex w-max items-center gap-0.5 rounded-card border border-edge bg-surface shadow-float p-1 font-display text-ink-soft",
                 className,
             )}
             {...props}

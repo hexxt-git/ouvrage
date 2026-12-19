@@ -56,7 +56,7 @@ export function SourceMenu({ source, onRemoved }: { source: ListedSource; onRemo
                 >
                     <Icon name="more" className="text-ink-soft" />
                 </MenuTrigger>
-                <MenuContent align="end" sideOffset={4}>
+                <MenuContent align="end">
                     {canRead && (
                         <MenuItem value="read" onSelect={() => readAgain(id)}>
                             {t("knowledge.readAgain")}

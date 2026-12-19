@@ -25,8 +25,9 @@ before(async () => {
     if (skip) return;
     db = createDataSource(url);
     await db.initialize();
-    await db.runMigrations({ transaction: "each" });
     auth = createAuth(db, { email });
+    // Production limits requests, and counts those of the last run too.
+    await db.query(`DELETE FROM "rateLimit"`);
     const { NODE_ENV } = process.env;
     process.env.NODE_ENV = "production";
     strictAuth = createAuth(db, { email });

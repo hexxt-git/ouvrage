@@ -1,6 +1,7 @@
 import type {
     Answer,
     AssistantMessage,
+    AssistantStep,
     CompanyFacts,
     DocumentKind,
     DraftPreviewSection,
@@ -14,6 +15,7 @@ import type {
     ReviewIssue,
 } from "@ouvrage/shared";
 import type { EditProposal } from "./tools/propose-edit.js";
+import type { ListedQuestion, QuestionChanges } from "./tools/questions.js";
 
 /** What one call to the model used. */
 export type AgentUsage = { model: string; inputTokens: number; outputTokens: number; costUsd: number };
@@ -91,7 +93,12 @@ export type NextStep = {
 };
 
 export type ReviewInput = Background & {
-    document: { title: string; kind: DocumentKind; markdown: string };
+    /** `details` is what is settled about it besides its text, a line each. */
+    document: { title: string; kind: DocumentKind; markdown: string; details?: string[] };
+    /** The headings under which it changed since it was read last; null when all of it is to be checked. */
+    changed?: string[] | null;
+    /** What was found missing and still is as far as anyone knows. */
+    missing?: Pick<ReviewIssue, "section" | "summary">[];
     /** The other documents of the project, to check the one against. */
     others: { id: string; title: string; kind: DocumentKind; markdown: string }[];
     /** What people dismissed, so that it isn't found again. */
@@ -103,11 +110,19 @@ export type AssistInput = Background & {
     title: string;
     kind: DocumentKind;
     markdown: string;
+    /** What is settled about it besides its text, a line each. */
+    details?: string[];
     history: Pick<AssistantMessage, "from" | "text">[];
     request: string;
+    /** What the person gives with the request. `href` is their address in the library. */
+    files?: (GivenFile & { href: string })[];
+    /** The names of those that couldn't be read. */
+    unread?: string[];
     /** The passage the request is about, and the heading it comes under. */
     quote: string | null;
     section: string | null;
+    /** What is still to be found out for it, and the answers its text doesn't have yet. */
+    questions?: ListedQuestion[];
     /** The text is approved: there are only questions to answer. */
     locked: boolean;
     images: ImageShelf;
@@ -159,9 +174,16 @@ export type Agent = {
     review(input: ReviewInput, options?: RunOptions): Promise<FoundIssue[]>;
     /** Who a company is, from its own website. */
     research(input: ResearchInput, options?: RunOptions): Promise<CompanyFound>;
-    /** `suggestions` are requests worth making next. */
+    /** `suggestions` are requests worth making next; `asked` and `settled` are for the list of questions. */
     assist(
         input: AssistInput,
-        options?: RunOptions & { onText?: (delta: string) => void; onDraw?: () => void },
-    ): Promise<{ text: string; edits: EditProposal[]; suggestions: string[] }>;
+        options?: RunOptions & {
+            onText?: (delta: string) => void;
+            onDraw?: () => void;
+            /** An edit that was just proposed, the very object that is returned at the end. */
+            onEdit?: (edit: EditProposal) => void;
+            /** A look-up, when it starts and again when it is over. */
+            onStep?: (step: AssistantStep) => void;
+        },
+    ): Promise<{ text: string; edits: EditProposal[]; suggestions: string[] } & QuestionChanges>;
 };

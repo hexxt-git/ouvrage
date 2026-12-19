@@ -67,7 +67,7 @@ export function DocumentMenu({
                 >
                     <Icon name="more" className="text-ink-soft" />
                 </MenuTrigger>
-                <MenuContent align="end" sideOffset={4}>
+                <MenuContent align="end">
                     {canRename && (
                         <MenuItem value="rename" onSelect={() => ask("rename")}>
                             <Icon name="pencil" />

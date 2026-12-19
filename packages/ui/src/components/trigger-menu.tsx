@@ -21,7 +21,7 @@ export function TriggerMenuContent({
     return (
         <BaseTriggerMenuContent
             className={cn(
-                "w-64 rounded-card border border-edge bg-surface p-1.5 font-display text-ink outline-none",
+                "w-64 rounded-card border border-edge bg-surface shadow-float p-1.5 font-display text-ink outline-none",
                 "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
                 "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none",
                 className,

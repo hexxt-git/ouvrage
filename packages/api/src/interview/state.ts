@@ -5,6 +5,7 @@ import type {
     Answer,
     Attachment,
     DocumentKind,
+    DocumentQuestion,
     DraftPreviewSection,
     Interview,
     InterviewStep,
@@ -24,10 +25,13 @@ export type StoredStep = InterviewStep & {
     weighed: unknown;
     /** Set while another answer makes it pointless: the answers that would bring it back, by question. */
     hiddenBy: Record<string, unknown> | null;
-    /** The last time it was sent to others, the `asked`, by email. `id` is in the address they answer it at. */
-    sent: { id: string; at: string; settledAt: string | null; asked: string[] } | null;
+    /** The last time it was sent to others, the `asked`, by email. `id` is in the address they answer it at. `by` is
+     *  who sent it, when that isn't whose interview it is. */
+    sent: { id: string; at: string; settledAt: string | null; asked: string[]; by?: Person } | null;
     /** What those it was sent to have typed, by email. */
     replies: Record<string, TypedAnswer>;
+    /** Answered once the document was written: its text doesn't have it yet. */
+    late?: boolean;
 };
 
 /** An interview held by the agent, as its row keeps it. */
@@ -35,6 +39,8 @@ export type State = {
     heldBy: "agent";
     /** Another one once the person starts over. */
     id: string;
+    /** The document it became. It asks nothing more by itself then: it holds that document's questions. */
+    documentId?: string;
     locale: Locale;
     title: string | null;
     kind: DocumentKind | null;
@@ -272,6 +278,66 @@ export function fail(state: State, seen: Seen) {
     state.stalled = !state.question;
 }
 
+/** The interview is now a document: what was under way stops, and the questions left wait there. */
+export function close(state: State, documentId: string) {
+    state.documentId = documentId;
+    state.draft = null;
+    state.owed = false;
+    state.stalled = false;
+    state.reading = [];
+    state.filling = null;
+    state.moves++;
+}
+
+/** Adds a question for later, without putting it up. */
+export function addQuestion(state: State, question: Question) {
+    state.steps.push({
+        question: named(state, question),
+        status: "skipped",
+        answer: null,
+        assignees: [],
+        source: null,
+        declined: [],
+        weighed: null,
+        hiddenBy: null,
+        sent: null,
+        replies: {},
+    });
+    state.updatedAt = new Date().toISOString();
+}
+
+/** What is still to be found out for the document, the question that was up first, and the answers its text lacks. */
+export function pending(state: State): DocumentQuestion[] {
+    const typed = ({ id }: Question) => state.typed[id] ?? null;
+    const up: DocumentQuestion[] = state.question
+        ? [
+              {
+                  question: state.question,
+                  status: "open",
+                  to: [],
+                  declined: [],
+                  answer: null,
+                  typed: typed(state.question),
+              },
+          ]
+        : [];
+    const left = shown(state).filter(({ status, late }) => status !== "answered" || late);
+    return [
+        ...up,
+        ...left.map((step): DocumentQuestion => {
+            const { question, status, assignees, declined = [], answer } = step;
+            return {
+                question,
+                status: status === "answered" ? "answered" : isWaiting(step) ? "waiting" : "open",
+                to: assignees,
+                declined,
+                answer,
+                typed: typed(question),
+            };
+        }),
+    ];
+}
+
 /** The files that answer a question of type `files`. */
 export const filesIn = (question: Question, answer: Pick<Answer, "value"> | null): Attachment[] =>
     question.input.type === "files" && Array.isArray(answer?.value) ? (answer.value as Attachment[]) : [];
@@ -341,13 +407,15 @@ export function readState(state: State, id: string, project: Interview["project"
         unread: state.unread,
         scripted: false,
         draft: state.draft?.length ? state.draft : null,
+        documentId: state.documentId ?? null,
         typed: state.typed,
         updatedAt: new Date(state.updatedAt),
     };
 }
 
 export const openState = (state: State): Omit<OpenInterview, "id"> | null =>
-    state.steps.length || Object.keys(state.typed).length || state.reading.length || state.files.length
+    !state.documentId &&
+    (state.steps.length || Object.keys(state.typed).length || state.reading.length || state.files.length)
         ? {
               title: state.title,
               kind: state.kind,

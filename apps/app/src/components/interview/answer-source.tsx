@@ -48,18 +48,21 @@ export function AnswerSource({
         <Popover open={open} onOpenChange={(next) => setOpen(next)}>
             <PopoverTrigger
                 disabled={disabled}
-                className={buttonClass("ghost", "md", cn("gap-1.5 data-open:bg-hover", className))}
+                className={buttonClass(
+                    "ghost",
+                    "md",
+                    cn("group/source gap-1.5 data-open:bg-hover", className),
+                )}
             >
                 {t("interview.useFile")}
                 <Icon
                     name="chevron-down"
-                    className="size-4 transition-[rotate] duration-200 in-data-open:rotate-180 motion-reduce:transition-none"
+                    className="size-4 transition-[rotate] duration-200 group-data-open/source:rotate-180 motion-reduce:transition-none"
                 />
             </PopoverTrigger>
             <PopoverContent
                 side="top"
                 align="start"
-                sideOffset={6}
                 aria-label={t("interview.useFile")}
                 className="flex max-h-[min(28rem,var(--available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0"
             >

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { languageOf, openIn, requirementsIn, scoreOf } from "../dist/issues.js";
+import { changedSections, languageOf, openIn, requirementsIn, scoreOf } from "../dist/issues.js";
 
 const issue = (patch) => ({
     id: "1",
@@ -107,4 +107,20 @@ test("requirements are the sentences that oblige somebody, in both languages", (
     );
     assert.equal(languageOf("Le titulaire livre les camions dans le dépôt."), "fr");
     assert.equal(languageOf(TEXT), "en");
+});
+
+test("only the sections that changed are read again, unless much did", () => {
+    const text =
+        "# T\n\nIntro.\n\n## 1. A\n\nOne.\n\n## 2. B\n\nTwo.\n\n## 3. C\n\nThree.\n\n## 4. D\n\nFour.\n";
+    assert.deepEqual(changedSections(text, text.replace("Two.", "Deux.")), ["2. B"]);
+    assert.deepEqual(changedSections(text, text.replace("Two.", "Two.\n\n### 2.1 New\n\nMore.")), [
+        "2.1 New",
+    ]);
+    assert.equal(changedSections(null, text), null, "never read");
+    assert.equal(changedSections(text, text.replace("2. B", "2. Bee")), null, "a heading changed");
+    assert.equal(
+        changedSections(text, text.replace(/One|Two|Three|Four/g, "Other")),
+        null,
+        "most of it changed",
+    );
 });

@@ -26,9 +26,8 @@ export const tagsRouter = router({
         .query(async ({ ctx, input: { kind, query, projectId, locale } }): Promise<Tag[]> => {
             const { db, organizationId, samples } = ctx;
             const needle = query.toLowerCase();
-            const { name, email } = ctx.session.user;
             if (kind === "people") {
-                const sample = projectId ? (samples.project(projectId, { name, email })?.people ?? []) : [];
+                const sample = projectId ? (samples.project(projectId)?.people ?? []) : [];
                 const found: Person[] = [
                     ...sample.filter((person) => person.name.toLowerCase().includes(needle)),
                     ...(await searchMembers(db, organizationId, query, TAGS_SHOWN)),

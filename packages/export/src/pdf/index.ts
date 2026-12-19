@@ -261,7 +261,7 @@ function contentsRows(
 }
 
 function signatureRows(
-    { wording, parties, look }: Prepared,
+    { wording, parties, signatories, look }: Prepared,
     type: Typesetter,
     layout: BlockLayout,
     index: number,
@@ -293,6 +293,16 @@ function signatureRows(
             align: "left",
         })[0]!;
     const fields = [wording.name, wording.role, wording.stamp].map(label);
+    const signers = signatories.map(
+        (signatory) =>
+            signatory &&
+            type.lines([{ text: signatory }], inner - fields[0]!.width - 6, {
+                size: size - 0.5,
+                leading: 1.4,
+                color: COLORS.ink,
+                align: "left",
+            })[0]!,
+    );
     const nameHeight = Math.max(
         ...names.map((lines) => lines.reduce((total, line) => total + line.height, 0)),
     );
@@ -308,7 +318,9 @@ function signatureRows(
                 fields.forEach((field, at) => {
                     const y = top + 12 + nameHeight + 10 + at * 24;
                     drawLine(doc, field, x + 12, y);
-                    if (at < 2)
+                    const signer = at === 0 && signers[column];
+                    if (signer) drawLine(doc, signer, x + 12 + field.width + 6, y);
+                    else if (at < 2)
                         hairline(
                             doc,
                             x + 12 + field.width + 6,

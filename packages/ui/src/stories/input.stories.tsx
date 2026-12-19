@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Field, FieldDescription, FieldError, FieldLabel } from "../components/field";
-import { Input, PasswordInput, Textarea } from "../components/input";
+import { Field, FieldError, FieldLabel } from "../components/field";
+import { Input, PasswordInput } from "../components/input";
 import { OTPInput } from "../components/otp-input";
 
 const meta: Meta = { title: "Components/Input" };
@@ -13,7 +13,6 @@ export const All: StoryObj = {
             <Field name="project">
                 <FieldLabel>Project name</FieldLabel>
                 <Input placeholder="Billing platform" />
-                <FieldDescription>Your team sees this name.</FieldDescription>
             </Field>
             <Field name="email" invalid>
                 <FieldLabel>Email, invalid</FieldLabel>
@@ -32,10 +31,6 @@ export const All: StoryObj = {
                     showText="Show"
                     hideText="Hide"
                 />
-            </Field>
-            <Field name="summary">
-                <FieldLabel>Summary</FieldLabel>
-                <Textarea rows={4} placeholder="What does this document cover?" />
             </Field>
             <Field name="code">
                 <FieldLabel>Code</FieldLabel>

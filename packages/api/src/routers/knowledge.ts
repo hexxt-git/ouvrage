@@ -116,11 +116,8 @@ const change = <T>(
 const taggingProcedure = organizationProcedure
     .input(z.object({ projectIds: projectIds.default([]) }))
     .use(async ({ ctx, input, next }) => {
-        const { name, email } = ctx.session.user;
         const found = await Promise.all(
-            input.projectIds.map((id) =>
-                findProject(ctx.db, ctx.organizationId, id, { name, email }, ctx.samples),
-            ),
+            input.projectIds.map((id) => findProject(ctx.db, ctx.organizationId, id, ctx.samples)),
         );
         if (found.includes(null)) throw new TRPCError({ code: "NOT_FOUND" });
         return next();
@@ -172,12 +169,9 @@ export const knowledgeRouter = router({
     sources: organizationProcedure
         .input(z.object({ projectId: id.optional(), cursor: z.uuid().nullish() }))
         .query(async ({ ctx, input: { projectId, cursor } }) => {
-            const { name, email } = ctx.session.user;
             const [page, project] = await Promise.all([
                 librarySourcePage(ctx.db, ctx.organizationId, { projectId, cursor, limit: PAGE_SIZE }),
-                projectId
-                    ? findProject(ctx.db, ctx.organizationId, projectId, { name, email }, ctx.samples)
-                    : null,
+                projectId ? findProject(ctx.db, ctx.organizationId, projectId, ctx.samples) : null,
             ]);
             const samples = samplesOf(ctx.samples, projectId).map(sampled);
             return {

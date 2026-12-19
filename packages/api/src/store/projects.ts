@@ -4,7 +4,6 @@ import {
     type CreateProjectInput,
     type EditedDocument,
     type Person,
-    type Project,
     type ProjectDetails,
     type ProjectStatus,
     type UpdateProjectInput,
@@ -47,11 +46,7 @@ const statusWith = (troubled: string) => `(SELECT CASE WHEN p."id" = ANY(${troub
     FROM "document" d WHERE d."projectId" = p."id")`;
 
 /** How many open issues each project has; those without any are left out. */
-async function issueCounts(
-    db: Db,
-    organizationId: string,
-    which: { projectId?: string; archived?: boolean } = {},
-) {
+async function issueCounts(db: Db, organizationId: string, which: { archived?: boolean } = {}) {
     const counts = new Map<string, number>();
     for (const { project } of await openIssues(db, organizationId, which))
         counts.set(project.id, (counts.get(project.id) ?? 0) + 1);
@@ -120,21 +115,26 @@ async function projectById(db: Db, organizationId: string, id: string): Promise<
         [organizationId, id],
     );
     if (!row) return null;
-    const issues = await issueCounts(db, organizationId, { projectId: id });
-    return { ...toProject(row, issues.get(id)), brief: row.brief, tasks: [], archivedAt: row.archivedAt };
+    const issues = await openIssues(db, organizationId, { projectId: id });
+    return {
+        ...toProject(row, issues.length),
+        brief: row.brief,
+        openIssues: issues,
+        questions: [],
+        archivedAt: row.archivedAt,
+    };
 }
 
 export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** A sample or a stored project, as `me` sees it. */
+/** A sample or a stored project, without its questions: those depend on who asks. */
 export async function findProject(
     db: Db,
     organizationId: string,
     id: string,
-    me: Person,
     samples: Samples,
 ): Promise<ProjectDetails | null> {
-    return samples.project(id, me) ?? (UUID.test(id) ? projectById(db, organizationId, id) : null);
+    return samples.project(id) ?? (UUID.test(id) ? projectById(db, organizationId, id) : null);
 }
 
 /**

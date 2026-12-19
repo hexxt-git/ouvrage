@@ -206,7 +206,7 @@ export function TeamTable({
                     <SelectTrigger aria-label={t("team.filterRole")} className={filterClass}>
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent sideOffset={6}>
+                    <SelectContent>
                         <SelectItem value="all">{t("team.allRoles")}</SelectItem>
                         <SelectItem value="admin">{t("roles.admin")}</SelectItem>
                         <SelectItem value="member">{t("roles.member")}</SelectItem>
@@ -221,7 +221,7 @@ export function TeamTable({
                     <SelectTrigger aria-label={t("team.filterStatus")} className={filterClass}>
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent sideOffset={6}>
+                    <SelectContent>
                         <SelectItem value="all">{t("team.allStatuses")}</SelectItem>
                         <SelectItem value="active">{t("team.active")}</SelectItem>
                         <SelectItem value="invited">{t("team.invited")}</SelectItem>
@@ -395,7 +395,7 @@ function RowMenu({
             >
                 <Icon name="more" className="text-ink-soft" />
             </MenuTrigger>
-            <MenuContent align="end" sideOffset={4}>
+            <MenuContent align="end">
                 {row.kind === "member" && isAdmin && (
                     <MenuItem
                         value="role"
