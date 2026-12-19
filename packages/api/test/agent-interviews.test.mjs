@@ -754,6 +754,7 @@ test("an answer from a colleague survives the thought under way", { skip }, asyn
     };
     await mine.assign({ projectId, questionId: "q1", emails: [emailOf(karim)] });
     const [sent] = await questionsOf(caller(karim), projectId, true);
+    await until(() => calls.nextStep.length === 2, "the thought never began");
     const before = calls.nextStep.length;
     await caller(karim).interviews.reply({
         projectId,
