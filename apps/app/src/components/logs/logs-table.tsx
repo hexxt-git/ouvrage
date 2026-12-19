@@ -82,7 +82,7 @@ export function LogsTable({
                         setQuery(value);
                         toTop();
                     }}
-                    className="min-w-60 flex-1"
+                    className="min-w-60 flex-1 max-md:min-w-0"
                     inputClassName="h-11 border-table-line"
                 />
                 <Select
@@ -95,7 +95,7 @@ export function LogsTable({
                 >
                     <SelectTrigger
                         aria-label={t("logs.filterModule")}
-                        className="h-11 w-auto min-w-44 border-table-line text-sm"
+                        className="h-11 w-auto min-w-44 border-table-line text-sm max-md:min-w-36"
                     >
                         <SelectValue />
                     </SelectTrigger>
@@ -114,7 +114,8 @@ export function LogsTable({
                 aria-label={t("logs.title")}
                 aria-rowcount={total + 1}
                 aria-busy={logs.isFetching}
-                className="min-w-190 table-fixed"
+                stacked
+                className="table-fixed [--lead:2.375rem] md:min-w-190"
             >
                 <TableHead>
                     <tr aria-rowindex={1}>
@@ -148,7 +149,7 @@ export function LogsTable({
                                             <span className="truncate font-semibold">{entry.actorName}</span>
                                         </span>
                                     </TableCell>
-                                    <TableCell className={cellClass}>
+                                    <TableCell className={`${cellClass} max-md:basis-full`}>
                                         <span className="flex items-baseline gap-2">
                                             <span className="shrink-0 font-semibold">
                                                 {t(`logs.actions.${entry.action}`)}
@@ -158,12 +159,12 @@ export function LogsTable({
                                             </span>
                                         </span>
                                     </TableCell>
-                                    <TableCell className={cellClass}>
+                                    <TableCell className={`${cellClass} max-md:hidden`}>
                                         <Badge className="h-6">
                                             {t(`logs.modules.${logModuleOf(entry.action)}`)}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="h-12 text-sm font-medium whitespace-nowrap text-ink-soft">
+                                    <TableCell className="h-12 text-sm font-medium whitespace-nowrap text-ink-soft max-md:text-[13px] max-md:text-muted">
                                         <time dateTime={entry.createdAt.toISOString()} className="flex gap-2">
                                             {date.format(entry.createdAt)}
                                             <span className="text-muted">{time.format(entry.createdAt)}</span>

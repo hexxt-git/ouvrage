@@ -139,7 +139,10 @@ export function RichText({
             {placeholder && !value && (
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 px-[inherit] text-ink-soft/55"
+                    className={cn(
+                        "pointer-events-none absolute inset-x-0 px-[inherit] text-ink-soft/55",
+                        single && "truncate",
+                    )}
                 >
                     {placeholder}
                 </span>

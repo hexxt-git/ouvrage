@@ -21,10 +21,13 @@ export function AskedYou({
     const label = t("interview.end.answer");
     const asks = title ? t("projects.asksYouFor", { name, title }) : t("projects.asksYou", { name });
     return (
-        <div className="flex items-center gap-3.5 px-5.5 py-3">
+        <div className="flex items-center gap-3.5 px-5.5 py-3 max-md:px-4">
             <Avatar {...from} className="size-8 text-[11px]" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[15px] leading-5 font-semibold text-ink" title={prompt}>
+                <span
+                    className="truncate text-[15px] leading-5 font-semibold text-ink max-md:line-clamp-2 max-md:whitespace-normal"
+                    title={prompt}
+                >
                     {prompt}
                 </span>
                 <span className="truncate text-sm font-medium text-muted tabular-nums">

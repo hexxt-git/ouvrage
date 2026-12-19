@@ -138,6 +138,17 @@
     :is(.rich-text, .document) :is(li, td, th) blockquote[data-callout]::before {
         position: static;
     }
+    @media (width < 48rem) {
+        :is(.rich-text, .document) blockquote[data-callout] {
+            padding-inline-start: 0;
+        }
+        :is(.rich-text, .document) blockquote[data-callout]::before {
+            position: static;
+        }
+        .rich-text :is(th, td) {
+            overflow-wrap: break-word;
+        }
+    }
     :is(.rich-text, .document) blockquote[data-callout="note"] {
         --callout: "Note";
     }

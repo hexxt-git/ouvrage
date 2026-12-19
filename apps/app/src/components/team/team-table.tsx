@@ -179,7 +179,7 @@ export function TeamTable({
         year: "numeric",
     });
 
-    const filterClass = "h-11 w-auto min-w-36 border-table-line text-sm";
+    const filterClass = "h-11 w-auto min-w-36 border-table-line text-sm max-md:min-w-0 max-md:flex-1";
 
     return (
         <TableCard>
@@ -188,7 +188,7 @@ export function TeamTable({
                     label={t("team.search")}
                     value={query}
                     onValueChange={setQuery}
-                    className="min-w-60 flex-1"
+                    className="min-w-60 flex-1 max-md:basis-full"
                     inputClassName="h-11 border-table-line"
                 />
                 <Select
@@ -223,7 +223,7 @@ export function TeamTable({
                     </SelectContent>
                 </Select>
             </TableToolbar>
-            <Table aria-busy={state === "loading"}>
+            <Table aria-busy={state === "loading"} stacked className="[--lead:3.625rem]">
                 <TableHead>
                     <tr>
                         {COLUMNS.map((column) => (
@@ -272,8 +272,10 @@ export function TeamTable({
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col gap-0.5">
-                                    <span className="font-semibold">{t(`roles.${row.role}`)}</span>
-                                    <span className="text-sm font-medium text-muted">
+                                    <span className="font-semibold max-md:text-sm">
+                                        {t(`roles.${row.role}`)}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted max-md:hidden">
                                         {t(`roleDescriptions.${row.role}`)}
                                     </span>
                                 </div>
@@ -283,7 +285,7 @@ export function TeamTable({
                                     {t(`team.${row.status}`)}
                                 </Badge>
                             </TableCell>
-                            <TableCell className="text-sm font-medium whitespace-nowrap text-ink-soft">
+                            <TableCell className="text-sm font-medium whitespace-nowrap text-ink-soft max-md:text-muted">
                                 {date.format(row.added)}
                             </TableCell>
                             <TableCell className="w-16 text-end">

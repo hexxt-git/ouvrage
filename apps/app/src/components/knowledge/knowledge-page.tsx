@@ -12,6 +12,7 @@ import { SearchInput } from "@/components/common/search-input";
 import { PageHeader } from "@/components/shell/page-header";
 import { localeOf } from "@/i18n";
 import { useTRPC } from "@/trpc";
+import { AREA_ICONS } from "./area-icons";
 import { EntryTable } from "./entry-table";
 import type { KnowledgeView } from "./knowledge-view";
 import { ProjectFilter } from "./project-tags";
@@ -77,7 +78,7 @@ export function KnowledgePage({
                 add(files);
                 onViewChange({ project: view.project });
             }}
-            className="flex min-h-0 flex-1 flex-col gap-5.5"
+            className="flex min-h-0 flex-1 flex-col gap-5.5 max-md:gap-4"
         >
             <PageHeader
                 title={t("nav.knowledgeBase")}
@@ -103,13 +104,14 @@ export function KnowledgePage({
                 >
                     <TabsList
                         aria-label={t("knowledge.parts")}
+                        className="max-md:h-auto max-md:flex-col-reverse max-md:items-stretch max-md:gap-1.5 max-md:pt-2.5 max-md:pe-1.5 max-md:*:[[role=tablist]]:h-11.5"
                         end={
                             <SearchInput
                                 label={t("knowledge.search")}
                                 value={typed}
                                 onValueChange={setTyped}
-                                className="w-80 min-w-0 shrink"
-                                inputClassName="h-9.5 border-table-line"
+                                className="w-80 min-w-0 shrink max-md:me-1 max-md:ms-1 max-md:w-auto"
+                                inputClassName="h-9.5 border-table-line max-md:h-11"
                             />
                         }
                     >
@@ -123,7 +125,7 @@ export function KnowledgePage({
                     </TabsList>
                     <TabsPanel value="company" className={panelClass}>
                         {project && (
-                            <div className="flex border-b border-table-line px-5.5 py-3">
+                            <div className="flex border-b border-table-line px-5.5 py-3 max-md:px-4">
                                 <ProjectFilter project={project} onClear={() => onViewChange({})} />
                             </div>
                         )}
@@ -141,7 +143,7 @@ export function KnowledgePage({
                     <TabsPanel value="ouvrage" className={panelClass}>
                         <FilterTabs
                             aria-label={t("knowledge.filterArea")}
-                            className="gap-2 px-5.5 py-4"
+                            className="gap-2 px-5.5 py-4 max-md:px-4 max-md:py-3"
                             value={view.area ?? "all"}
                             onValueChange={(value) =>
                                 value &&
@@ -158,6 +160,7 @@ export function KnowledgePage({
                                     count={countOf(area) ?? null}
                                     className={filterTabClass}
                                 >
+                                    {area && <Icon name={AREA_ICONS[area]} />}
                                     {t(area ? `knowledge.areas.${area}` : "knowledge.allAreas")}
                                 </FilterTab>
                             ))}

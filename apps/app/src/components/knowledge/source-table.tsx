@@ -65,7 +65,8 @@ export function SourceTable({
         <Table
             aria-label={t("knowledge.company")}
             aria-busy={!sources && !failed}
-            className="min-w-270 table-fixed"
+            stacked
+            className="table-fixed [--lead:2.875rem] md:min-w-270"
         >
             <TableHead className="bg-surface">
                 <tr>
@@ -132,10 +133,13 @@ export function SourceTable({
                         <TableCell className="text-sm font-medium text-ink-soft">
                             <span className="flex items-center gap-2.5">
                                 {item.addedBy && (
-                                    <Avatar {...item.addedBy} className="relative z-[1] size-7 text-[10px]" />
+                                    <Avatar
+                                        {...item.addedBy}
+                                        className="relative z-[1] size-7 text-[10px] max-md:hidden"
+                                    />
                                 )}
                                 <span className="flex min-w-0 flex-col leading-4.5">
-                                    <span className="truncate">{item.addedBy?.name}</span>
+                                    <span className="truncate max-md:sr-only">{item.addedBy?.name}</span>
                                     <time dateTime={item.createdAt.toISOString()} className="text-muted">
                                         {date.format(item.createdAt)}
                                     </time>

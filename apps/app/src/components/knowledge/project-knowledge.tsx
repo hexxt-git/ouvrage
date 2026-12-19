@@ -12,7 +12,7 @@ import { useTRPC } from "@/trpc";
 import { SourceBadge, SourceIcon, SourceKind, type ListedSource } from "./source-parts";
 import { useAdding } from "./use-adding";
 
-const rowClass = "flex min-h-15 items-center gap-3.5 px-5.5 py-2.5";
+const rowClass = "flex min-h-15 items-center gap-3.5 px-5.5 py-2.5 max-md:px-4";
 const itemClass = "border-b border-table-line last:border-b-0";
 const linkClass =
     "transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
@@ -56,7 +56,7 @@ export function ProjectKnowledge({ projectId }: { projectId: string }) {
                 <Link
                     to="/knowledge"
                     className={cn(
-                        "flex h-12 shrink-0 items-center justify-between border-t border-table-line px-5.5 font-display text-sm font-semibold text-ink-soft tabular-nums",
+                        "flex h-12 shrink-0 items-center justify-between border-t border-table-line px-5.5 max-md:px-4 font-display text-sm font-semibold text-ink-soft tabular-nums",
                         linkClass,
                     )}
                 >

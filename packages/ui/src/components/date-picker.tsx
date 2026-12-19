@@ -15,7 +15,7 @@ import {
     DatePickerTrigger,
 } from "@ui-sdk/react/date-picker";
 import { cn } from "../libs/cn";
-import { boxAnchor, POPUP_GAP } from "../libs/popup";
+import { boxAnchor, POPUP_GAP, sheetClass } from "../libs/popup";
 import { Icon } from "./icon";
 import { controlClass } from "./input";
 
@@ -48,6 +48,7 @@ export function DatePicker({
             value={value}
             onValueChange={(next) => onValueChange(typeof next === "string" ? next : null)}
             weekdayFormat="two-letter"
+            presentation="auto"
             {...props}
         >
             <div
@@ -74,6 +75,7 @@ export function DatePicker({
                     "w-(--anchor-width) min-w-68 rounded-card border border-edge bg-surface shadow-float p-2.5 font-display text-ink outline-none",
                     "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
                     "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none",
+                    sheetClass,
                 )}
             >
                 <div className="flex items-center justify-between pb-2">
@@ -99,7 +101,7 @@ export function DatePicker({
                             <CalendarDay
                                 value={cell.date}
                                 className={cn(
-                                    "h-9 cursor-pointer rounded-button text-center text-sm font-medium text-ink outline-none transition-colors",
+                                    "h-9 in-sheet:h-11 cursor-pointer rounded-button text-center text-sm font-medium text-ink outline-none transition-colors",
                                     "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring data-outside:text-muted data-today:font-bold data-today:ring-1 data-today:ring-line-strong data-today:ring-inset",
                                     "data-selected:bg-link/14 data-selected:font-bold data-selected:text-link data-disabled:cursor-default data-disabled:opacity-40",
                                 )}

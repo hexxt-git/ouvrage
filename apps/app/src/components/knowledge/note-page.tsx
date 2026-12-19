@@ -112,9 +112,9 @@ export function NotePage({
             >
                 <h1 className="truncate">{note ? note.title : t("knowledge.addTitle")}</h1>
             </KnowledgeCrumbs>
-            <div className="relative -mx-7 -mb-7 flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
+            <div className="relative -mx-page -mb-page flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
                 <div className="relative min-w-0 flex-1 max-lg:flex-none lg:overflow-y-auto">
-                    <div className="mx-auto flex min-h-full w-full max-w-184 flex-col px-12 pt-9 pb-12">
+                    <div className="mx-auto flex min-h-full w-full max-w-184 flex-col px-12 pt-9 pb-12 max-md:px-5 max-md:pt-6">
                         <Field
                             name="title"
                             className="gap-1"
@@ -155,7 +155,7 @@ export function NotePage({
                     </div>
                 </div>
                 {!note && (
-                    <aside className="relative flex shrink-0 flex-col gap-8 border-table-line px-6 py-7 max-lg:border-t lg:w-88 lg:overflow-y-auto lg:border-s">
+                    <aside className="relative flex shrink-0 flex-col gap-8 border-table-line px-6 py-7 max-md:px-5 max-lg:border-t lg:w-88 lg:overflow-y-auto lg:border-s">
                         <Side title={t("knowledge.filesTitle")} hint={t("knowledge.filesHint")}>
                             {count > 0 && (
                                 <FileRows

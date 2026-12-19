@@ -1,6 +1,7 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useMedia } from "@/libs/use-media";
 
 /** The text as it stands now, in the list of versions. */
 export const CURRENT = "current";
@@ -43,16 +44,6 @@ export function useChatList() {
 
 /** Below this window width the chat would leave the text less than a readable column. */
 const BESIDE = "(min-width: 1060px)";
-
-const useMedia = (query: string) =>
-    useSyncExternalStore(
-        (listener) => {
-            const media = matchMedia(query);
-            media.addEventListener?.("change", listener);
-            return () => media.removeEventListener?.("change", listener);
-        },
-        () => matchMedia(query).matches,
-    );
 
 /**
  * The chat beside the text. Where there is no room it starts closed, unless it was `asked` for, and opens over

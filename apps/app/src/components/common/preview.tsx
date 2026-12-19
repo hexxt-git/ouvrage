@@ -42,7 +42,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
             {children}
             <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
                 <DialogBackdrop />
-                <DialogContent className="h-[min(48rem,calc(100vh-3rem))] w-[min(54rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0 text-start">
+                <DialogContent className="h-[min(48rem,calc(100dvh-3rem))] w-[min(54rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0 text-start sheet:gap-0 sheet:px-0">
                     {target?.type === "document" && (
                         <DocumentPreview key={target.id} {...frame} target={target} />
                     )}
@@ -80,7 +80,7 @@ function Previewing({
     const { t } = useTranslation();
     return (
         <>
-            <header className="flex shrink-0 items-center gap-3.5 border-b border-table-line py-3.5 ps-6 pe-4">
+            <header className="flex shrink-0 items-center gap-3.5 border-b border-table-line py-3.5 ps-6 pe-4 max-md:gap-2.5 max-md:ps-4 max-md:pe-2">
                 {onBack && (
                     <IconButton
                         icon="chevron-down"
@@ -118,7 +118,7 @@ function Previewing({
                     onClick={onClose}
                 />
             </header>
-            <div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-7">
+            <div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-7 max-md:px-4 max-md:py-5">
                 <div className="mx-auto flex max-w-[44rem] flex-col gap-6">
                     {!missing && title === undefined ? (
                         <Loading className="flex flex-col gap-4">

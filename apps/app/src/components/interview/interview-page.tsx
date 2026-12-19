@@ -108,9 +108,9 @@ function Answers({
         onFinished,
     });
     return page(
-        <div className="-mx-7 -mb-7 flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="-mx-page -mb-page flex min-h-0 flex-1 flex-col lg:flex-row">
             {interview.kind && (
-                <div className="flex shrink-0 border-b border-table-line px-7 py-2.5 lg:hidden">
+                <div className="flex shrink-0 border-b border-table-line px-page py-2.5 lg:hidden">
                     <SegmentedControl
                         aria-label={t("interview.side.label")}
                         value={view.panel ? "document" : "questions"}
@@ -159,8 +159,8 @@ function Answers({
 
 function InterviewSkeleton() {
     return (
-        <Loading className="-mx-7 -mb-7 flex min-h-0 flex-1">
-            <div className="m-auto flex w-full max-w-174 flex-col items-center gap-3.5 px-7 pb-10">
+        <Loading className="-mx-page -mb-page flex min-h-0 flex-1">
+            <div className="m-auto flex w-full max-w-174 flex-col items-center gap-3.5 px-page pb-10">
                 <Skeleton className="mb-4 h-12 w-1/2" />
                 <Skeleton className="h-60 w-full rounded-card" />
                 <Skeleton className="h-24 w-full rounded-card" />

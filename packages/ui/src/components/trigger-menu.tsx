@@ -35,7 +35,15 @@ export function TriggerMenuList({
     className,
     ...props
 }: WithClass<ComponentProps<typeof BaseTriggerMenuList>>) {
-    return <BaseTriggerMenuList className={cn("relative max-h-76 overflow-y-auto", className)} {...props} />;
+    return (
+        <BaseTriggerMenuList
+            className={cn(
+                "relative max-h-[min(19rem,var(--available-height,19rem))] overflow-y-auto",
+                className,
+            )}
+            {...props}
+        />
+    );
 }
 
 export function TriggerMenuItem({

@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeEntry } from "@ouvrage/shared";
+import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { localeOf } from "@/i18n";
 import { useTRPC } from "@/trpc";
+import { AREA_ICONS } from "./area-icons";
 import { Fact, Lede, Notice, Reading, ReadingSkeleton } from "./reading";
 
 export function EntryText({
@@ -46,7 +48,10 @@ export function EntryPage({ id }: { id: string }) {
                     aside={
                         <>
                             <Fact name={t("knowledge.columns.area")}>
-                                {t(`knowledge.areas.${entry.area}`)}
+                                <span className="flex items-center gap-2">
+                                    <Icon name={AREA_ICONS[entry.area]} />
+                                    {t(`knowledge.areas.${entry.area}`)}
+                                </span>
                             </Fact>
                             <Fact name={t("knowledge.checked")}>
                                 <time dateTime={entry.checked}>{date.format(new Date(entry.checked))}</time>

@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
     createMenuController,
-    Menu,
+    Menu as BaseMenu,
     MenuCheckboxItem as BaseMenuCheckboxItem,
     MenuContent as BaseMenuContent,
     MenuGroup,
@@ -17,18 +17,23 @@ import {
     MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { cn } from "../libs/cn";
-import { POPUP_GAP } from "../libs/popup";
+import { POPUP_GAP, sheetClass } from "../libs/popup";
 import { Icon } from "./icon";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export { createMenuController, Menu, MenuGroup, MenuRadioGroup, MenuSub, MenuTrigger };
+export { createMenuController, MenuGroup, MenuRadioGroup, MenuSub, MenuTrigger };
+
+export function Menu(props: ComponentProps<typeof BaseMenu>) {
+    return <BaseMenu presentation="auto" {...props} />;
+}
 
 const contentClass = cn(
     "max-h-(--available-height) min-w-56 overflow-y-auto rounded-card border border-edge bg-surface shadow-float p-1.5 font-display text-ink outline-none",
     "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
     "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
     "motion-reduce:transition-none",
+    sheetClass,
 );
 
 /** Menu content keeps the browser's popover box, so it sets border, padding and background itself. */
@@ -50,6 +55,7 @@ export function MenuSubContent({
 const itemClass = cn(
     "flex min-h-10 cursor-default items-center gap-3 rounded-button px-2.5 text-[15px] font-medium text-ink-soft outline-none",
     "data-highlighted:bg-hover data-highlighted:text-ink data-disabled:opacity-50 data-pending:cursor-progress",
+    "in-sheet:min-h-12 in-sheet:*:data-[slot=menu-shortcut]:hidden",
     "data-destructive:text-danger data-destructive:data-highlighted:text-danger",
     "*:data-[slot=menu-shortcut]:ms-auto *:data-[slot=menu-shortcut]:ps-6 *:data-[slot=menu-shortcut]:text-[13px] *:data-[slot=menu-shortcut]:text-muted",
 );

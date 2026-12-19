@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -53,17 +53,18 @@ function SidebarLink({
     label,
     icon,
     current,
+    open,
     children,
 }: {
     to: Destination | undefined;
     label: string;
     icon: IconName;
     current: boolean;
+    open: boolean;
     /** What sits under the link. */
     children?: ReactNode;
 }) {
     const { t } = useTranslation();
-    const { open } = useSidebar();
     const content = (
         <>
             <NavigationMenuLinkIcon>
@@ -106,7 +107,7 @@ function RecentProjects({ current }: { current: string | undefined }) {
                 <NavigationMenuItem key={id} className="min-w-0">
                     <NavigationMenuLink
                         current={id === current}
-                        className="min-h-7.5 min-w-0 py-1 text-sm"
+                        className="min-h-7.5 min-w-0 py-1 text-sm pointer-coarse:min-h-10"
                         render={<Link to="/projects/$id" params={{ id }} title={name} />}
                     >
                         <NavigationMenuLinkIcon className="size-4">
@@ -140,9 +141,7 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const { open, toggle, autoFold, restore } = useSidebar();
-    const project = pathname.match(/^\/projects\/([^/]+)/)?.[1];
     const wide = WIDE_PAGE.test(pathname);
-    const isCurrent = (to: Destination) => pathname === to || pathname.startsWith(`${to}/`);
     useEffect(() => {
         if (wide) autoFold();
         else restore();
@@ -153,7 +152,7 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
         <aside
             data-open={open}
             className={cn(
-                "group/sidebar flex shrink-0 flex-col gap-13 overflow-clip transition-[width] duration-300 ease-in-out [overflow-clip-margin:3px] motion-reduce:transition-none",
+                "group/sidebar flex shrink-0 flex-col gap-13 overflow-clip max-lg:hidden transition-[width] duration-300 ease-in-out [overflow-clip-margin:3px] motion-reduce:transition-none",
                 open ? "w-48" : "w-9",
             )}
         >
@@ -169,6 +168,27 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
             >
                 <Wordmark className="w-48 text-ink" />
             </BaseButton>
+            <Navigation me={me} open={open} />
+        </aside>
+    );
+}
+
+/** Every page of the workspace, then the account. */
+export function Navigation({
+    me,
+    open,
+}: {
+    me: { name: string; email: string } | null;
+    /** Not folded to its icons. */
+    open: boolean;
+}) {
+    const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const id = useId();
+    const project = pathname.match(/^\/projects\/([^/]+)/)?.[1];
+    const isCurrent = (to: Destination) => pathname === to || pathname.startsWith(`${to}/`);
+    return (
+        <>
             <NavigationMenu
                 aria-label={t("nav.main")}
                 orientation="vertical"
@@ -177,7 +197,7 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
                 {GROUPS.map(([group, links]) => (
                     <div key={group} className="flex flex-col gap-1.5">
                         <p
-                            id={`nav-${group}`}
+                            id={`${id}-${group}`}
                             className={cn(
                                 "h-3.5 px-2 font-display text-[11px] leading-3.5 font-normal tracking-[0.04em] text-muted",
                                 foldingLabel,
@@ -185,13 +205,14 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
                         >
                             {t(`nav.groups.${group}`)}
                         </p>
-                        <NavigationMenuList aria-labelledby={`nav-${group}`}>
+                        <NavigationMenuList aria-labelledby={`${id}-${group}`}>
                             {links.map(([key, icon, to]) => (
                                 <SidebarLink
                                     key={key}
                                     to={to}
                                     label={t(`nav.${key}`)}
                                     icon={icon}
+                                    open={open}
                                     current={to !== undefined && isCurrent(to)}
                                 >
                                     {key === "projects" && (
@@ -218,6 +239,6 @@ export function Sidebar({ me }: { me: { name: string; email: string } | null }) 
                 ))}
             </NavigationMenu>
             {me ? <UserMenu me={me} /> : <UserMenuSkeleton />}
-        </aside>
+        </>
     );
 }

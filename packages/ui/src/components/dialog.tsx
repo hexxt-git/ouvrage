@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import {
-    Dialog,
+    Dialog as BaseDialog,
     DialogBackdrop as BaseBackdrop,
     DialogClose as BaseClose,
     DialogContent as BaseContent,
@@ -9,11 +9,16 @@ import {
     DialogTrigger,
 } from "@ui-sdk/react/dialog";
 import { cn } from "../libs/cn";
+import { sheetClass } from "../libs/popup";
 import { buttonClass, type ButtonVariant } from "./button";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export { Dialog, DialogTrigger };
+export { DialogTrigger };
+
+export function Dialog(props: ComponentProps<typeof BaseDialog>) {
+    return <BaseDialog presentation="auto" {...props} />;
+}
 
 export function DialogBackdrop({ className, ...props }: WithClass<ComponentProps<typeof BaseBackdrop>>) {
     return (
@@ -33,10 +38,12 @@ export function DialogContent({ className, ...props }: WithClass<ComponentProps<
     return (
         <BaseContent
             className={cn(
-                "fixed top-1/2 left-1/2 w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
-                "flex flex-col gap-6 rounded-panel border border-edge bg-surface p-7 text-ink shadow-float",
+                "w-[min(34rem,calc(100vw-2rem))] not-sheet:fixed not-sheet:top-1/2 not-sheet:left-1/2 not-sheet:max-h-[calc(100dvh-2rem)] not-sheet:-translate-x-1/2 not-sheet:-translate-y-1/2 not-sheet:overflow-y-auto",
+                "flex flex-col gap-6 rounded-panel border border-edge bg-surface p-7 sheet:gap-5 sheet:px-page sheet:pt-2 text-ink shadow-float",
                 "transition-[opacity,scale] duration-200 ease-settle data-starting-style:scale-96 data-starting-style:opacity-0",
                 "data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none",
+                sheetClass,
+                "sheet:before:-mb-2",
                 className,
             )}
             {...props}

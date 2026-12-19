@@ -29,7 +29,7 @@ export function RecentDocuments({
         <>
             <FilterTabs
                 aria-label={t("overview.filterDocuments")}
-                className="gap-2 px-5.5 py-4"
+                className="gap-2 px-5.5 py-4 max-md:px-4 max-md:py-3"
                 value={status ?? "all"}
                 onValueChange={(value) =>
                     value && onStatusChange(value === "all" ? undefined : (value as DocumentStatus))
@@ -75,10 +75,10 @@ function DocumentRow({ document }: { document: RecentDocument }) {
         <Link
             to="/projects/$id/documents/$documentId"
             params={{ id: project.id, documentId: id }}
-            className="flex items-center gap-3.5 px-5.5 py-3 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex items-center gap-3.5 px-5.5 py-3 max-md:flex-wrap max-md:gap-y-1.5 max-md:px-4 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
             <DocumentIcon kind={kind} />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-2.875rem)]">
                 <span className="truncate text-[15px] leading-5 font-semibold text-ink" title={title}>
                     {title}
                 </span>
@@ -88,16 +88,18 @@ function DocumentRow({ document }: { document: RecentDocument }) {
             </span>
             <time
                 dateTime={updatedAt.toISOString()}
-                className="shrink-0 text-[13px] font-medium text-muted tabular-nums max-sm:hidden"
+                className="shrink-0 text-[13px] font-medium text-muted tabular-nums max-md:order-1"
             >
                 {timeAgo(updatedAt, i18n.resolvedLanguage)}
             </time>
-            <DocumentBadge status={status} />
-            <span>
+            <span className="flex max-md:ms-11.5">
+                <DocumentBadge status={status} />
+            </span>
+            <span className="max-md:hidden">
                 <span className="sr-only">{editor.name}</span>
                 <Avatar {...editor} className="size-8 text-[11px]" />
             </span>
-            <Icon name="chevron-down" className="-rotate-90 text-muted rtl:rotate-90" />
+            <Icon name="chevron-down" className="-rotate-90 text-muted max-md:hidden rtl:rotate-90" />
         </Link>
     );
 }

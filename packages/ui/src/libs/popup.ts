@@ -1,5 +1,15 @@
+import { cn } from "./cn";
+
 /** How far every popup stands from what opened it, in pixels. The wrappers set it: call sites don't. */
 export const POPUP_GAP = 6;
+
+/** For a popup's content: on a small touch screen it is a sheet at the bottom, with a bar that says it can be swiped away. */
+export const sheetClass = cn(
+    "sheet:w-full sheet:max-w-none sheet:max-h-(--available-height) sheet:overflow-y-auto sheet:overscroll-contain",
+    "sheet:rounded-t-panel sheet:rounded-b-none sheet:border-x-0 sheet:border-b-0 sheet:scale-100! sheet:opacity-100!",
+    "sheet:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+    "sheet:before:mx-auto sheet:before:mt-1 sheet:before:mb-3 sheet:before:block sheet:before:h-1 sheet:before:w-9 sheet:before:shrink-0 sheet:before:rounded-full sheet:before:bg-edge",
+);
 
 type Box = () => Element | null | undefined;
 

@@ -19,7 +19,10 @@ export function TableCard({ className, ...props }: ComponentProps<"section">) {
 export function TableToolbar({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
-            className={cn("flex flex-wrap items-center gap-3 border-b border-table-line p-4", className)}
+            className={cn(
+                "flex flex-wrap items-center gap-3 border-b border-table-line p-4 max-md:gap-2 max-md:p-3",
+                className,
+            )}
             {...props}
         />
     );
@@ -29,7 +32,7 @@ export function TableFooter({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             className={cn(
-                "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-table-line px-5 py-3.5 tabular-nums",
+                "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-table-line px-5 py-3.5 tabular-nums max-md:px-4 max-md:py-2.5",
                 className,
             )}
             {...props}
@@ -37,19 +40,42 @@ export function TableFooter({ className, ...props }: ComponentProps<"div">) {
     );
 }
 
+/**
+ * On a phone each row is a few lines: the first cell, the last one at its end when it holds a menu, then the others
+ * under the first, side by side. `--lead` is as wide as what the first cell starts with, an icon or a face, for the
+ * rest to line up with its words. The header is a strip that scrolls, and only there when it sorts.
+ */
+const stackedClass = cn(
+    "max-md:block max-md:[&>tbody]:block max-md:[&>thead]:block max-md:[&>thead:not(:has(button))]:hidden",
+    "max-md:[&>thead>tr]:relative max-md:[&>thead>tr]:flex max-md:[&>thead>tr]:items-center max-md:[&>thead>tr]:overflow-x-auto max-md:[&>thead>tr]:scrollbar-none",
+    "max-md:[&>thead>tr]:border-b max-md:[&>thead>tr]:border-table-line max-md:[&>thead>tr>th]:flex max-md:[&>thead>tr>th]:h-10 max-md:[&>thead>tr>th]:w-auto max-md:[&>thead>tr>th]:shrink-0 max-md:[&>thead>tr>th]:items-center max-md:[&>thead>tr>th]:border-0 max-md:[&>thead>tr>th]:px-4",
+    "max-md:[&>tbody>tr]:flex max-md:[&>tbody>tr]:flex-wrap max-md:[&>tbody>tr]:items-center max-md:[&>tbody>tr]:gap-x-2.5 max-md:[&>tbody>tr]:gap-y-1 max-md:[&>tbody>tr:has(>td+td)]:ps-[calc(1rem+var(--lead,0px))] max-md:[&>tbody>tr:has(>td+td)]:pe-4 max-md:[&>tbody>tr:has(>td+td)]:py-3",
+    "max-md:[&>tbody>tr>td]:h-auto max-md:[&>tbody>tr>td]:w-auto max-md:[&>tbody>tr>td]:min-w-0 max-md:[&>tbody>tr>td:empty]:hidden max-md:[&>tbody>tr>td:only-child]:flex-1",
+    "max-md:[&>tbody>tr:has(>td+td)>td]:p-0",
+    "max-md:[&>tbody>tr>td:first-child:not(:only-child)]:-ms-(--lead,0px) max-md:[&>tbody>tr>td:first-child:not(:only-child)]:flex-[1_1_calc(100%+var(--lead,0px)-3.25rem)]",
+    "max-md:[&>tbody>tr>td:not(:first-child)]:order-2 max-md:[&>tbody>tr>td:last-child:has(button)]:order-1",
+);
+
 /** Cells own their borders: collapsed ones draw at half width and don't follow the sticky header. */
 export function Table({
     className,
+    stacked = false,
     scrollRef,
     ...props
 }: ComponentProps<"table"> & {
+    /** On a phone its rows are read from top to bottom, not sideways. */
+    stacked?: boolean;
     /** The element that scrolls, for `VirtualRows`. */
     scrollRef?: Ref<HTMLDivElement>;
 }) {
     return (
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
             <table
-                className={cn("w-full border-separate border-spacing-0 text-start tabular-nums", className)}
+                className={cn(
+                    "w-full border-separate border-spacing-0 text-start tabular-nums",
+                    stacked && stackedClass,
+                    className,
+                )}
                 {...props}
             />
         </div>

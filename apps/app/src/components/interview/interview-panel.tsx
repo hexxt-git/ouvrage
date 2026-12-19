@@ -80,7 +80,7 @@ export function InterviewPanel({
 const Page = ({ children }: { children: ReactNode }) => (
     <div
         tabIndex={-1}
-        className="@container-[size] relative min-h-0 flex-1 overflow-y-auto px-[max(2rem,calc(50%-22.5rem))] pt-11 outline-none"
+        className="@container-[size] relative min-h-0 flex-1 overflow-y-auto px-[max(2rem,calc(50%-22.5rem))] pt-11 max-md:px-5 max-md:pt-7 outline-none"
     >
         {children}
     </div>

@@ -29,7 +29,7 @@ export function OpenIssues({
         <>
             <FilterTabs
                 aria-label={t("overview.filterIssues")}
-                className="gap-2 px-5.5 py-4"
+                className="gap-2 px-5.5 py-4 max-md:px-4 max-md:py-3"
                 value={shown ?? "all"}
                 onValueChange={(value) =>
                     value && onCategoryChange(value === "all" ? undefined : (value as ReviewCategory))

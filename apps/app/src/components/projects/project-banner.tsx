@@ -10,7 +10,7 @@ export function ProjectBanner({ project }: { project: ProjectDetails }) {
     const { t } = useTranslation();
     const { title, lede } = useProgress(project);
     return (
-        <section className="relative flex shrink-0 flex-col items-start gap-4.5 rounded-panel bg-brand px-6 py-5.5 font-display text-brand-ink short:gap-3 short:py-4">
+        <section className="relative flex shrink-0 flex-col items-start gap-4.5 rounded-panel bg-brand px-6 py-5.5 max-md:px-5 max-md:py-5 font-display text-brand-ink short:gap-3 short:py-4">
             <BannerArt className="-top-24" />
             <div className="relative flex flex-col gap-1 xl:max-w-170">
                 <h2 className="text-[1.75rem] leading-9 font-extrabold tracking-[-0.02em] text-ink tabular-nums">

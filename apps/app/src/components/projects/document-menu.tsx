@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { DOCUMENT_TITLE_MAX, type ProjectDocument } from "@ouvrage/shared";
@@ -16,13 +16,19 @@ export function DocumentMenu({
     document: { id, title, status },
     canRemove,
     onRemoved,
+    locked = false,
     className,
+    children,
 }: {
     document: Pick<ProjectDocument, "id" | "title" | "status">;
     canRemove: boolean;
     /** Runs before anything is asked for again: leave a page about the document here. */
     onRemoved?: () => Promise<unknown>;
+    /** It can be neither renamed nor deleted. */
+    locked?: boolean;
     className?: string;
+    /** Items that come first. */
+    children?: ReactNode;
 }) {
     const { t } = useTranslation();
     const trpc = useTRPC();
@@ -52,8 +58,9 @@ export function DocumentMenu({
         setAsked(what);
         setOpen(true);
     };
-    const canRename = status !== "approved";
-    if (!canRename && !canRemove) return null;
+    const canRename = status !== "approved" && !locked;
+    const removable = canRemove && !locked;
+    if (!canRename && !removable && !children) return null;
     return (
         <>
             <Menu>
@@ -68,14 +75,16 @@ export function DocumentMenu({
                     <Icon name="more" className="text-ink-soft" />
                 </MenuTrigger>
                 <MenuContent align="end">
+                    {children}
+                    {children && (canRename || removable) && <MenuSeparator />}
                     {canRename && (
                         <MenuItem value="rename" onSelect={() => ask("rename")}>
                             <Icon name="pencil" />
                             {t("projects.document.rename")}
                         </MenuItem>
                     )}
-                    {canRename && canRemove && <MenuSeparator />}
-                    {canRemove && (
+                    {canRename && removable && <MenuSeparator />}
+                    {removable && (
                         <MenuItem value="remove" destructive onSelect={() => ask("remove")}>
                             <Icon name="trash" />
                             {t("projects.document.remove")}

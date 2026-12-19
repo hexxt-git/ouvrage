@@ -19,6 +19,7 @@ const twMerge = extendTailwindMerge({
             ],
             shadow: ["float"],
             radius: ["button", "control", "card", "panel"],
+            spacing: ["page"],
         },
     },
 });

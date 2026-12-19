@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 
 const linkClass =
@@ -12,7 +13,10 @@ const Separator = ({ className = "" }: { className?: string }) => (
     </li>
 );
 
-/** The top of a page that sits under another: the way back, and where this is. It fills the panel's width. */
+/**
+ * The top of a page that sits under another: the way back, and where this is. It fills the panel's width. On a phone
+ * the pages above are one arrow back.
+ */
 export function BreadcrumbBar({
     to,
     search,
@@ -32,11 +36,23 @@ export function BreadcrumbBar({
     actions?: ReactNode;
 }) {
     const { t } = useTranslation();
+    const above = trail.at(-1);
     return (
-        <div className="-mx-7 -mt-7 flex h-18 shrink-0 items-center justify-between gap-4 border-b border-table-line px-7">
-            <nav aria-label={t("nav.breadcrumb")} className="min-w-0">
-                <ol className="flex items-center gap-2 font-display text-nav font-medium text-muted">
-                    <li className="shrink-0">
+        <div className="-mx-page -mt-page flex h-18 shrink-0 items-center justify-between gap-4 max-md:h-14 max-md:gap-2 border-b border-table-line px-page">
+            <nav aria-label={t("nav.breadcrumb")} className="min-w-0 max-md:flex-1">
+                <ol className="flex items-center gap-2 max-md:gap-1 font-display text-nav font-medium text-muted">
+                    <li className="-ms-2 shrink-0 md:hidden">
+                        <Link
+                            to={above?.to ?? to}
+                            params={above?.params as never}
+                            search={above ? undefined : (search as never)}
+                            aria-label={t("common.back")}
+                            className={buttonClass("ghost", "md", "size-10 px-0 text-ink-soft")}
+                        >
+                            <Icon name="chevron-down" className="size-5 rotate-90 rtl:-rotate-90" />
+                        </Link>
+                    </li>
+                    <li className="shrink-0 max-md:hidden">
                         <Link to={to} search={search as never} className={linkClass}>
                             {parent}
                         </Link>
@@ -51,7 +67,7 @@ export function BreadcrumbBar({
                             </li>
                         </Fragment>
                     ))}
-                    <Separator />
+                    <Separator className="max-md:hidden" />
                     <li aria-current="page" className="min-w-0 truncate font-semibold text-ink">
                         {children}
                     </li>

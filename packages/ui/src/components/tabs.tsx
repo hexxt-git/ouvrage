@@ -25,11 +25,14 @@ export function TabsList({
     return (
         <div
             className={cn(
-                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-strip ps-1.5 pe-5.5",
+                "@container flex h-13.5 shrink-0 items-center justify-between gap-4 bg-strip ps-1.5 pe-5.5 max-md:pe-2",
                 className,
             )}
         >
-            <BaseTabsList className="group/tabs relative flex min-w-0 items-end self-stretch" {...props}>
+            <BaseTabsList
+                className="group/tabs relative flex min-w-0 items-end self-stretch max-md:-ms-1.5 max-md:overflow-x-auto max-md:ps-1.5 max-md:pe-2.5 max-md:scrollbar-none"
+                {...props}
+            >
                 <TabsIndicator className={indicatorClass} />
                 {children}
             </BaseTabsList>
@@ -54,7 +57,7 @@ export function TabsTab({ className, ...props }: WithClass<ComponentProps<typeof
     return (
         <BaseTabsTab
             className={cn(
-                "relative h-[calc(100%-0.375rem)] cursor-pointer rounded-t-card px-5 pb-1.5 font-display first-of-type:px-4 text-base font-semibold whitespace-nowrap text-ink-soft transition-colors outline-none",
+                "relative h-[calc(100%-0.375rem)] cursor-pointer rounded-t-card px-5 pb-1.5 font-display first-of-type:px-4 max-md:px-3 max-md:text-[15px] max-md:first-of-type:px-3 text-base font-semibold whitespace-nowrap text-ink-soft transition-colors outline-none",
                 "not-data-selected:hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 "data-selected:text-ink",
                 className,

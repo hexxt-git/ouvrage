@@ -9,6 +9,7 @@ import { useTRPC } from "@/trpc";
 import { DocumentHeader } from "./document-header";
 import { CURRENT, type DocumentView } from "./document-view";
 import { DocumentWorkspace, WorkspaceSkeleton } from "./document-workspace";
+import { openFind } from "./find";
 import { History } from "./history";
 import { stepIssue, useReview } from "./review";
 import { showPassage } from "./show-passage";
@@ -84,6 +85,7 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
                 onStatus={(next) => status.mutate({ id: document.id, status: next })}
                 onHistory={() => void saving.flush().then(() => onViewChange({ version: CURRENT }))}
                 onReview={() => stepIssue(editor, 1)}
+                onFind={() => openFind(editor)}
                 history={
                     version
                         ? {
@@ -100,7 +102,7 @@ function OpenDocument({ document, view, onViewChange }: { document: DocumentDeta
                     onSelect={(id) => onViewChange({ version: id })}
                 />
             ) : (
-                <div className="-mx-7 -mb-7 flex min-h-0 flex-1 flex-col">
+                <div className="-mx-page -mb-page flex min-h-0 flex-1 flex-col">
                     <DocumentWorkspace desk={desk} />
                 </div>
             )}

@@ -110,7 +110,7 @@ export function NewProjectPage({
             >
                 <h1 className="truncate">{t("projects.new")}</h1>
             </BreadcrumbBar>
-            <div className="-mx-7 -mb-7 flex min-h-0 flex-1">
+            <div className="-mx-page -mb-page flex min-h-0 flex-1">
                 <form
                     ref={form}
                     onSubmit={submit}
@@ -121,7 +121,7 @@ export function NewProjectPage({
                         steps={PROJECT_STEPS.map((name) => t(`projects.steps.${name}`))}
                         current={index}
                         onStepSelect={select}
-                        className="shrink-0 px-7 pt-6 pb-2"
+                        className="shrink-0 px-page pt-6 pb-2"
                     />
                     <div
                         key={step}
@@ -129,7 +129,7 @@ export function NewProjectPage({
                         tabIndex={-1}
                         role="group"
                         aria-labelledby="project-step"
-                        className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-5 outline-none"
+                        className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-page py-5 outline-none"
                     >
                         <div className="flex flex-col gap-1">
                             <h2
@@ -222,7 +222,7 @@ export function NewProjectPage({
                             </div>
                         )}
                     </div>
-                    <div className="flex shrink-0 flex-col gap-3 border-t border-table-line px-7 py-4">
+                    <div className="flex shrink-0 flex-col gap-3 border-t border-table-line px-page py-4">
                         <FormError error={create.error} />
                         <div className="grid grid-cols-2 gap-3">
                             {index > 0 && (

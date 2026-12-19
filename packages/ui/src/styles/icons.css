@@ -3,6 +3,9 @@
 @utility icon-add {
     mask: url("../assets/icons/add.svg") center / contain no-repeat;
 }
+@utility icon-menu {
+    mask: url("../assets/icons/menu.svg") center / contain no-repeat;
+}
 @utility icon-minus {
     mask: url("../assets/icons/minus.svg") center / contain no-repeat;
 }
@@ -296,6 +299,21 @@
 }
 @utility icon-paperclip {
     mask: url("../assets/icons/paperclip.svg") center / contain no-repeat;
+}
+@utility icon-sealed-document {
+    mask: url("../assets/icons/sealed-document.svg") center / contain no-repeat;
+}
+@utility icon-crane {
+    mask: url("../assets/icons/crane.svg") center / contain no-repeat;
+}
+@utility icon-database {
+    mask: url("../assets/icons/database.svg") center / contain no-repeat;
+}
+@utility icon-tax-receipt {
+    mask: url("../assets/icons/tax-receipt.svg") center / contain no-repeat;
+}
+@utility icon-list-pencil {
+    mask: url("../assets/icons/list-pencil.svg") center / contain no-repeat;
 }
 @utility icon-calendar {
     mask: url("../assets/icons/calendar.svg") center / contain no-repeat;

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { SelectionMenu } from "@/components/common/rich-text/selection-menu";
 import { SlashMenu } from "@/components/common/rich-text/slash-menu";
 import { TagMenu } from "@/components/common/rich-text/tag-menu";
+import { TOUCH, useMedia } from "@/libs/use-media";
 import { BlockHandle } from "./block-handle";
 import { bringTo } from "./bring-to";
 import { Changes } from "./changes";
@@ -58,12 +59,13 @@ export function DocumentColumn({
     const column = useRef<HTMLDivElement>(null);
     const picker = useRef<HTMLInputElement>(null);
     const { t } = useTranslation();
+    const touch = useMedia(TOUCH);
     useReveal(editor, scroller);
     return (
         // Centred, but never over the outline's marks: the handles stand at its very edge.
         <div
             ref={column}
-            className="relative ms-[max(3rem,calc(50%-29rem))] max-w-232 min-w-0 ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8"
+            className="relative ms-[max(3rem,calc(50%-29rem))] max-w-232 min-w-0 ps-18 pe-14 pt-11 max-md:ms-0 max-md:px-5! max-md:pt-7 @max-3xl:pe-8"
         >
             <EditorContent editor={editor} />
             {editable && (
@@ -89,7 +91,7 @@ export function DocumentColumn({
                         onImage={() => picker.current?.click()}
                     />
                     <TagMenu editor={editor} />
-                    <SelectionMenu editor={editor} scroller={scroller} onAsk={onAsk} />
+                    <SelectionMenu editor={editor} scroller={scroller} onAsk={onAsk} bar={touch} />
                     <ImageMenu editor={editor} scroller={scroller} onAsk={onAsk} />
                 </>
             )}

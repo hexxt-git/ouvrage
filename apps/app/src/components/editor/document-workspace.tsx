@@ -6,13 +6,15 @@ import { requestKey, unsent } from "@/libs/unsent";
 import { Resizable, ResizableHandle, ResizablePanel } from "@ouvrage/ui/resizable";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { Loading } from "@/components/common/loading";
+import { PHONE, TOUCH, useMedia } from "@/libs/use-media";
 import { AssistantPanel } from "./assistant-panel";
 import { DocumentColumn } from "./document-column";
 import { DetailsStrip } from "./document-details";
 import { useChat } from "./document-view";
 import { FindBar } from "./find-bar";
-import { Outline } from "./outline";
+import { Outline, SectionsButton } from "./outline";
 import { useReview } from "./review";
+import { TouchBar } from "./touch-bar";
 import type { Desk } from "./use-desk";
 
 const CHAT = { id: "document-chat", defaultSize: 32, minSize: "300px", maxSize: 50 } as const;
@@ -26,6 +28,8 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
     const { editor, document } = desk;
     const chat = useChat(unsent.read(requestKey(document.id)) !== null);
     const { open } = useReview(editor);
+    const phone = useMedia(PHONE);
+    const touch = useMedia(TOUCH);
     const askAbout = (draw?: boolean) => {
         chat.show(true);
         desk.askAbout(draw);
@@ -58,6 +62,7 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                                 {t("editor.issues", { count: open.length })}
                             </Button>
                         )}
+                        {(phone || touch) && <SectionsButton editor={editor} scroller={scroller} />}
                         <DetailsStrip desk={desk} />
                     </div>
                     <div className="relative flex min-h-0 min-w-0 flex-1">
@@ -72,13 +77,14 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                                 onDraw={() => askAbout(true)}
                             />
                         </div>
-                        <Outline editor={editor} scroller={scroller} />
+                        {!phone && !touch && <Outline editor={editor} scroller={scroller} />}
                         <FindBar editor={editor} scroller={scroller} />
                     </div>
+                    {touch && desk.editable && <TouchBar editor={editor} onAsk={() => askAbout()} />}
                 </ResizablePanel>
             </Resizable>
             {chat.covering && (
-                <div className="absolute inset-y-0 start-0 z-20 flex w-full max-w-104 flex-col border-e border-table-line bg-surface">
+                <div className="absolute inset-y-0 start-0 z-20 flex w-full max-w-104 flex-col border-e border-table-line bg-surface max-md:max-w-none max-md:border-e-0">
                     <AssistantPanel desk={desk} onClose={() => chat.show(false)} />
                 </div>
             )}
@@ -91,7 +97,7 @@ export function WorkspaceSkeleton() {
     const { t } = useTranslation();
     const { beside } = useChat(false);
     return (
-        <Loading className="-mx-7 -mb-7 flex min-h-0 flex-1">
+        <Loading className="-mx-page -mb-page flex min-h-0 flex-1">
             <Resizable autoSaveId="document" className="flex-1">
                 {beside && (
                     <ResizablePanel {...CHAT} className="flex flex-col gap-5 p-4">
@@ -105,7 +111,7 @@ export function WorkspaceSkeleton() {
                     <div className={stripClass}>
                         <Skeleton className="ms-1.5 h-6 w-2/3" />
                     </div>
-                    <div className="ms-[max(3rem,calc(50%-29rem))] flex max-w-232 flex-col gap-4 overflow-hidden ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8">
+                    <div className="ms-[max(3rem,calc(50%-29rem))] flex max-w-232 flex-col gap-4 overflow-hidden ps-18 pe-14 pt-11 max-md:ms-0 max-md:px-5! max-md:pt-7 @max-3xl:pe-8">
                         <Skeleton className="mb-5 h-12 w-3/4" />
                         <Skeleton className="h-8 w-2/5" />
                         <Skeleton className="mb-5 h-28" />

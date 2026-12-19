@@ -151,12 +151,12 @@ function Reply({ projectId, sent }: { projectId: string; sent: SentQuestion }) {
                 event.preventDefault();
                 event.currentTarget.requestSubmit();
             }}
-            className="-mx-7 -mb-7 flex min-h-0 flex-1 flex-col"
+            className="-mx-page -mb-page flex min-h-0 flex-1 flex-col"
         >
             <div className="relative min-h-0 flex-1 overflow-y-auto">
                 <section
                     aria-labelledby={headingId}
-                    className={cn("@container flex flex-col gap-5 px-7 pt-7 pb-8", columnClass)}
+                    className={cn("@container flex flex-col gap-5 px-page pt-7 pb-8", columnClass)}
                 >
                     <div className="flex items-center gap-3 font-display">
                         <Avatar {...from} className="size-9" />
@@ -211,7 +211,7 @@ function Reply({ projectId, sent }: { projectId: string; sent: SentQuestion }) {
                 </section>
             </div>
             <div className="shrink-0 border-t border-table-line">
-                <div className={cn("flex flex-col gap-3 px-7 py-4", columnClass)}>
+                <div className={cn("flex flex-col gap-3 px-page py-4", columnClass)}>
                     {unreached && (
                         <p role="status" className="font-display text-sm font-medium text-ink-soft">
                             {t("interview.unreached")}
@@ -245,7 +245,7 @@ function Reply({ projectId, sent }: { projectId: string; sent: SentQuestion }) {
 function Settled({ projectId, title, body }: { projectId: string; title: string; body: string }) {
     const { t } = useTranslation();
     return (
-        <section className={cn("flex flex-col items-start gap-5 px-7 pt-7 font-display", columnClass)}>
+        <section className={cn("flex flex-col items-start gap-5 px-page pt-7 font-display", columnClass)}>
             <div role="status" className="flex flex-col gap-1.5">
                 <h2 className={headingClass}>{title}</h2>
                 <p className="text-[15px] leading-5.5 font-medium text-pretty text-muted">{body}</p>
@@ -259,7 +259,7 @@ function Settled({ projectId, title, body }: { projectId: string; title: string;
 
 function SentSkeleton() {
     return (
-        <Loading className={cn("flex min-h-0 flex-1 flex-col gap-5 px-7 pt-7", columnClass)}>
+        <Loading className={cn("flex min-h-0 flex-1 flex-col gap-5 px-page pt-7", columnClass)}>
             <div className="flex items-center gap-3">
                 <Skeleton className="size-9 rounded-full" />
                 <Skeleton className="h-6 w-56" />

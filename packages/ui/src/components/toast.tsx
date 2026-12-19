@@ -29,7 +29,7 @@ export function Toaster({ label, closeLabel }: { label: string; closeLabel: stri
         <ToastRegion
             aria-label={label}
             className={cn(
-                "m-5 h-(--toast-front-height) w-[min(27rem,calc(100vw-2.5rem))]",
+                "m-5 h-(--toast-front-height) w-[min(27rem,calc(100vw-2.5rem))] max-md:m-3 max-md:w-[calc(100vw-1.5rem)]",
                 "data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*0.5rem)]",
             )}
         >

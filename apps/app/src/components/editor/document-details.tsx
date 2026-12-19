@@ -56,7 +56,7 @@ export function DetailsStrip({ desk }: { desk: Desk }) {
     const pinned = groups.flatMap(({ fields }) => fields).filter((field) => field.pinned);
     return (
         <>
-            <div className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+            <div className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] max-md:invisible">
                 {pinned.map((field) => {
                     const value = shown(field.id);
                     return (

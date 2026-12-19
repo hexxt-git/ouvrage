@@ -39,7 +39,7 @@ export function OverviewPage() {
             <div className="flex flex-1 flex-col gap-4">
                 <section
                     aria-labelledby={startId}
-                    className="relative flex flex-col items-start gap-4.5 rounded-panel bg-brand px-6 py-5.5 short:gap-3 short:py-4 font-display text-brand-ink"
+                    className="relative flex flex-col items-start gap-4.5 rounded-panel bg-brand px-6 py-5.5 max-md:px-5 max-md:py-5 short:gap-3 short:py-4 font-display text-brand-ink"
                 >
                     <BannerArt />
                     <div className="relative flex max-w-140 flex-col gap-1 min-[1400px]:max-w-170">

@@ -21,7 +21,7 @@ import {
 import { Said, Saying } from "./remark";
 import { useFollow, type Answering } from "./use-answering";
 
-const blockClass = "px-7 pt-7 pb-8";
+const blockClass = "px-page pt-7 pb-8";
 /** The questions have the page to themselves until the panel joins them. */
 const aloneClass = "mx-auto w-full max-w-174";
 
@@ -132,7 +132,7 @@ export function InterviewRecord({
                                                     step={step}
                                                     disabled={waiting}
                                                     onOpen={() => reopen(id)}
-                                                    className="px-7"
+                                                    className="px-page"
                                                 />
                                             )}
                                         </li>
@@ -161,7 +161,7 @@ export function InterviewRecord({
                         {open && interview.question && !unsettled && (
                             <p
                                 className={cn(
-                                    "px-7 py-5 font-display text-[15px] font-medium text-muted",
+                                    "px-page py-5 font-display text-[15px] font-medium text-muted",
                                     column,
                                 )}
                             >
@@ -180,13 +180,16 @@ export function InterviewRecord({
                                 tabIndex={-1}
                                 className={cn("outline-none", riseClass, column)}
                             >
-                                <Returned answering={answering} className="mx-7 mt-6 max-w-160" />
-                                {!first && <LookUps steps={interview.lookUps} className="px-7 pt-5" />}
+                                <Returned answering={answering} className="mx-page mt-6 max-w-160" />
+                                {!first && <LookUps steps={interview.lookUps} className="px-page pt-5" />}
                                 {interview.offer && (
-                                    <ChangeInstead offer={interview.offer} className="mx-7 mt-4 max-w-160" />
+                                    <ChangeInstead
+                                        offer={interview.offer}
+                                        className="mx-page mt-4 max-w-160"
+                                    />
                                 )}
                                 {first ? (
-                                    <div className="px-7 pt-8 pb-16">
+                                    <div className="px-page pt-8 pb-16">
                                         <Opening answering={answering} />
                                     </div>
                                 ) : asked ? (
@@ -200,7 +203,7 @@ export function InterviewRecord({
                 </div>
                 {!first && (
                     <div className="shrink-0 border-t border-table-line">
-                        <AnswerBar answering={answering} className={cn("px-7 py-3", column)} />
+                        <AnswerBar answering={answering} className={cn("px-page py-3", column)} />
                     </div>
                 )}
             </AnswerForm>

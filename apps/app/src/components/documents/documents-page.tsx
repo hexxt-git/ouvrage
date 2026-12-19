@@ -3,6 +3,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DOCUMENT_COLUMNS, DOCUMENT_KINDS, type DocumentKind, type ListedInterview } from "@ouvrage/shared";
+import { cn } from "@ouvrage/ui/cn";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ouvrage/ui/select";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import {
@@ -49,7 +50,7 @@ const SKELETON_CELLS = [
     </div>,
     null,
 ];
-const filterClass = "h-11 w-auto min-w-40 border-table-line text-sm";
+const filterClass = "h-11 w-auto min-w-40 border-table-line text-sm max-md:min-w-0 max-md:flex-1";
 /** Over the link that covers the row. */
 const overClass = "relative z-[1]";
 
@@ -121,7 +122,7 @@ export function DocumentsPage({
                         label={t("documents.search")}
                         value={typed}
                         onValueChange={setTyped}
-                        className="min-w-60 flex-1"
+                        className="min-w-60 flex-1 max-md:basis-full"
                         inputClassName="h-11 border-table-line"
                     />
                     <Select
@@ -164,7 +165,8 @@ export function DocumentsPage({
                 <Table
                     aria-label={t("documents.title")}
                     aria-busy={pending}
-                    className="min-w-250 table-fixed"
+                    stacked
+                    className="table-fixed [--lead:2.875rem] md:min-w-250"
                 >
                     <TableHead>
                         <tr>
@@ -203,13 +205,13 @@ export function DocumentsPage({
                                                 >
                                                     {title}
                                                 </Link>
-                                                <span className="truncate text-sm font-medium text-muted">
+                                                <span className="truncate text-sm font-medium text-muted max-md:sr-only">
                                                     {t(`documentKinds.${document.kind}`)}
                                                 </span>
                                             </div>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-sm font-medium">
+                                    <TableCell className="text-sm font-medium max-md:basis-full">
                                         <Link
                                             to="/projects/$id"
                                             params={{ id: project.id }}
@@ -222,7 +224,12 @@ export function DocumentsPage({
                                     <TableCell>
                                         <DocumentBadge status={document.status} />
                                     </TableCell>
-                                    <TableCell className="text-sm font-medium text-muted">
+                                    <TableCell
+                                        className={cn(
+                                            "text-sm font-medium text-muted",
+                                            !issues && "max-md:hidden",
+                                        )}
+                                    >
                                         {issues > 0 ? (
                                             <Badge tone="negative">
                                                 {t("projects.issues", { count: issues })}
@@ -236,11 +243,11 @@ export function DocumentsPage({
                                             {editor.email && (
                                                 <Avatar
                                                     {...editor}
-                                                    className={`${overClass} size-8 text-[11px]`}
+                                                    className={`${overClass} size-8 text-[11px] max-md:hidden`}
                                                 />
                                             )}
                                             <span className="flex min-w-0 flex-col leading-4.5">
-                                                <span className="truncate">{editor.name}</span>
+                                                <span className="truncate max-md:sr-only">{editor.name}</span>
                                                 <time
                                                     dateTime={updatedAt.toISOString()}
                                                     className="text-muted"
@@ -326,7 +333,7 @@ function PreparingRow({ interview }: { interview: ListedInterview }) {
                     </div>
                 </div>
             </TableCell>
-            <TableCell className="text-sm font-medium">
+            <TableCell className="text-sm font-medium max-md:basis-full">
                 <Link
                     to="/projects/$id"
                     params={{ id: project.id }}
@@ -339,7 +346,9 @@ function PreparingRow({ interview }: { interview: ListedInterview }) {
             <TableCell>
                 <DocumentBadge status="preparing" />
             </TableCell>
-            <TableCell className="text-sm font-medium text-muted">{t("documents.noIssues")}</TableCell>
+            <TableCell className="text-sm font-medium text-muted max-md:hidden">
+                {t("documents.noIssues")}
+            </TableCell>
             <TableCell className="text-sm font-medium text-muted">
                 <time dateTime={updatedAt.toISOString()}>{timeAgo(updatedAt, i18n.resolvedLanguage)}</time>
             </TableCell>

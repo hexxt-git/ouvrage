@@ -15,7 +15,7 @@ import { StatusFilter } from "./status-filter";
 import { useProjects } from "./use-projects";
 
 const gridClass =
-    "-mb-7 grid min-h-60 flex-1 auto-rows-max grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] content-start gap-4 pb-4";
+    "-mb-page grid min-h-60 flex-1 auto-rows-max grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] content-start gap-4 pb-4";
 
 /** Every project of the workspace: filter by status, search, and start a new one. Only the cards scroll. */
 export function ProjectsPage({
@@ -51,7 +51,7 @@ export function ProjectsPage({
                             label={t("projects.search")}
                             value={query}
                             onValueChange={setQuery}
-                            className="w-72 max-w-full"
+                            className="w-72 max-w-full max-md:order-last max-md:w-full"
                             inputClassName="border-edge"
                         />
                         <Link to="/projects/new" className={buttonClass("primary", "lg", "shrink-0")}>
@@ -70,7 +70,7 @@ export function ProjectsPage({
                     count: archivedCount,
                     onShow: () => onViewChange({ archived: true }),
                 }}
-                className="-m-1 p-1"
+                className="-m-1 p-1 max-md:-mx-page max-md:px-page"
             />
             {projects?.length ? (
                 <ul className={cn(gridClass, "relative overflow-y-auto")}>

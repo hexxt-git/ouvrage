@@ -1,6 +1,7 @@
 {
     "nav": {
         "main": "Principal",
+        "menu": "Menu",
         "groups": {
             "workspace": "Espace de travail",
             "team": "Équipe"

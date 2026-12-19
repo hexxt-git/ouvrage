@@ -16,7 +16,7 @@ const Bubble = ({ text }: { text: string }) => (
     </div>
 );
 
-const blockClass = "flex flex-col gap-3 px-7 py-5 font-display";
+const blockClass = "flex flex-col gap-3 px-page py-5 font-display";
 
 /** Something said beside the questions, and what came of it. */
 export function Said({

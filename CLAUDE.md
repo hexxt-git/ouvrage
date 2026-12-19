@@ -109,7 +109,8 @@ deploy            production: compose file, Caddyfile, the server's deploy scrip
   `rx` (1 to 1.5), dots are soft squares. Only true curves (sun disc, moon, lens, heads) are round. This
   overrides Figma's rounded icons: redraw an export before adding it. The
   "Foundations/Icons" story shows every icon in `ICONS`. Choice cards and step tiles use solid glyphs with
-  cut-outs, mapped from their values in `apps/app/src/components/onboarding/choice-icons.ts`.
+  cut-outs, mapped from their values in `apps/app/src/components/onboarding/choice-icons.ts`; so do
+  the knowledge base's areas (`components/knowledge/area-icons.ts`): a new area needs a glyph of its own.
 - Inputs, selects and buttons keep the Figma shape (`rounded-control` / `rounded-button`, 8px), in
   toolbars and tables too: never pills. A reference image sets layout and density, not our shapes.
   Never draw an icon with a text character (▾ › ✓): add an SVG. Every control shows hover, open and
@@ -444,6 +445,11 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   message. Each page has a Loading story (`withApp(path, LOADING)`). `AppShellSkeleton` shows while the guards run.
 - Components used by several features live in `components/common`; the rest sit in their feature's folder, where
   `*-page.tsx` is a whole page and `*-view.ts` its URL state.
+- Phones and tablets: under `lg` the sidebar gives way to `TopBar` and its drawer; phone layouts are `max-md:`. The
+  panel's margin is `page` (`p-page`, `-mx-page`), smaller on a phone: never write its number. `Table stacked` turns rows into a few
+  lines (`--lead` is the width of the row's icon). Menus, selects, popovers and dialogs become sheets on small touch screens by
+  themselves (variants `sheet:` and `in-sheet:`). `useMedia(PHONE | TOUCH)` only where a class can't do it. Nothing may need hover:
+  in the editor a finger has `TouchBar` and `SectionsButton` instead of the handles and the outline.
 - Pages don't scroll on a laptop window: the header and filters stay and the list scrolls inside itself. Long lists
   load more as they scroll (`useInfiniteQuery` with a server cursor, plus `LoadMore` or `VirtualRows`), never pages.
 - Status pills are `Badge` tones (`positive`, `waiting`, `negative`, `neutral`). `Avatar` and `AvatarStack` colour

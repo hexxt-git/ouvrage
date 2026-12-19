@@ -11,7 +11,7 @@ const asideClass =
 export function Reading({ aside, children }: { aside: ReactNode; children: ReactNode }) {
     return (
         <div className="flex min-h-0 flex-1 gap-7 max-lg:flex-col max-lg:overflow-y-auto">
-            <article className="relative min-w-0 lg:-mb-7 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <article className="relative min-w-0 lg:-mb-page lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 <div className="mx-auto flex max-w-[44rem] flex-col gap-6 lg:pb-14">{children}</div>
             </article>
             <aside className={asideClass}>{aside}</aside>

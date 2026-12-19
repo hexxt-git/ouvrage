@@ -121,6 +121,9 @@
         }
     }
 
+    /* The margin inside the white panel. */
+    --spacing-page: 1.75rem;
+
     --radius-button: 0.5rem;
     --radius-control: 0.5rem;
     --radius-card: 0.75rem;
@@ -208,9 +211,38 @@
     scrollbar-width: none;
 }
 
+/* A popup shown as a sheet, and what is in one. */
+@custom-variant sheet (&[data-presentation="sheet"]);
+@custom-variant in-sheet ([data-presentation="sheet"] &);
+
+/* More to press than is drawn, for a finger. The element must be positioned. */
+@utility touch-target {
+    @media (pointer: coarse) {
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -0.25rem;
+        }
+    }
+}
+
+/* iOS zooms into a field whose text is under 16px, and stays there. */
+@media (pointer: coarse) {
+    input:is(.text-sm, [class*="text-[13px]"], [class*="text-[15px]"]),
+    .text-sm [contenteditable="true"] {
+        font-size: 1rem;
+    }
+}
+
 @layer base {
     html {
         color-scheme: light;
+        -webkit-text-size-adjust: 100%;
+    }
+    @media (width < 48rem) {
+        :root {
+            --spacing-page: 1rem;
+        }
     }
     html.dark {
         color-scheme: dark;

@@ -39,7 +39,7 @@ export function RunningProjects({
                 status={status}
                 counts={counts}
                 onStatusChange={onStatusChange}
-                className="gap-2 px-5.5 py-4"
+                className="gap-2 px-5.5 py-4 max-md:px-4 max-md:py-3"
                 tabClassName={filterTabClass}
             />
             {!projects && <CardListSkeleton lead="none" />}
@@ -67,7 +67,7 @@ function ProjectRow({ project }: { project: Project }) {
         <Link
             to="/projects/$id"
             params={{ id: project.id }}
-            className="flex items-center gap-4 px-5.5 py-3.5 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex items-center gap-4 px-5.5 py-3.5 max-md:px-4 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[15px] leading-5 font-semibold text-ink" title={name}>
@@ -79,11 +79,11 @@ function ProjectRow({ project }: { project: Project }) {
                 project={project}
                 className="w-36 shrink-0 text-[13px] text-ink-soft max-sm:hidden"
             />
-            <span className="w-28 shrink-0">
+            <span className="w-28 shrink-0 max-md:w-auto">
                 <ProjectBadge project={project} />
             </span>
             <AvatarStack people={people} className="w-24 shrink-0 justify-end max-[1400px]:hidden" />
-            <Icon name="chevron-down" className="-rotate-90 text-muted rtl:rotate-90" />
+            <Icon name="chevron-down" className="-rotate-90 text-muted max-md:hidden rtl:rotate-90" />
         </Link>
     );
 }

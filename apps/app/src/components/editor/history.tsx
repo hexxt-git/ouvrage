@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { DocumentDetails, Person } from "@ouvrage/shared";
 import { Button as BaseButton } from "@ui-sdk/react/button";
 import { cn } from "@ouvrage/ui/cn";
+import { Icon } from "@ouvrage/ui/icon";
+import { Popover, PopoverContent, PopoverTrigger } from "@ouvrage/ui/popover";
 import { IconButton } from "@ouvrage/ui/icon-button";
 import { StoredImage } from "@/components/common/rich-text/stored-image";
 import { AvatarStack } from "@ouvrage/ui/table";
@@ -25,6 +27,9 @@ export function History({
     onSelect: (id: string) => void;
 }) {
     const { t } = useTranslation();
+    const nameOf = useVersionName();
+    /** Whether the list is open, where it has no room of its own. */
+    const [listed, setListed] = useState(false);
     const entries: Entry[] = [
         { id: CURRENT, savedAt: document.updatedAt, people: [], markdown: document.markdown },
         ...document.versions,
@@ -36,11 +41,33 @@ export function History({
     const entry = entries[index]!;
     const rows = compare(entries[index + 1]?.markdown ?? null, entry.markdown);
     return (
-        <div className="-mx-7 -mb-7 flex min-h-0 flex-1">
+        <div className="-mx-page -mb-page flex min-h-0 flex-1 max-lg:flex-col">
+            <Popover open={listed} onOpenChange={(next) => setListed(next)}>
+                <PopoverTrigger className="flex h-11.5 shrink-0 cursor-pointer items-center justify-between gap-3 border-b border-table-line bg-raised px-page font-display text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-open:bg-hover lg:hidden">
+                    <span className="truncate first-letter:uppercase">
+                        {entry.id === CURRENT ? t("editor.history.now") : nameOf(entry.savedAt)}
+                    </span>
+                    <Icon name="chevron-down" className="text-muted" />
+                </PopoverTrigger>
+                <PopoverContent
+                    align="start"
+                    aria-label={t("editor.history.label")}
+                    className="max-h-(--available-height) w-90 overflow-y-auto px-0"
+                >
+                    <VersionList
+                        entries={entries}
+                        selected={entry.id}
+                        onSelect={(id) => {
+                            setListed(false);
+                            onSelect(id);
+                        }}
+                    />
+                </PopoverContent>
+            </Popover>
             <ComparedText key={entry.id} rows={rows} first={index === entries.length - 1} />
             <nav
                 aria-label={t("editor.history.label")}
-                className="relative w-90 shrink-0 overflow-y-auto border-s border-table-line"
+                className="relative w-90 shrink-0 max-lg:hidden overflow-y-auto border-s border-table-line"
             >
                 <VersionList entries={entries} selected={entry.id} onSelect={onSelect} />
             </nav>
@@ -54,6 +81,18 @@ const changeStarts = (rows: DiffRow<Line>[]) =>
         type !== "same" && (index === 0 || rows[index - 1]!.type === "same") ? [index] : [],
     );
 
+function useVersionName() {
+    const { i18n } = useTranslation();
+    const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+        weekday: "short",
+        day: "numeric",
+        month: "long",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+    return (savedAt: Date) => date.format(savedAt);
+}
+
 function VersionList({
     entries,
     selected,
@@ -65,6 +104,7 @@ function VersionList({
 }) {
     const { t, i18n } = useTranslation();
     const locale = i18n.resolvedLanguage;
+    const nameOf = useVersionName();
     const changed = (index: number) => {
         const before = entries[index + 1];
         if (!before) return t("editor.history.first");
@@ -75,15 +115,7 @@ function VersionList({
         <ul className="font-display">
             {entries.map(({ id, savedAt, people }, index) => {
                 const now = id === CURRENT;
-                const name = now
-                    ? t("editor.history.now")
-                    : new Intl.DateTimeFormat(locale, {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "long",
-                          hour: "numeric",
-                          minute: "2-digit",
-                      }).format(savedAt);
+                const name = now ? t("editor.history.now") : nameOf(savedAt);
                 const note = now ? t("projects.edited", { time: timeAgo(savedAt, locale) }) : changed(index);
                 return (
                     <li key={id} className="border-b border-table-line">
@@ -124,8 +156,11 @@ function ComparedText({ rows, first }: { rows: DiffRow<Line>[]; first: boolean }
         });
     }
     return (
-        <div className="relative flex min-w-0 flex-1">
-            <div ref={scroller} className="relative min-w-0 flex-1 overflow-y-auto px-12 pt-10 pb-40">
+        <div className="relative flex min-h-0 min-w-0 flex-1">
+            <div
+                ref={scroller}
+                className="relative min-w-0 flex-1 overflow-y-auto px-12 pt-10 pb-40 max-md:px-5 max-md:pt-6"
+            >
                 <article className="document compared mx-auto max-w-200">
                     {rows.map((row, index) => (
                         <div key={index} data-start={starts.includes(index) ? index : undefined}>

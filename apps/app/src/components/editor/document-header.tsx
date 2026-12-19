@@ -13,12 +13,21 @@ import {
 import { Button, buttonClass } from "@ouvrage/ui/button";
 import { Icon } from "@ouvrage/ui/icon";
 import { IconButton } from "@ouvrage/ui/icon-button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ouvrage/ui/menu";
+import {
+    Menu,
+    MenuContent,
+    MenuGroup,
+    MenuGroupLabel,
+    MenuItem,
+    MenuSeparator,
+    MenuTrigger,
+} from "@ouvrage/ui/menu";
 import { AvatarStack, Badge } from "@ouvrage/ui/table";
 import { DocumentMenu } from "@/components/projects/document-menu";
 import { DocumentBadge } from "@/components/projects/project-status";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { timeAgo } from "@/libs/time-ago";
+import { PHONE, useMedia } from "@/libs/use-media";
 import type { Saving } from "./use-sync";
 
 /** What comes after each status, and where the button leads. */
@@ -35,6 +44,16 @@ const EXPORTS = [
 ] as const;
 
 const buttonSize = "px-3.5 text-sm tracking-normal";
+
+function ExportItems({ onExport }: { onExport: (format: ExportFormat) => void }) {
+    const { t } = useTranslation();
+    return EXPORTS.map(([name, format, icon, colour]) => (
+        <MenuItem key={format} value={format} onSelect={() => onExport(format)}>
+            <Icon name={icon} className={colour} />
+            {t(`editor.exports.${name}`)}
+        </MenuItem>
+    ));
+}
 
 function ExportMenu({
     exporting,
@@ -62,12 +81,7 @@ function ExportMenu({
                     <Icon name="chevron-down" />
                 </MenuTrigger>
                 <MenuContent align="end" className="min-w-44">
-                    {EXPORTS.map(([name, format, icon, colour]) => (
-                        <MenuItem key={format} value={format} onSelect={() => onExport(format)}>
-                            <Icon name={icon} className={colour} />
-                            {t(`editor.exports.${name}`)}
-                        </MenuItem>
-                    ))}
+                    <ExportItems onExport={onExport} />
                 </MenuContent>
             </Menu>
         </>
@@ -84,6 +98,7 @@ export function DocumentHeader({
     onStatus,
     onHistory,
     onReview,
+    onFind,
     history,
 }: {
     document: DocumentDetails;
@@ -98,20 +113,31 @@ export function DocumentHeader({
     onHistory: () => void;
     /** Goes to the first open issue. */
     onReview: () => void;
+    onFind: () => void;
     /** Set while the history is open; without `onRestore` the version shown can't be restored. */
     history: { onClose: () => void; onRestore: (() => void) | undefined } | null;
 }) {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const [asking, setAsking] = useState(false);
+    const phone = useMedia(PHONE);
     const { title, status, project, here, updatedAt, archived } = document;
     const { step, to } = NEXT[status];
     const actions = history ? (
         <div className="flex shrink-0 items-center gap-2.5">
-            <ExportMenu exporting={exporting} onExport={onExport} />
-            <Button variant="outline" className={buttonSize} onClick={history.onClose}>
-                {t("editor.history.close")}
-            </Button>
+            {!phone && <ExportMenu exporting={exporting} onExport={onExport} />}
+            {phone ? (
+                <IconButton
+                    icon="add"
+                    iconClassName="rotate-45 size-5"
+                    label={t("editor.history.close")}
+                    onClick={history.onClose}
+                />
+            ) : (
+                <Button variant="outline" className={buttonSize} onClick={history.onClose}>
+                    {t("editor.history.close")}
+                </Button>
+            )}
             {history.onRestore && (
                 <Button className={buttonSize} disabled={busy} onClick={history.onRestore}>
                     {t("editor.history.restore")}
@@ -129,19 +155,23 @@ export function DocumentHeader({
                     ? t("editor.saved", { time: timeAgo(updatedAt, i18n.resolvedLanguage) })
                     : t(`editor.${saving}`)}
             </span>
-            {here.length > 0 && (
+            {here.length > 0 && !phone && (
                 <span className="mx-1 flex items-center">
                     <span className="sr-only">{t("editor.here")}</span>
                     <AvatarStack people={here} />
                 </span>
             )}
-            <IconButton
-                icon="history"
-                iconClassName="size-5"
-                label={t("editor.history.label")}
-                onClick={onHistory}
-            />
-            <ExportMenu exporting={exporting} onExport={onExport} />
+            {!phone && (
+                <>
+                    <IconButton
+                        icon="history"
+                        iconClassName="size-5"
+                        label={t("editor.history.label")}
+                        onClick={onHistory}
+                    />
+                    <ExportMenu exporting={exporting} onExport={onExport} />
+                </>
+            )}
             {!archived && (
                 <Button
                     variant={step === "reopen" ? "outline" : "primary"}
@@ -152,15 +182,34 @@ export function DocumentHeader({
                     {t(`editor.steps.${step}`)}
                 </Button>
             )}
-            {!archived && (
+            {(!archived || phone) && (
                 <DocumentMenu
                     document={document}
+                    locked={archived}
                     canRemove={document.canRemove ?? false}
                     onRemoved={() =>
                         navigate({ to: "/projects/$id", params: { id: project.id }, replace: true })
                     }
                     className="-me-2"
-                />
+                >
+                    {phone && (
+                        <>
+                            <MenuItem value="find" onSelect={onFind}>
+                                <Icon name="search" className="size-5" />
+                                {t("editor.find.label")}
+                            </MenuItem>
+                            <MenuItem value="history" onSelect={onHistory}>
+                                <Icon name="history" />
+                                {t("editor.history.label")}
+                            </MenuItem>
+                            <MenuSeparator />
+                            <MenuGroup>
+                                <MenuGroupLabel>{t("editor.export")}</MenuGroupLabel>
+                                <ExportItems onExport={onExport} />
+                            </MenuGroup>
+                        </>
+                    )}
+                </DocumentMenu>
             )}
         </div>
     );
@@ -176,7 +225,7 @@ export function DocumentHeader({
                     <span className="truncate" title={title}>
                         {title}
                     </span>
-                    {!history && <DocumentBadge status={status} />}
+                    {!history && !phone && <DocumentBadge status={status} />}
                     {archived && <Badge>{t("projects.archive.badge")}</Badge>}
                 </span>
             </BreadcrumbBar>

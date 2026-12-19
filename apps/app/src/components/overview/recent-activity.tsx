@@ -26,7 +26,7 @@ export function RecentActivity() {
                     {shown.map((entry) => (
                         <li
                             key={entry.id}
-                            className="flex items-center gap-3 border-b border-table-line px-5.5 py-3 last:border-b-0"
+                            className="flex items-center gap-3 border-b border-table-line px-5.5 py-3 last:border-b-0 max-md:px-4"
                         >
                             <Avatar
                                 name={entry.actorName}

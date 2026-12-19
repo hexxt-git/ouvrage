@@ -3,6 +3,7 @@ import { cn } from "../libs/cn";
 const ICONS = {
     add: "icon-add size-4.5",
     minus: "icon-minus size-4.5",
+    menu: "icon-menu size-5",
     upload: "icon-upload size-5",
     paperclip: "icon-paperclip size-5",
     calendar: "icon-calendar size-5",
@@ -101,6 +102,11 @@ const ICONS = {
     "file-pdf": "icon-file-pdf size-5.5",
     "file-word": "icon-file-word size-5.5",
     "file-markdown": "icon-file-markdown size-5.5",
+    "sealed-document": "icon-sealed-document size-4.5",
+    crane: "icon-crane size-4.5",
+    database: "icon-database size-4.5",
+    "tax-receipt": "icon-tax-receipt size-4.5",
+    "list-pencil": "icon-list-pencil size-4.5",
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -50,7 +50,44 @@ type Handle = { position: number; top: number };
 
 const ITEMS = ["listItem", "taskItem"];
 
+const ASK_MENU = "askmenu";
+/** Opens the menu of what the caret is in: its block, or its row and column in a table. */
+export const askForMenu = (editor: Editor) => void editor.view.dom.dispatchEvent(new Event(ASK_MENU));
+/** Runs when that menu is asked for, with the keyboard or by `askForMenu`. */
+export function onMenuAsked(editor: Editor, open: (event: Event) => void) {
+    const { dom } = editor.view;
+    const key = (event: KeyboardEvent) => matchesShortcut(event, "mod+/") && open(event);
+    dom.addEventListener("keydown", key);
+    dom.addEventListener(ASK_MENU, open);
+    return () => {
+        dom.removeEventListener("keydown", key);
+        dom.removeEventListener(ASK_MENU, open);
+    };
+}
+
+/** A new line under a block, with the list of what can go there. */
+export function addBelow(editor: Editor, position: number) {
+    const node = editor.state.doc.nodeAt(position)!;
+    const item = ITEMS.includes(node.type.name);
+    const empty = node.type.name === "paragraph" && !node.content.size;
+    const at = empty ? position : blocksAt(editor.state, position).to;
+    if (!empty) {
+        const line = { type: "paragraph" };
+        editor.commands.insertContentAt(at, item ? { type: node.type.name, content: [line] } : line);
+    }
+    // The menu only opens in a text that has the focus, which the chain's `focus()` gives a frame later.
+    editor.view.focus();
+    editor
+        .chain()
+        .setTextSelection(at + (item ? 2 : 1))
+        .insertContent("/")
+        .scrollIntoView()
+        .run();
+}
+
 const handleClass = cn(
+    // A finger has the bar under the text instead.
+    "pointer-coarse:invisible",
     "flex h-7 cursor-pointer items-center justify-center rounded-md text-muted transition-colors outline-none",
     "hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring data-open:bg-hover data-open:text-ink",
 );
@@ -150,14 +187,16 @@ export function BlockHandle({
     useEffect(() => {
         const element = column.current!;
         const text = editor.view.dom;
-        const onMove = ({ clientY, buttons }: PointerEvent) => {
-            if (open || buttons || dragging.current) return;
+        const onMove = ({ clientY, buttons, pointerType }: PointerEvent) => {
+            if (pointerType === "touch" || open || buttons || dragging.current) return;
             const position = blockUnder(editor, clientY);
             if (position !== undefined) show(handleOf(editor, element, position));
         };
         const hide = () => !open && !dragging.current && setHandle(undefined);
         const onKey = (event: KeyboardEvent) => {
-            if (!matchesShortcut(event, "mod+/")) return hide();
+            if (!matchesShortcut(event, "mod+/")) hide();
+        };
+        const onAsked = (event: Event) => {
             const { selection, doc } = editor.state;
             const blocks = selectedBlocks(editor.state);
             if (!blocks || cellAt(doc, selection.from)) return;
@@ -167,10 +206,12 @@ export function BlockHandle({
         element.addEventListener("pointermove", onMove);
         element.addEventListener("pointerleave", hide);
         text.addEventListener("keydown", onKey);
+        const stop = onMenuAsked(editor, onAsked);
         return () => {
             element.removeEventListener("pointermove", onMove);
             element.removeEventListener("pointerleave", hide);
             text.removeEventListener("keydown", onKey);
+            stop();
         };
     }, [editor, column, open]);
 
@@ -198,26 +239,6 @@ export function BlockHandle({
     function close() {
         setOpen(false);
         markBlocks(editor, null);
-    }
-
-    function addBelow() {
-        const empty = node!.type.name === "paragraph" && !node!.content.size;
-        const at = empty ? position : blocksAt(editor.state, position).to;
-        if (!empty) {
-            const line = { type: "paragraph" };
-            editor.commands.insertContentAt(
-                at,
-                ITEMS.includes(kind) ? { type: kind, content: [line] } : line,
-            );
-        }
-        // The menu only opens in a text that has the focus, which the chain's `focus()` gives a frame later.
-        editor.view.focus();
-        editor
-            .chain()
-            .setTextSelection(at + (ITEMS.includes(kind) ? 2 : 1))
-            .insertContent("/")
-            .scrollIntoView()
-            .run();
     }
 
     function drag(event: Press) {
@@ -261,7 +282,7 @@ export function BlockHandle({
                 <Button
                     aria-label={t("editor.addBelow")}
                     title={t("editor.addBelow")}
-                    onClick={addBelow}
+                    onClick={() => addBelow(editor, position)}
                     className={cn(handleClass, "w-5.5")}
                 >
                     <Icon name="add" />

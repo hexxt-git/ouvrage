@@ -11,7 +11,6 @@ import type { Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ui-sdk/react/button";
-import { matchesShortcut } from "@ui-sdk/core";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon, type IconName } from "@ouvrage/ui/icon";
 import {
@@ -29,6 +28,7 @@ import {
 } from "@ouvrage/ui/menu";
 import { COLUMN_MIN } from "@/components/common/rich-text/content";
 import { MENU } from "@/components/common/rich-text/selection-menu";
+import { onMenuAsked } from "./block-handle";
 import { scrollerOf, startDrag } from "./pointer-drag";
 import {
     alignOf,
@@ -171,7 +171,7 @@ export function TableHandles({
     }
 
     const onMove = useEffectEvent((event: PointerEvent) => {
-        if (opened || busy || event.buttons) return;
+        if (event.pointerType === "touch" || opened || busy || event.buttons) return;
         const { left, top } = area.current!.getBoundingClientRect();
         const [x, y] = [event.clientX - left, event.clientY - top];
         const position = tableUnder(editor, event.target) ?? pointed?.position;
@@ -210,10 +210,9 @@ export function TableHandles({
         if (!opened && !busy) setPointed(null);
     });
     const onKey = useEffectEvent((event: KeyboardEvent) => {
-        if (!matchesShortcut(event, "mod+/")) {
-            if (!event.metaKey && !event.ctrlKey && !opened) setPointed(null);
-            return;
-        }
+        if (!event.metaKey && !event.ctrlKey && !opened) setPointed(null);
+    });
+    const onAsked = useEffectEvent((event: Event) => {
         const row = selectedSpan(editor.state, "row");
         const column = selectedSpan(editor.state, "column");
         if (!row || !column) return;
@@ -237,6 +236,7 @@ export function TableHandles({
         element.addEventListener("pointerleave", leave);
         element.addEventListener("scroll", soon, true);
         text.addEventListener("keydown", key);
+        const stop = onMenuAsked(editor, (event) => onAsked(event));
         editor.on("transaction", soon);
         return () => {
             cancelAnimationFrame(frame);
@@ -244,6 +244,7 @@ export function TableHandles({
             element.removeEventListener("pointerleave", leave);
             element.removeEventListener("scroll", soon, true);
             text.removeEventListener("keydown", key);
+            stop();
             editor.off("transaction", soon);
         };
     }, [editor, area]);

@@ -38,7 +38,7 @@ export function NavigationMenuItem({
 
 /** For an entry that isn't a link, too. */
 export const navigationLinkClass = cn(
-    "flex min-h-8.75 w-full items-center gap-2 rounded-button px-2 py-1.5",
+    "flex min-h-8.75 w-full pointer-coarse:min-h-11 items-center gap-2 rounded-button px-2 py-1.5",
     "font-display text-nav font-medium text-ink-soft transition-colors",
     "outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     "data-current:bg-ink/9 data-current:font-semibold data-current:text-ink",

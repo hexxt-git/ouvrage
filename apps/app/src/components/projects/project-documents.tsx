@@ -12,7 +12,9 @@ import { DocumentBadge } from "./project-status";
 const itemClass =
     "relative flex items-center border-b border-table-line pe-3 transition-colors last:border-b-0 hover:bg-hover";
 const rowClass =
-    "flex min-w-0 flex-1 items-center gap-3.5 py-3 ps-5.5 pe-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+    "flex min-w-0 flex-1 items-center gap-3.5 py-3 ps-5.5 pe-2.5 max-md:flex-wrap max-md:gap-y-1.5 max-md:ps-4 max-md:pe-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+/** On a phone they take the line, and the badge goes under them. */
+const wordsClass = "flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-[calc(100%-2.875rem)]";
 const titleClass = "truncate text-[15px] leading-5 font-semibold text-ink";
 const noteClass = "truncate text-sm font-medium text-muted tabular-nums";
 
@@ -87,11 +89,13 @@ function PreparingRow({
             className={rowClass}
         >
             <DocumentIcon kind={kind ?? "other"} />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className={wordsClass}>
                 <span className={titleClass}>{name}</span>
                 <span className={noteClass}>{note.filter(Boolean).join(" · ")}</span>
             </span>
-            <DocumentBadge status="preparing" />
+            <span className="flex max-md:ms-11.5">
+                <DocumentBadge status="preparing" />
+            </span>
         </Link>
     );
 }
@@ -124,12 +128,14 @@ function DocumentRow({
             className={rowClass}
         >
             <DocumentIcon kind={kind} />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className={wordsClass}>
                 <span className={titleClass}>{title}</span>
                 <span className="sr-only">{t(`documentKinds.${kind}`)}</span>
                 <span className={noteClass}>{note.filter(Boolean).join(" · ")}</span>
             </span>
-            <DocumentBadge status={status} />
+            <span className="flex max-md:ms-11.5">
+                <DocumentBadge status={status} />
+            </span>
         </Link>
     );
 }

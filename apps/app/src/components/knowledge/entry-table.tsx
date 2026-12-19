@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeEntrySummary } from "@ouvrage/shared";
+import { Icon } from "@ouvrage/ui/icon";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import {
     Table,
@@ -13,6 +14,7 @@ import {
     TableSkeleton,
 } from "@ouvrage/ui/table";
 import { LoadMore } from "@/components/common/load-more";
+import { AREA_ICONS } from "./area-icons";
 
 const COLUMN_COUNT = 2;
 const SKELETON_CELLS = [<Skeleton className="h-6 w-96 max-w-full" />, <Skeleton className="h-6 w-28" />];
@@ -37,7 +39,8 @@ export function EntryTable({
             <Table
                 aria-label={t("knowledge.ouvrage")}
                 aria-busy={!entries && !failed}
-                className="min-w-160 table-fixed border-t border-table-line"
+                stacked
+                className="table-fixed border-t border-table-line md:min-w-160"
             >
                 <TableHead>
                     <tr>
@@ -62,8 +65,11 @@ export function EntryTable({
                                     </span>
                                 </div>
                             </TableCell>
-                            <TableCell className="text-sm font-medium text-ink-soft">
-                                {t(`knowledge.areas.${area}`)}
+                            <TableCell className="text-sm font-medium text-ink-soft max-md:text-[13px] max-md:text-muted">
+                                <span className="flex items-center gap-2.5">
+                                    <Icon name={AREA_ICONS[area]} />
+                                    {t(`knowledge.areas.${area}`)}
+                                </span>
                             </TableCell>
                         </TableRow>
                     ))}

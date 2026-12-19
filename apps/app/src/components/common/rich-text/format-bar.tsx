@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/react/shortcuts";
@@ -13,10 +13,22 @@ import { askForLink, canLink, MARKS } from "./selection-menu";
 const LISTS = ["bullets", "numbers", "checklist", "quote"] as const;
 /** What the menu of a page turns a line into; the lists have buttons. */
 const TITLES: BlockName[] = ["text", "title", "heading", "subheading", "minor"];
-const buttonClass = "size-8 px-0";
+const buttonClass = "size-8 px-0 pointer-coarse:size-10";
 
-/** Always over a field people write in: how the text looks, and the lists. A `page` also has titles. */
-export function FormatBar({ editor, className }: { editor: Editor; className?: string }) {
+/**
+ * Always over a field people write in: how the text looks, and the lists. A `page` also has titles. On a phone it is
+ * one line that scrolls.
+ */
+export function FormatBar({
+    editor,
+    before,
+    className,
+}: {
+    editor: Editor;
+    /** Buttons that come first. */
+    before?: ReactNode;
+    className?: string;
+}) {
     const { t } = useTranslation();
     const titles = useRef<HTMLButtonElement>(null);
     const state = useEditorState({
@@ -38,10 +50,11 @@ export function FormatBar({ editor, className }: { editor: Editor; className?: s
             aria-label={t("editor.formatting")}
             onMouseDown={(event) => event.preventDefault()}
             className={cn(
-                "w-full shrink-0 flex-wrap rounded-none border-0 border-b border-table-line bg-transparent px-2 py-1 shadow-none",
+                "w-full shrink-0 flex-wrap max-md:flex-nowrap max-md:overflow-x-auto max-md:scrollbar-none max-md:*:shrink-0 rounded-none border-0 border-b border-table-line bg-transparent px-2 py-1 shadow-none",
                 className,
             )}
         >
+            {before}
             {title && (
                 <>
                     <Menu>

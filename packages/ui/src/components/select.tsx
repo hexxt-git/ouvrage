@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
-    Select,
+    Select as BaseSelect,
     SelectContent as BaseSelectContent,
     SelectItem as BaseSelectItem,
     SelectItemIcon as BaseSelectItemIcon,
@@ -8,16 +8,23 @@ import {
     SelectTrigger as BaseSelectTrigger,
     SelectValue,
     SelectValueIcon,
+    type SelectProps,
 } from "@ui-sdk/react/select";
 import { cn } from "../libs/cn";
-import { POPUP_GAP } from "../libs/popup";
+import { POPUP_GAP, sheetClass } from "../libs/popup";
 import { buttonClass } from "./button";
 import { Icon } from "./icon";
 import { controlClass } from "./input";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export { Select, SelectValue };
+export { SelectValue };
+
+export function Select<T = string, Multiple extends boolean | undefined = false>(
+    props: SelectProps<T, Multiple>,
+) {
+    return <BaseSelect<T, Multiple> presentation="auto" {...props} />;
+}
 
 export function SelectTrigger({
     className,
@@ -83,6 +90,7 @@ export function SelectContent({
                 "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle",
                 "data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0",
                 "motion-reduce:transition-none",
+                sheetClass,
                 className,
             )}
             {...props}
@@ -98,7 +106,7 @@ export function SelectItem({
     return (
         <BaseSelectItem
             className={cn(
-                "flex cursor-default items-center gap-2 min-h-9 rounded-button px-2.5 text-sm font-medium text-ink-soft",
+                "flex cursor-default items-center gap-2 min-h-9 in-sheet:min-h-12 in-sheet:text-[15px] rounded-button px-2.5 text-sm font-medium text-ink-soft",
                 "outline-none data-highlighted:bg-hover data-highlighted:text-ink data-selected:text-ink data-disabled:opacity-50",
                 className,
             )}

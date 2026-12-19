@@ -65,7 +65,9 @@ export function WorkspaceSettingsDialog({
                 setError(null);
             }}
         >
-            <DialogTrigger className={buttonClass("outline", "lg")}>{t("team.settings")}</DialogTrigger>
+            <DialogTrigger className={buttonClass("outline", "lg", "max-md:order-last max-md:w-full")}>
+                {t("team.settings")}
+            </DialogTrigger>
             <DialogBackdrop />
             <DialogContent>
                 <DialogTitle>{t("team.settings")}</DialogTitle>
