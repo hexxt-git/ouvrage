@@ -1,11 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import type { KnowledgeEntry } from "@ouvrage/shared";
 import { Skeleton } from "@ouvrage/ui/skeleton";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { BreadcrumbBar } from "@/components/shell/breadcrumb-bar";
 import { localeOf } from "@/i18n";
 import { useTRPC } from "@/trpc";
 import { Fact, Lede, Notice, Reading, ReadingSkeleton } from "./reading";
+
+export function EntryText({
+    entry: { confidence, summary, markdown },
+}: {
+    entry: Pick<KnowledgeEntry, "confidence" | "summary" | "markdown">;
+}) {
+    const { t } = useTranslation();
+    return (
+        <>
+            {confidence !== "confirmed" && <Notice>{t(`knowledge.confidence.${confidence}`)}</Notice>}
+            <Lede>{summary}</Lede>
+            <RichTextView page markdown={markdown} />
+        </>
+    );
+}
 
 /** One of the entries that come with Ouvrage, with what it was written from. */
 export function EntryPage({ id }: { id: string }) {
@@ -66,11 +82,7 @@ export function EntryPage({ id }: { id: string }) {
                         </>
                     }
                 >
-                    {entry.confidence !== "confirmed" && (
-                        <Notice>{t(`knowledge.confidence.${entry.confidence}`)}</Notice>
-                    )}
-                    <Lede>{entry.summary}</Lede>
-                    <RichTextView page markdown={entry.markdown} />
+                    <EntryText entry={entry} />
                 </Reading>
             )}
         </>

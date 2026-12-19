@@ -7,6 +7,7 @@ import {
     createRouter,
     RouterProvider,
 } from "@tanstack/react-router";
+import { PreviewProvider } from "@/components/common/preview";
 import type { TeamInvitation, TeamMember } from "@/components/team/team-table";
 import { documentHandlers } from "./documents";
 import { knowledgeHandlers } from "./knowledge";
@@ -17,7 +18,7 @@ import { tagHandlers } from "./tags";
 import { testTrpc } from "./trpc";
 
 const Content = createContext<ReactNode>(null);
-const Slot = () => useContext(Content);
+const Slot = () => <PreviewProvider>{useContext(Content)}</PreviewProvider>;
 
 /** A router that shows the story at every address, so links and `useNavigate` work without the routes. */
 function storyRouter(path: string) {

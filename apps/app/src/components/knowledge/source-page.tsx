@@ -108,7 +108,8 @@ export function SourcePage({
     );
 }
 
-function SourceText({ source }: { source: OpenSource }) {
+/** What the agent read in it, or where that is. */
+export function SourceText({ source }: { source: OpenSource }) {
     const { t } = useTranslation();
     const { readAgain, pending } = useReadAgain();
     const { id, file, status, summary, markdown, canRead } = source;

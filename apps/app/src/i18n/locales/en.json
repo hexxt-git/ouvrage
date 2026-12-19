@@ -1439,6 +1439,9 @@
             "company": "Company knowledge base"
         }
     },
+    "preview": {
+        "open": "Open in new page"
+    },
     "knowledge": {
         "subtitle": "Your company's files and notes, and the entries that come with Ouvrage.",
         "parts": "Parts of the knowledge base",

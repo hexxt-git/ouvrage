@@ -1443,6 +1443,9 @@
             "company": "Base documentaire de l'entreprise"
         }
     },
+    "preview": {
+        "open": "Ouvrir dans une nouvelle page"
+    },
     "knowledge": {
         "subtitle": "Les fichiers et notes de l'entreprise, et les fiches fournies avec Ouvrage.",
         "parts": "Parties de la base documentaire",

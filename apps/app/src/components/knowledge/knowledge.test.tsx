@@ -303,3 +303,22 @@ test("tags of knowledge lead to their page", async () => {
         ["/knowledge/company/s1", "_blank"],
     ]);
 });
+
+test("pressed, a file is shown over the page, with the way to its own", async () => {
+    show(
+        <RichTextView markdown="See [#Notes](knowledge:company/sample-kora-brief), [#Gone](knowledge:company/nope)" />,
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "#Notes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Notes from the visit to the Oran site" });
+    const page = within(dialog).getByRole("link", { name: "Open in new page" });
+    expect([page.getAttribute("href"), page.getAttribute("target")]).toEqual([
+        "/knowledge/company/sample-kora-brief",
+        "_blank",
+    ]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("link", { name: "#Gone" }));
+    expect(
+        await screen.findByRole("dialog", { name: "This file or note doesn't exist any more." }),
+    ).toBeTruthy();
+});

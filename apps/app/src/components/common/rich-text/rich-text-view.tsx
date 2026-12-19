@@ -1,10 +1,11 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useContext, type MouseEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/react";
-import { tagTarget } from "@ouvrage/shared";
+import { tagTarget, type TagTarget } from "@ouvrage/shared";
 import { cn } from "@ouvrage/ui/cn";
 import type { ImageAttrs } from "./image";
 import { markdownReader } from "./content";
+import { PreviewContext } from "./preview-context";
 import { StoredImage } from "./stored-image";
 
 type Drawing = {
@@ -18,56 +19,64 @@ type Drawing = {
     topHeading?: number;
 };
 
-/** Opens beside what is being read: an answer, a draft or a form would be lost otherwise. */
-function Linked({ href, links, children }: { href: string; links: boolean; children: ReactNode }) {
-    const target = tagTarget(href);
-    if (target?.type === "project" && links)
-        return (
-            <Link
-                to="/projects/$id"
-                params={{ id: target.id }}
-                target="_blank"
-                className="tag hover:underline"
-            >
-                {children}
-            </Link>
-        );
-    if (target?.type === "document" && links)
+/** To the page of what is tagged, beside what is being read: an answer, a draft or a form would be lost otherwise. */
+export function TargetLink({
+    target,
+    ...props
+}: {
+    target: TagTarget;
+    className?: string;
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+    children: ReactNode;
+}) {
+    if (target.type === "project")
+        return <Link to="/projects/$id" params={{ id: target.id }} target="_blank" {...props} />;
+    if (target.type === "document")
         return (
             <Link
                 to="/projects/$id/documents/$documentId"
                 params={{ id: target.projectId, documentId: target.id }}
                 target="_blank"
-                className="tag hover:underline"
-            >
-                {children}
-            </Link>
+                {...props}
+            />
         );
-    if (target?.type === "knowledge" && links) {
-        const [area, slug] = target.id.split("/");
+    if (target.type === "knowledge") {
         if (target.origin === "company")
-            return (
-                <Link
-                    to="/knowledge/company/$id"
-                    params={{ id: target.id }}
-                    target="_blank"
-                    className="tag hover:underline"
-                >
-                    {children}
-                </Link>
-            );
+            return <Link to="/knowledge/company/$id" params={{ id: target.id }} target="_blank" {...props} />;
+        const [area, slug] = target.id.split("/");
         if (area && slug)
             return (
                 <Link
                     to="/knowledge/ouvrage/$area/$slug"
                     params={{ area, slug }}
                     target="_blank"
-                    className="tag hover:underline"
-                >
-                    {children}
-                </Link>
+                    {...props}
+                />
             );
     }
+    return <span className={props.className}>{props.children}</span>;
+}
+
+/** A document, a file or an entry is shown over the page; pressed with a key held, it opens a page as any link does. */
+function Linked({ href, links, children }: { href: string; links: boolean; children: ReactNode }) {
+    const preview = useContext(PreviewContext);
+    const target = tagTarget(href);
+    if (target && links && target.type !== "person")
+        return (
+            <TargetLink
+                target={target}
+                className="tag hover:underline"
+                onClick={(event) => {
+                    const { metaKey, ctrlKey, shiftKey, altKey } = event;
+                    if (!preview || target.type === "project" || metaKey || ctrlKey || shiftKey || altKey)
+                        return;
+                    event.preventDefault();
+                    preview(target);
+                }}
+            >
+                {children}
+            </TargetLink>
+        );
     if (target) return <span className="tag">{children}</span>;
     return links && /^(https?|mailto):/i.test(href) ? (
         <a href={href} target="_blank" rel="noreferrer">

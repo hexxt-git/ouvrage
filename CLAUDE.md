@@ -421,7 +421,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   editor don't.
 - Fields people write prose in are `RichText` (`components/common/rich-text`), never `Textarea`: Markdown in and out, marks,
   `/` for lists, `@` for people, `#` for projects and documents (`tags.search`). Names, emails, numbers and searches stay
-  `Input`. With `page` (notes) it also takes titles and tables, and has the document editor's `BlockHandle`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Show such text with `RichTextView`, or
+  `Input`. With `page` (notes) it also takes titles and tables, and has the document editor's `BlockHandle`. A tag is a Markdown link with its own scheme (`packages/shared/src/tags.ts`). Pressed, a tag of a document, file or entry is shown
+  in a dialog over the page (`PreviewProvider`, `components/common/preview.tsx`), with "Open in new page". Show such text with `RichTextView`, or
   `RichTextLine` inside something that is pressed. The document editor uses the same menus. Its tests fill it with the agent's
   `setValue` or a paste: jsdom can't type into ProseMirror.
 - A sheet of paper is white in both themes: `paper` on it resets the colour tokens to their light values.
