@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
     DOCUMENTS_PAGE_SIZE,
     VERSION_AT_MOST_MS,
@@ -24,7 +25,6 @@ import type { Db } from "./db.js";
 import { deleteDocumentQuestions } from "./interviews.js";
 import { documentIssues, storeIssues } from "./issues.js";
 import { PROJECT_PEOPLE, UUID } from "./projects.js";
-import { beingRead } from "./reviews.js";
 
 type Row = {
     id: string;
@@ -259,6 +259,23 @@ export async function addMessages(db: Db, id: string, messages: AssistantMessage
     );
 }
 
+/** Says in the chat what the agent found by itself, in the place of its last such message if nobody spoke since. */
+export async function addNote(tx: Db, id: string, text: string) {
+    const note: AssistantMessage = {
+        id: randomUUID(),
+        from: "assistant",
+        text,
+        quote: null,
+        edits: [],
+        note: true,
+    };
+    await tx.query(
+        `UPDATE "document" SET "messages" =
+             (CASE WHEN "messages"->-1 ? 'note' THEN "messages" - -1 ELSE "messages" END) || $2::jsonb WHERE "id" = $1`,
+        [id, JSON.stringify([note])],
+    );
+}
+
 /** Null before the first answer. */
 export async function textAtLastAnswer(db: Db, id: string): Promise<string | null> {
     const [row]: { answeredText: string | null }[] = await db.query(
@@ -335,15 +352,10 @@ export async function findDocument(
             `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
                 d."details",
                 json_build_object('id', p."id", 'name', p."name", 'client', p."client") AS "project",
-                p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
-                CASE WHEN o."demo" OR p."archivedAt" IS NOT NULL OR d."status" = 'approved' THEN NULL
-                     WHEN ${beingRead("$3")} THEN 'reading'
-                     WHEN d."reviewedRevision" = d."revision" THEN 'done'
-                     WHEN d."reviewDueAt" IS NOT NULL THEN 'waiting' END AS "review"
+                p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read"
          FROM "document" d JOIN "project" p ON p."id" = d."projectId"
-         LEFT JOIN "organization_profile" o ON o."organizationId" = p."organizationId"
          WHERE d."id" = $1 AND p."organizationId" = $2`,
-            [id, organizationId, new Date()],
+            [id, organizationId],
         );
     if (!row) return null;
     const versions: DocumentVersion[] = await db.query(

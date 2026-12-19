@@ -88,28 +88,33 @@ export function CardLink({
     );
 }
 
+/** What the rows of a list start with. */
+const LEADS = {
+    person: <Skeleton className="size-9 rounded-full" />,
+    document: <Skeleton className="h-10 w-8" />,
+    issue: <Skeleton className="h-10 w-1.5" />,
+    none: null,
+};
+type Lead = keyof typeof LEADS;
+
 /** A `CardList` still loading. */
-export function CardListSkeleton() {
+export function CardListSkeleton({ lead }: { lead: Lead }) {
     return (
         <Loading className="max-h-96 min-h-0 flex-1 overflow-hidden border-t border-table-line xl:max-h-none">
-            <CardRowSkeletons count={6} />
+            <CardRowSkeletons count={6} lead={lead} />
         </Loading>
     );
 }
 
-export function CardRowSkeletons({ count }: { count: number }) {
+export function CardRowSkeletons({ count, lead }: { count: number; lead: Lead }) {
     return Array.from({ length: count }, (_, index) => (
         <div
             key={index}
             aria-hidden="true"
             className="flex h-17.75 items-center gap-3.5 border-b border-table-line px-5.5 last:border-b-0"
         >
-            <Skeleton className="size-9 rounded-full" />
-            <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="w-2/5" />
-                <Skeleton className="h-3.5 w-3/5" />
-            </div>
-            <Skeleton className="h-3.5 w-12" />
+            {LEADS[lead]}
+            <Skeleton className="h-6 w-3/5" />
         </div>
     ));
 }

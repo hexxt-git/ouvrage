@@ -52,7 +52,7 @@ export function RecentDocuments({
                 ))}
             </FilterTabs>
             {!found ? (
-                <CardListSkeleton />
+                <CardListSkeleton lead="document" />
             ) : found.length ? (
                 <CardList>
                     {found.map((document) => (

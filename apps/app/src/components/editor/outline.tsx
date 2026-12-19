@@ -14,7 +14,7 @@ import { foldAll, foldsOf, sectionBy, toggleSection, unfoldAt } from "./folds";
 import { blocksIn, placeOfBlock } from "./outline-blocks";
 import { reviewOf } from "./review";
 
-const INDENTS = ["ps-1", "ps-1", "ps-5", "ps-9"];
+const INDENTS = ["", "", "ps-3", "ps-6"];
 /** Past this many marks only those of the main sections are drawn. */
 const MARKS_MAX = 28;
 const MARKS: Record<ReviewCategory, string> = {
@@ -124,16 +124,16 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
             {/* Never display: none, or the keyboard couldn't open it. */}
             <nav
                 aria-label={t("editor.outline")}
-                className="pointer-events-none absolute start-0 top-1/2 max-h-[80vh] w-72 -translate-y-1/2 overflow-y-auto rounded-card border border-edge bg-surface shadow-float px-2 py-2.5 opacity-0 transition-opacity duration-100 group-focus-within/outline:pointer-events-auto group-focus-within/outline:opacity-100 group-hover/outline:pointer-events-auto group-hover/outline:opacity-100 motion-reduce:transition-none"
+                className="pointer-events-none absolute start-0 top-1/2 max-h-[80vh] w-66 -translate-y-1/2 overflow-y-auto rounded-card border border-edge bg-surface shadow-float p-1.5 opacity-0 transition-opacity duration-100 group-focus-within/outline:pointer-events-auto group-focus-within/outline:opacity-100 group-hover/outline:pointer-events-auto group-hover/outline:opacity-100 motion-reduce:transition-none"
             >
                 {foldable && (
-                    <div className="flex items-center justify-between ps-3 pb-1 font-display text-[13px] font-semibold text-muted">
+                    <div className="flex items-center justify-between ps-2 font-display text-xs font-semibold text-muted">
                         {t("editor.outline")}
                         <IconButton
                             icon="chevron-down"
                             iconClassName={cn(anyShut && "-rotate-90")}
                             label={t(anyShut ? "editor.folds.openAll" : "editor.folds.closeAll")}
-                            className="size-8"
+                            className="size-6"
                             onClick={() => foldAll(editor, !anyShut)}
                         />
                     </div>
@@ -145,7 +145,7 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                             <li key={id} className={INDENTS[level - 1]}>
                                 <div
                                     className={cn(
-                                        "flex items-center rounded-button transition-colors hover:bg-hover",
+                                        "flex items-center rounded-md transition-colors hover:bg-hover",
                                         id === reading && "bg-brand/45 hover:bg-brand/45",
                                     )}
                                 >
@@ -156,12 +156,12 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                                                 name,
                                             })}
                                             onClick={() => toggleSection(editor, id)}
-                                            className="flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="flex h-6 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <Icon
                                                 name="chevron-down"
                                                 className={cn(
-                                                    "size-3.5 transition-transform",
+                                                    "size-3 transition-transform",
                                                     shut && "-rotate-90",
                                                 )}
                                             />
@@ -178,7 +178,7 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                                         }}
                                         title={text}
                                         className={cn(
-                                            "flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-button pe-2 ps-1 text-start text-sm leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-ink",
+                                            "flex h-6 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md pe-1.5 text-start text-[13px] leading-4.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-ink",
                                             level > 2
                                                 ? "font-medium text-ink-soft"
                                                 : "font-semibold text-ink",
@@ -190,15 +190,17 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                                                 <span className="sr-only">
                                                     {t("editor.issues", { count: left.length })}
                                                 </span>
-                                                {left.map((issue) => (
-                                                    <CategoryMark key={issue.id} category={issue.category} />
-                                                ))}
+                                                {[...new Set(left.map(({ category }) => category))].map(
+                                                    (category) => (
+                                                        <CategoryMark key={category} category={category} />
+                                                    ),
+                                                )}
                                             </span>
                                         )}
                                     </BaseButton>
                                 </div>
                                 {blocks.length > 0 && (
-                                    <ul className="ps-5 pb-1.5">
+                                    <ul className="ps-5">
                                         {blocks.map(({ at, kind, text }) => (
                                             <li key={at}>
                                                 <BaseButton
@@ -207,11 +209,11 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: RefObj
                                                         if (detail) currentTarget.blur();
                                                     }}
                                                     title={text}
-                                                    className="flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-start text-[13px] font-medium text-muted outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="flex h-5 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-sm pe-1.5 text-start text-xs font-medium text-muted outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <Icon
                                                         name={KINDS[kind].icon}
-                                                        className="size-3.5 shrink-0"
+                                                        className="size-3 shrink-0"
                                                     />
                                                     <span className="min-w-0 flex-1 truncate">
                                                         {text || t(`editor.blocks.${kind}`)}

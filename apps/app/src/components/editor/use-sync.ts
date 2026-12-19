@@ -78,7 +78,6 @@ export function useSync(editor: Editor, { id, markdown, revision, status }: Docu
                               markdown: sent,
                               revision: answer.revision,
                               updatedAt: answer.updatedAt,
-                              review: document.review && "waiting",
                           }
                         : {},
                 );

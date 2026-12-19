@@ -20,7 +20,7 @@ export function RecentActivity() {
             action={<CardLink to="/logs">{t("overview.viewLogs")}</CardLink>}
         >
             {logs.isPending ? (
-                <CardListSkeleton />
+                <CardListSkeleton lead="person" />
             ) : shown.length ? (
                 <CardList>
                     {shown.map((entry) => (

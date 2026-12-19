@@ -14,51 +14,26 @@ type Props = { desk: Desk; /** An issue was opened in the text. */ onOpen?: () =
 const rowClass =
     "flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-button px-2 text-start text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-hover";
 
-/** What is left to settle and how far the review is, over where one writes. It stays open until it is folded. */
+/** What is left to settle, over where one writes. It stays open until it is folded. */
 export function ChatIssues({ desk, onOpen }: Props) {
     const { t } = useTranslation();
-    const { document, checking, check, issuesOpen } = desk;
+    const { issuesOpen } = desk;
     const [list, setList] = useChatList();
     const dismissed = useDismissed(desk);
     const listed = issuesOpen > 0 || dismissed.length > 0;
-    if (!listed && !document.review) return null;
+    if (!listed) return null;
     return (
         <Collapsible
-            open={list === "issues" && listed}
+            open={list === "issues"}
             onOpenChange={(next) => setList(next ? "issues" : null)}
-            disabled={!listed}
             role="region"
             aria-label={t("editor.issuesTab")}
             className="border-b border-table-line"
         >
-            <div className="flex h-10.5 items-center gap-1 pe-1.5">
+            <div className="flex h-10.5 items-center">
                 <CollapsibleTrigger className="h-full shrink-0 rounded-none rounded-ss-card ps-3.5 pe-2.5 font-semibold text-ink tabular-nums focus-visible:ring-inset">
                     {t("editor.issues", { count: issuesOpen })}
                 </CollapsibleTrigger>
-                {document.review && (
-                    <>
-                        {/* Seen only while something is going on: otherwise the button says enough. */}
-                        <p
-                            role="status"
-                            className={cn(
-                                "min-w-0 truncate font-display text-[13px] font-medium text-muted",
-                                !checking && "sr-only",
-                            )}
-                        >
-                            {t(`editor.review.${checking ? "reading" : document.review}`)}
-                        </p>
-                        <Button
-                            variant="ghost"
-                            disabled={checking}
-                            focusableWhenDisabled
-                            title={t(`editor.review.${checking ? "reading" : document.review}`)}
-                            onClick={() => void check()}
-                            className="ms-auto h-8 shrink-0 px-2.5 text-[13px] tracking-normal"
-                        >
-                            {t("editor.review.check")}
-                        </Button>
-                    </>
-                )}
             </div>
             <CollapsiblePanel>
                 <List desk={desk} onOpen={onOpen} dismissed={dismissed} />

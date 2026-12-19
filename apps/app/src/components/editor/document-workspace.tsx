@@ -4,6 +4,8 @@ import { Button } from "@ouvrage/ui/button";
 import { IconButton } from "@ouvrage/ui/icon-button";
 import { requestKey, unsent } from "@/libs/unsent";
 import { Resizable, ResizableHandle, ResizablePanel } from "@ouvrage/ui/resizable";
+import { Skeleton } from "@ouvrage/ui/skeleton";
+import { Loading } from "@/components/common/loading";
 import { AssistantPanel } from "./assistant-panel";
 import { DocumentColumn } from "./document-column";
 import { DetailsStrip } from "./document-details";
@@ -12,6 +14,10 @@ import { FindBar } from "./find-bar";
 import { Outline } from "./outline";
 import { useReview } from "./review";
 import type { Desk } from "./use-desk";
+
+const CHAT = { id: "document-chat", defaultSize: 32, minSize: "300px", maxSize: 50 } as const;
+const TEXT = { id: "document-text", minSize: 40 } as const;
+const stripClass = "flex h-11.5 shrink-0 items-center gap-1 border-b border-table-line bg-raised px-2.5";
 
 /** The chat, then the document under its settings. Issues and proposed changes are in the text itself. */
 export function DocumentWorkspace({ desk }: { desk: Desk }) {
@@ -28,19 +34,13 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
         <div className="relative flex min-h-0 flex-1">
             <Resizable autoSaveId="document" className="flex-1">
                 {chat.beside && (
-                    <ResizablePanel
-                        id="document-chat"
-                        defaultSize={32}
-                        minSize="300px"
-                        maxSize={50}
-                        className="flex flex-col"
-                    >
+                    <ResizablePanel {...CHAT} className="flex flex-col">
                         <AssistantPanel desk={desk} />
                     </ResizablePanel>
                 )}
                 {chat.beside && <ResizableHandle aria-label={t("editor.resizeChat")} />}
-                <ResizablePanel id="document-text" minSize={40} className="flex flex-col">
-                    <div className="flex h-11.5 shrink-0 items-center gap-1 border-b border-table-line bg-raised px-2.5">
+                <ResizablePanel {...TEXT} className="flex flex-col">
+                    <div className={stripClass}>
                         <IconButton
                             icon="chat"
                             iconClassName="size-5"
@@ -83,5 +83,37 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                 </div>
             )}
         </div>
+    );
+}
+
+/** The same two panels, as wide as they were left, while the document is on its way. */
+export function WorkspaceSkeleton() {
+    const { t } = useTranslation();
+    const { beside } = useChat(false);
+    return (
+        <Loading className="-mx-7 -mb-7 flex min-h-0 flex-1">
+            <Resizable autoSaveId="document" className="flex-1">
+                {beside && (
+                    <ResizablePanel {...CHAT} className="flex flex-col gap-5 p-4">
+                        <Skeleton className="h-14 w-3/5 self-end rounded-card" />
+                        <Skeleton className="h-40 w-11/12 rounded-card" />
+                        <Skeleton className="mt-auto h-14 rounded-card" />
+                    </ResizablePanel>
+                )}
+                {beside && <ResizableHandle aria-label={t("editor.resizeChat")} />}
+                <ResizablePanel {...TEXT} className="@container-[size] flex flex-col">
+                    <div className={stripClass}>
+                        <Skeleton className="ms-1.5 h-6 w-2/3" />
+                    </div>
+                    <div className="ms-[max(3rem,calc(50%-29rem))] flex max-w-232 flex-col gap-4 overflow-hidden ps-18 pe-14 pt-11 max-md:ms-0 @max-3xl:pe-8">
+                        <Skeleton className="mb-5 h-12 w-3/4" />
+                        <Skeleton className="h-8 w-2/5" />
+                        <Skeleton className="mb-5 h-28" />
+                        <Skeleton className="h-8 w-1/3" />
+                        <Skeleton className="h-40" />
+                    </div>
+                </ResizablePanel>
+            </Resizable>
+        </Loading>
     );
 }

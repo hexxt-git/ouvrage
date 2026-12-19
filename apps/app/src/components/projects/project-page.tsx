@@ -202,20 +202,18 @@ function ProjectPageSkeleton() {
             <div className={columnsClass}>
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-panel border border-line">
                     <div className="flex h-13.5 shrink-0 items-center bg-strip px-5.5">
-                        <Skeleton className="h-5 w-64" />
+                        <Skeleton className="h-6 w-64" />
                     </div>
-                    <CardRowSkeletons count={4} />
+                    <CardRowSkeletons count={5} lead="document" />
                 </div>
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-panel border border-line">
                     <div className="flex h-13.5 shrink-0 items-center px-5.5">
-                        <Skeleton className="h-5 w-40" />
+                        <Skeleton className="h-6 w-40" />
                     </div>
-                    <div className="flex flex-col gap-3 border-t border-table-line p-5.5">
-                        <Skeleton className="h-3.5 w-28" />
-                        <Skeleton className="w-full" />
-                        <Skeleton className="w-4/5" />
-                        <Skeleton className="mt-4 h-3.5 w-20" />
-                        <Skeleton className="w-36" />
+                    <div className="flex flex-col gap-5 border-t border-table-line p-5.5">
+                        <Skeleton className="h-24" />
+                        <Skeleton className="h-10 w-1/2" />
+                        <Skeleton className="h-36" />
                     </div>
                 </div>
             </div>

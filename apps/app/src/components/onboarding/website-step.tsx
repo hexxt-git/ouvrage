@@ -86,10 +86,7 @@ function Site({ address }: { address: string | null }) {
                     ) : (
                         <>
                             <Skeleton className="size-8 rounded-control" />
-                            <div className="flex flex-col gap-2">
-                                <Skeleton className="w-56" />
-                                <Skeleton className="h-3 w-32" />
-                            </div>
+                            <Skeleton className="h-6 w-56" />
                         </>
                     )}
                 </div>

@@ -124,9 +124,8 @@ function RecentProjectsSkeleton() {
     return (
         <Loading className="mt-1 flex w-full flex-col gap-0.5 ps-3.5">
             {["w-28", "w-24", "w-30"].map((width) => (
-                <div key={width} className="flex h-7.5 items-center gap-2 px-2">
-                    <Skeleton className="size-4" />
-                    <Skeleton className={cn("h-3.5", width)} />
+                <div key={width} className="flex h-7.5 items-center px-2">
+                    <Skeleton className={cn("h-5", width)} />
                 </div>
             ))}
         </Loading>

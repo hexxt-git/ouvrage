@@ -29,11 +29,11 @@ const cellClass = "h-12 text-sm";
 const SKELETON_CELLS = [
     <div className="flex items-center gap-2.5">
         <Skeleton className="size-7 rounded-full" />
-        <Skeleton className="w-32" />
+        <Skeleton className="h-5 w-32" />
     </div>,
-    <Skeleton className="w-3/5" />,
+    <Skeleton className="h-5 w-3/5" />,
     <Skeleton className="h-6 w-20 rounded-full" />,
-    <Skeleton className="w-36" />,
+    <Skeleton className="h-5 w-36" />,
 ];
 
 /** Everything that happened in the workspace, newest first, loading further back as it scrolls. */

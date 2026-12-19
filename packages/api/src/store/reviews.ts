@@ -1,7 +1,6 @@
 import type { DataSource, QueryRunner } from "typeorm";
 import type { AssistantMessage, DocumentKind, DocumentSettings, DocumentStatus } from "@ouvrage/shared";
 import type { Db } from "./db.js";
-import { UUID } from "./projects.js";
 
 /** A text is read once nobody has changed it for this long, */
 export const REVIEW_REST_MS = 4_000;
@@ -27,26 +26,6 @@ export async function setReviewDue(db: Db, documentId: string, soon: boolean) {
          WHERE "id" = $1 AND "reviewedRevision" IS DISTINCT FROM "revision"`,
         [documentId, soon ? new Date() : null],
     );
-}
-
-/** Due now and read whole, even if this very text was read already; "locked" where nothing is read any more. */
-export async function forceReview(db: Db, organizationId: string, documentId: string) {
-    const [row]: { locked: boolean }[] = UUID.test(documentId)
-        ? await db.query(
-              `SELECT d."status" = 'approved' OR p."archivedAt" IS NOT NULL AS "locked"
-               FROM "document" d JOIN "project" p ON p."id" = d."projectId"
-               WHERE d."id" = $1 AND p."organizationId" = $2 FOR UPDATE OF d`,
-              [documentId, organizationId],
-          )
-        : [];
-    if (!row) return "notFound";
-    if (row.locked) return "locked";
-    await db.query(
-        `UPDATE "document" SET "reviewDueAt" = $2, "reviewedRevision" = NULL, "reviewedText" = NULL
-         WHERE "id" = $1`,
-        [documentId, new Date()],
-    );
-    return true;
 }
 
 const CLAIMABLE = `d."reviewDueAt" IS NOT NULL AND ${DUE} <= $1 AND d."status" <> 'approved' AND p."archivedAt" IS NULL
@@ -152,10 +131,3 @@ export async function postponeReview(db: Db, id: string, revision: number) {
         new Date(Date.now() + REVIEW_RETRY_MS),
     ]);
 }
-
-/** Whether document `d` is being read right now: someone holds its lock, and it is still due at `now`. */
-export const beingRead = (now: string) => `(d."reviewDueAt" IS NOT NULL AND ${DUE} <= ${now} AND EXISTS (
-    SELECT 1 FROM pg_locks l
-    WHERE l."locktype" = 'advisory' AND l."objsubid" = 1 AND l."granted"
-      AND l."database" = (SELECT "oid" FROM pg_database WHERE "datname" = current_database())
-      AND (l."classid"::bigint << 32 | l."objid"::bigint) = ${LOCK}))`;

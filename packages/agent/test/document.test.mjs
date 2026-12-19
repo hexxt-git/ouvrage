@@ -191,7 +191,10 @@ const finding = (more = {}) => ({
     against: null,
     ...more,
 });
-const report = (...findings) => ({ tool: "report_issues", given: { findings } });
+const report = (...findings) => ({
+    tool: "report_issues",
+    given: { findings, message: "Les délais se contredisent." },
+});
 
 test("findings quote the document as it is written, and say where", async () => {
     const { agent } = playing(
@@ -210,8 +213,9 @@ test("findings quote the document as it is written, and say where", async () => 
             }),
         ),
     );
-    const { found } = await agent.review(reviewing());
+    const { found, note } = await agent.review(reviewing());
     const [first, second, third] = found;
+    assert.equal(note, "Les délais se contredisent.");
     assert.equal(first.quote, "sous 4\u00a0mois");
     assert.equal(second.section, "2. Calendrier");
     assert.deepEqual(second.against, {
@@ -257,13 +261,14 @@ test("what people dismissed doesn't come back, nor the same passage twice", asyn
     assert.equal(found.length, 1);
 });
 
-test("while people write, it finds no fault with its own words that they accepted", async () => {
+test("while people write, it finds no fault with its own words that they accepted, but a contradiction", async () => {
     const accepted = ["Le fournisseur livre **60 camions** à Blida, sous 4 mois."];
     const issues = [{ ...finding(), id: "i1", dismissed: false, quote: "ailleurs", summary: "x" }];
-    const review = async (more) =>
-        (await playing(report(finding())).agent.review(reviewing({ accepted, issues, ...more }))).found
-            .length;
+    const review = async (more, category = "ambiguity") =>
+        (await playing(report(finding({ category }))).agent.review(reviewing({ accepted, issues, ...more })))
+            .found.length;
     assert.equal(await review({ quick: true }), 0);
+    assert.equal(await review({ quick: true }, "contradiction"), 1);
     assert.equal(await review({ quick: false }), 1, "a whole reading may");
 });
 

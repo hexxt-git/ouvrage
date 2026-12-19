@@ -15,13 +15,7 @@ import {
 import { LoadMore } from "@/components/common/load-more";
 
 const COLUMN_COUNT = 2;
-const SKELETON_CELLS = [
-    <div className="flex flex-col gap-2">
-        <Skeleton className="w-64" />
-        <Skeleton className="h-3.5 w-120 max-w-full" />
-    </div>,
-    <Skeleton className="w-28" />,
-];
+const SKELETON_CELLS = [<Skeleton className="h-6 w-96 max-w-full" />, <Skeleton className="h-6 w-28" />];
 
 /** The entries that come with Ouvrage. */
 export function EntryTable({
@@ -75,7 +69,7 @@ export function EntryTable({
                     ))}
                     {more && <LoadMore row loaded={entries?.length ?? 0} onReach={more.load} />}
                     {more?.loading && <TableSkeleton rows={2} cells={SKELETON_CELLS} />}
-                    {!entries && !failed && <TableSkeleton rows={6} cells={SKELETON_CELLS} />}
+                    {!entries && !failed && <TableSkeleton rows={8} cells={SKELETON_CELLS} />}
                     {(failed || entries?.length === 0) && (
                         <TableEmpty colSpan={COLUMN_COUNT}>
                             {t(

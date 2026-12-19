@@ -472,42 +472,6 @@ test("the document is made into a file, one at a time, and a failure says so", a
     clicked.mockRestore();
 });
 
-test("it says how far the review is, and an edit puts it behind", async () => {
-    show(documentHandlers({ pace: 1, change: (document) => ({ ...document, review: "done" }) }));
-    await text();
-    expect(await screen.findByText("The text was checked after the last edit.")).toBeTruthy();
-    await fixFirst();
-    expect(
-        await screen.findByText("The latest edits haven't been checked yet.", undefined, { timeout: 3000 }),
-    ).toBeTruthy();
-});
-
-test("a check can be asked for, of what is on the screen", async () => {
-    const handlers = documentHandlers({
-        pace: 1,
-        change: (document) => ({ ...document, review: "done" }),
-    });
-    const calls: string[] = [];
-    show({
-        ...handlers,
-        "documents.save": (input: unknown) => {
-            calls.push("save");
-            return handlers["documents.save"](input);
-        },
-        "documents.check": (input: unknown) => {
-            calls.push("check");
-            handlers["documents.check"](input);
-        },
-    });
-    await text();
-    await fixFirst();
-    const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Check now" });
-    await userEvent.click(button);
-    expect(await screen.findByText("Checking the text…")).toBeTruthy();
-    await waitFor(() => expect(calls).toEqual(["save", "check"]));
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-});
-
 test("an assistant that is off says so, without offering to ask again", async () => {
     show({
         ...documentHandlers({ pace: 1 }),

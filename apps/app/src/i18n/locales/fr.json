@@ -1289,12 +1289,6 @@
         "exporting": "Préparation…",
         "exportFailed": "Le fichier n'a pas pu être créé. Réessayez dans un instant.",
         "askOff": "L'assistant n'est pas disponible pour le moment.",
-        "review": {
-            "waiting": "Les dernières modifications n'ont pas encore été vérifiées.",
-            "reading": "Vérification du texte…",
-            "done": "Le texte a été vérifié après la dernière modification.",
-            "check": "Vérifier"
-        },
         "openLink": "Ouvrir le lien",
         "editLink": "Modifier le lien",
         "blocksSelected_one": "{{count}} bloc",

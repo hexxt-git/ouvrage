@@ -1285,12 +1285,6 @@
         "exporting": "Preparing…",
         "exportFailed": "The file could not be made. Try again in a moment.",
         "askOff": "The assistant isn't available at the moment.",
-        "review": {
-            "waiting": "The latest edits haven't been checked yet.",
-            "reading": "Checking the text…",
-            "done": "The text was checked after the last edit.",
-            "check": "Check now"
-        },
         "openLink": "Open the link",
         "editLink": "Edit the link",
         "blocksSelected_one": "{{count}} block",

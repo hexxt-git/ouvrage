@@ -96,10 +96,7 @@ const Rows = () => (
         {["w-40", "w-52"].map((width) => (
             <div key={width} className={rowClass}>
                 <Skeleton className="h-10 w-8" />
-                <span className="flex flex-col gap-2">
-                    <Skeleton className={width} />
-                    <Skeleton className="h-3.5 w-32" />
-                </span>
+                <Skeleton className={cn("h-6", width)} />
             </div>
         ))}
     </div>

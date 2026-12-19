@@ -25,9 +25,6 @@ import { useAssistant, useDocumentActions, type Question } from "./use-document"
 import { useQuestions } from "./use-questions";
 import { useSync } from "./use-sync";
 
-/** A check shorter than this isn't worth a word. */
-const CHECK_UNSEEN_MS = 4000;
-
 /** One open document and all that is done to it. */
 export function useDesk(document: DocumentDetails) {
     const { t } = useTranslation();
@@ -51,7 +48,7 @@ export function useDesk(document: DocumentDetails) {
     useRememberedFolds(editor, id);
     useImageUploads();
     const saving = useSync(editor, document);
-    const { dismissIssue, check, settleEdits, ...actions } = useDocumentActions(id);
+    const { dismissIssue, settleEdits, ...actions } = useDocumentActions(id);
     const assistant = useAssistant(editor, id, saving, settleEdits);
     const [, setList] = useChatList();
     const questions = useQuestions(id, () => setList("questions"));
@@ -92,19 +89,6 @@ export function useDesk(document: DocumentDetails) {
 
     const review = useReview(editor);
 
-    const reading = document.review === "reading";
-    const [asked, setAsked] = useState(false);
-    const [late, setLate] = useState(false);
-    useEffect(() => {
-        if (!reading) return;
-        const timer = setTimeout(() => setLate(true), CHECK_UNSEEN_MS);
-        return () => {
-            clearTimeout(timer);
-            setLate(false);
-            setAsked(false);
-        };
-    }, [reading]);
-
     return {
         ...actions,
         issuesOpen: review.open.length + new Set(proposedIn(review).map(({ issue }) => issue.id)).size,
@@ -112,15 +96,6 @@ export function useDesk(document: DocumentDetails) {
         editor,
         editable,
         saving,
-        /** Worth saying: asked for, or long. The short checks while one writes go unseen. */
-        checking: check.isPending || (reading && (asked || late)),
-        /** Has the review read the text now. */
-        async check() {
-            // It must read what is on the screen.
-            await saving.flush();
-            setAsked(true);
-            check.mutate({ id });
-        },
         answering: assistant.answering,
         stop: assistant.stop,
         settleEdits: assistant.settleEdits,

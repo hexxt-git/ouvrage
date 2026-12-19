@@ -22,7 +22,7 @@ const OTHERS_MAX = 240_000;
 
 const SYSTEM_PROMPT = `${IDENTITY}
 
-Right now nobody asks you anything: people are writing, and you read along to keep the list of issues true. Nobody sees what you write: only call the tools, and stop. Doing nothing is right when nothing changed for the list.
+Right now nobody asks you anything: people are writing, and you read along to keep the list of issues true. What you write outside the tools is not seen: only call them, and stop. Doing nothing is right when nothing changed for the list.
 
 # The list of issues
 
@@ -129,10 +129,13 @@ export async function reviewDocument(
             return "You ran out of room. Call `report_issues` now with what you found, or stop if there is nothing.";
         },
     });
-    // What it wrote itself and people accepted is settled: finding fault with it at once would never end.
+    // What it wrote itself and people accepted is settled, unless it contradicts something: finding fault with it at
+    // once would never end.
     if (quick) {
         const own = (input.accepted ?? []).flatMap((text) => text.split("\n").map(plain));
-        changes.found = changes.found.filter(({ quote }) => !quote || locate(own, quote) === null);
+        changes.found = changes.found.filter(
+            ({ category, quote }) => category === "contradiction" || !quote || locate(own, quote) === null,
+        );
     }
     return changes;
 }

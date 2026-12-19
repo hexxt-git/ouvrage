@@ -84,20 +84,14 @@ type Confirm =
     | { kind: "leave" }
     | { kind: "revoke"; invitation: TeamInvitation };
 
-const twoLines = (
-    <div className="flex flex-col gap-2">
-        <Skeleton className="w-32" />
-        <Skeleton className="h-3.5 w-48" />
-    </div>
-);
 const SKELETON_CELLS = [
     <div className="flex items-center gap-3.5">
         <Skeleton className="size-11 rounded-full" />
-        {twoLines}
+        <Skeleton className="h-6 w-48" />
     </div>,
-    twoLines,
+    <Skeleton className="h-6 w-40" />,
     <Skeleton className="h-7 w-18 rounded-full" />,
-    <Skeleton className="w-24" />,
+    <Skeleton className="h-6 w-24" />,
     null,
 ];
 

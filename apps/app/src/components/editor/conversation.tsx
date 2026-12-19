@@ -79,6 +79,21 @@ export function Conversation({
         toTop(list.current!, list.current!.querySelector("[data-last]"), arrived.current);
         arrived.current = true;
     }, [asking]);
+    /** What it says by itself comes under the last answer, which may fill the view. */
+    const note = messages.at(-1)?.note ? messages.at(-1)!.id : undefined;
+    const seen = useRef(note);
+    useEffect(() => {
+        if (!note || note === seen.current) return;
+        // The list of issues under it grows at the same time, and takes some of the height.
+        const timer = setTimeout(() => {
+            seen.current = note;
+            list.current!.querySelector("[data-note]")?.scrollIntoView({
+                block: "nearest",
+                behavior: "smooth",
+            });
+        }, 200);
+        return () => clearTimeout(timer);
+    }, [note]);
     const draw = (message: AssistantMessage) =>
         message.from === "person" ? (
             <Asked
@@ -93,6 +108,7 @@ export function Conversation({
                 key={message.id}
                 desk={desk}
                 message={message}
+                latest={message.id === note}
                 onSettle={onSettle}
                 questions={questions}
             />
@@ -212,15 +228,21 @@ const Asked = ({
 const Answer = ({
     desk,
     message: { text, edits, steps = [], asked = [], actions = [], comparison },
+    latest = false,
     onSettle,
     questions,
 }: {
     desk: Desk;
     message: Pick<AssistantMessage, "text" | "edits" | "steps" | "asked" | "actions" | "comparison">;
+    /** The last word, that nobody asked for. */
+    latest?: boolean;
     onSettle: Settle;
     questions: Questions | null;
 }) => (
-    <div className="flex w-full max-w-[94%] shrink-0 flex-col items-start gap-2.5 self-start">
+    <div
+        data-note={latest ? "" : undefined}
+        className="flex w-full max-w-[94%] shrink-0 flex-col items-start gap-2.5 self-start"
+    >
         <LookUps steps={steps} />
         <ProposedChanges editor={desk.editor} edits={edits} onSettle={onSettle} />
         {text && (

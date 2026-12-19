@@ -27,6 +27,8 @@ export type IssueChanges = {
     found: FoundIssue[];
     /** The ids of those that are settled. */
     cleared: string[];
+    /** What to tell people in the chat about what was found, when nobody asked. */
+    note?: string;
 };
 
 /** Another document of the project, to hold a passage against. */
@@ -204,6 +206,12 @@ export function issueTools(
         description: "Add every issue you found to the list, in one call, the most serious first.",
         prepareArguments: trimKeys,
         parameters: Type.Object({
+            ...(onReported && {
+                message: Type.String({
+                    description:
+                        "What you tell people in the chat, in the language of the document: one or two plain sentences that sum up what you found and why it matters, the most serious first, sections named by their heading. Don't list everything, don't count, don't greet, offer nothing. If you call this again, the whole message again.",
+                }),
+            }),
             findings: Type.Array(
                 Type.Object({
                     category: Type.String({ description: REVIEW_CATEGORIES.join(", ") }),
@@ -224,8 +232,10 @@ export function issueTools(
                 }),
             ),
         }),
-        execute: async (_, { findings }) => {
+        execute: async (_, { findings, ...given }) => {
             reports++;
+            const message = "message" in given && String(given.message).trim();
+            if (message) changes.note = settle(message);
             const wrong: string[] = [];
             for (const written of findings as Written[]) {
                 try {

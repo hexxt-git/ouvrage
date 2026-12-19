@@ -6,7 +6,6 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { cn } from "../libs/cn";
 import { slidingClass } from "./segmented-control";
-import { Skeleton } from "./skeleton";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -65,7 +64,7 @@ export function FilterTab({
             {...props}
         >
             {children}
-            {count === null && <Skeleton className="h-3 w-2.5 bg-current/20" />}
+            {count === null && <span aria-hidden="true" className="w-2.5" />}
             {typeof count === "number" && (
                 <span className="text-[13px] text-muted tabular-nums transition-colors duration-200 group-data-checked/tab:text-surface/65">
                     {count}

@@ -229,7 +229,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
 - A document's details (`packages/shared/src/details.ts`): client, who does the work, procedure, dates, signatories; which ones
   depends on its kind. The assistant, the review and the exports use them; the budget never goes in the text.
 - The chat and the checks are one agent (the user's call), with one list of issues (`packages/agent/src/tools/issues.ts`):
-  `assist` answers, `review` reads along and never writes to anyone. Both know the list, what was said and what changed
+  `assist` answers, `review` reads along. When it finds something new it says so in the chat in a sentence or two (`addNote`, the
+  user's call), in the place of its last such message if nobody spoke since; there is no status and no button for it. Both know the list, what was said and what changed
   (`answeredText`, `reviewedText`), and both change the list through `changeIssues`. Asked whether a document is good, it marks
   the text and replies in a sentence or two. An issue only says what is wrong: it holds no fix (the user's call; `document_issue.suggestion`
   is an unused column). "Fix with assistant" asks the assistant (`issue` in `documents.ask`); a change says which issues it settles
@@ -238,11 +239,11 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   a quick check may only clear one by quoting words that changed. Both are also told what the interview settled (`preparedFor`).
 - Review: every change of a document's text calls `scheduleReview(tx, id)` in its transaction. `reviewDueAt` is the latest
   moment; four seconds' rest brings it forward. A text read before is read without thinking (2 seconds instead of 14); the first
-  reading and "Check now" think. A claim is an advisory lock on one connection: store only through its `runner`.
+  reading thinks. A claim is an advisory lock on one connection: store only through its `runner`.
   Whether an issue is open is decided only in `packages/api/src/issues.ts`; `placeOf` in the editor's `review.ts` mirrors it.
-  While people write it finds no fault with wording it proposed and they accepted (`accepted`), or fixing would never end.
-  Only the sections changed since `reviewedText` are read, the whole when much changed. `documents.check` (the "Check now" button) has
-  all of it read at once, even one read already.
+  While people write it finds no fault with wording it proposed and they accepted (`accepted`), unless it contradicts something, or fixing would never end.
+  Only the sections changed since `reviewedText` are read, the whole when much changed. The chat comes first: while it
+  answers, nothing else reads that document (`holdReview`), or both would find the same things.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
 
 ## Deployment
@@ -436,7 +437,8 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   `project_member` holds who works on a project; it grants no access, every member of the workspace sees them all.
 - While the AI works (thinks, reads, draws) it shows `Musing` (`common/musing.tsx`): a mark and playful lines that change, never
   a skeleton. Its `label` says plainly what is going on.
-- Whatever else loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) the size of what is coming, inside `Loading` (or a
+- Whatever else loads shows `Skeleton` blocks (`@ouvrage/ui/skeleton`) laid out like what is coming, few and thick (one for a title
+  and its second line, one for a paragraph, never thin lines; the user's call), inside `Loading` (or a
   table with `aria-busy`); never a blank, a "Loading" line, a zero or the empty message. A failed query has its own
   message. Each page has a Loading story (`withApp(path, LOADING)`). `AppShellSkeleton` shows while the guards run.
 - Components used by several features live in `components/common`; the rest sit in their feature's folder, where

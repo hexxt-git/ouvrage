@@ -54,7 +54,7 @@ export function OpenIssues({
                 ))}
             </FilterTabs>
             {!found ? (
-                <CardListSkeleton />
+                <CardListSkeleton lead="issue" />
             ) : found.length ? (
                 <CardList>
                     {found.map((issue) => (

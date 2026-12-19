@@ -5,6 +5,7 @@ import {
     appRouter,
     createCallerFactory,
     createDataSource,
+    holdReview,
     reviewNext,
     scheduleReview,
 } from "../dist/index.js";
@@ -143,11 +144,8 @@ test(
         const document = await written();
         const { id } = document;
         const agent = reviewer(document, [QUICKLY]);
-        assert.equal((await api().documents.get({ id })).review, "waiting");
         await drain(agent);
         assert.equal(agent.inputs.length, 1, "a fresh draft is read at once");
-        assert.equal((await api().documents.get({ id })).review, "done");
-        assert.equal((await api(false).documents.get({ id })).review, null);
 
         await scheduleReview(db, id, { soon: true });
         await drain(agent);
@@ -180,26 +178,6 @@ test(
     },
 );
 
-test("a check asked for doesn't wait, and reads the same text again", { skip }, async () => {
-    const document = await written();
-    const { id } = document;
-    const agent = reviewer(document, [QUICKLY]);
-    await drain(agent);
-    await api().documents.check({ id });
-    assert.equal((await api().documents.get({ id })).review, "waiting");
-    await drain(agent);
-    assert.equal(agent.inputs.length, 2, "the same text, once more");
-    await edit(id, "day and night", "all day");
-    await api().documents.check({ id });
-    await drain(agent);
-    assert.equal(agent.inputs.length, 3, "without the minute of rest");
-    assert.equal((await api().documents.get({ id })).issues.length, 1);
-
-    await api().documents.setStatus({ id, status: "approved" });
-    await assert.rejects(api().documents.check({ id }), { code: "PRECONDITION_FAILED" });
-    await assert.rejects(api().documents.check({ id: randomUUID() }), { code: "NOT_FOUND" });
-});
-
 test(
     "sending for review has it read at once; an approved document and a demo are never read",
     { skip },
@@ -218,13 +196,11 @@ test(
         await age(id, 10 * MINUTE);
         await drain(agent);
         assert.equal(agent.inputs.length, 2);
-        assert.equal((await api().documents.get({ id })).review, null);
 
         await api().documents.setStatus({ id, status: "draft" });
         await setDemo(db, organizationId);
         await drain(agent);
         assert.equal(agent.inputs.length, 2);
-        assert.equal((await api().documents.get({ id })).review, null);
         await setDemo(db, organizationId, false);
         await drain(agent);
         assert.equal(agent.inputs.length, 3);
@@ -321,7 +297,6 @@ test("what still applies is kept when the text changed during the run", { skip }
     const document = await written();
     const { id } = document;
     const agent = reviewer(document, async () => {
-        assert.equal((await api().documents.get({ id })).review, "reading");
         await edit(id, "pays penalties when it is late", "pays 1% a day when it is late");
         return [
             QUICKLY,
@@ -334,12 +309,11 @@ test("what still applies is kept when the text changed during the run", { skip }
         ];
     });
     await drain(agent);
-    const { issues, review } = await api().documents.get({ id });
+    const { issues } = await api().documents.get({ id });
     assert.deepEqual(
         issues.map(({ quote }) => quote),
         [QUICKLY.quote],
     );
-    assert.equal(review, "waiting");
     assert.equal(agent.inputs.length, 1, "the new text rests first");
     await age(id, 2 * MINUTE);
     await drain(reviewer(document, [QUICKLY]));
@@ -399,7 +373,6 @@ test(
             issues.map(({ summary }) => summary),
             [QUICKLY.summary],
         );
-        assert.equal(review, "done");
     },
 );
 
@@ -412,7 +385,6 @@ test("a failure is tried again later, and nothing is read while the agent is off
     await drain(agent);
     await drain(agent);
     assert.equal(agent.inputs.length, 1);
-    assert.equal((await api().documents.get({ id })).review, "waiting");
     const { reviewDueAt, reviewedRevision } = await row(id);
     assert.ok(reviewDueAt - Date.now() > 10 * MINUTE);
     assert.equal(reviewedRevision, null);
@@ -520,3 +492,46 @@ test(
         assert.deepEqual(asked, [missing, missing, undefined], "one that is gone is no longer named");
     },
 );
+
+test("what it finds by itself is told in the chat, once until someone speaks", { skip }, async () => {
+    const document = await written();
+    const { id } = document;
+    const messages = async () => (await api().documents.get({ id })).messages.map(({ text }) => text);
+    const find = async (found, note) => {
+        await age(id, 2 * MINUTE);
+        await drain(reviewer(document, { found, cleared: [], note }));
+    };
+    await find([QUICKLY], "The start isn't testable.");
+    assert.deepEqual(await messages(), ["The start isn't testable."]);
+    await edit(id, "day and night", "all day");
+    await find([QUICKLY], "Nothing new here.");
+    assert.deepEqual(await messages(), ["The start isn't testable."], "an issue found again is no news");
+    await edit(id, "all day", "all night");
+    await find([WARRANTY], "Penalties have no ceiling.");
+    assert.deepEqual(await messages(), ["Penalties have no ceiling."], "it takes the place of the last one");
+});
+
+test("a reading gives way to the chat, and starts over once it has answered", { skip }, async () => {
+    const document = await written();
+    const { id } = document;
+    let begun;
+    const started = new Promise((resolve) => (begun = resolve));
+    const slow = reviewer(
+        document,
+        (_, { signal }) =>
+            new Promise((_, reject) => {
+                signal.addEventListener("abort", () => reject(signal.reason));
+                begun();
+            }),
+    );
+    const reading = reviewNext({ db, agent: slow });
+    await started;
+    const release = holdReview(id);
+    await reading;
+    const after = reviewer(document, [QUICKLY]);
+    await drain(after);
+    assert.equal(after.inputs.length, 0, "not while an answer is written");
+    release();
+    await drain(after);
+    assert.equal(after.inputs.length, 1, "and it wasn't taken for a failure");
+});

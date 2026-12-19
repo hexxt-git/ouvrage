@@ -116,6 +116,8 @@ export type AssistantMessage = {
     comparison?: Comparison;
     /** The questions it added to the document's list, as they are worded. */
     asked?: string[];
+    /** Nobody asked: it found issues as it read along, and says so. */
+    note?: boolean;
     /** What the person gave with it; `href` is the source it became, null when it couldn't be read. */
     files?: { name: string; href: string | null }[];
 };
@@ -160,8 +162,6 @@ export type DocumentDetails = ProjectDocument & {
     revision: number;
     updatedAt: Date;
     issues: ReviewIssue[];
-    /** Where the review is with the text as it stands: `waiting` for its turn, or `done`. Null when it won't read it. */
-    review?: "waiting" | "reading" | "done" | null;
     messages: AssistantMessage[];
     /** The newest first. */
     versions: DocumentVersion[];

@@ -79,13 +79,11 @@ export function ProjectCardSkeletons({ count }: { count: number }) {
         >
             <Skeleton className="h-36 rounded-none bg-brand/60" />
             <div className="flex flex-col gap-4 p-3.5">
-                <div className="flex h-11.5 flex-col justify-between py-0.5">
-                    <Skeleton className="h-5 w-3/5" />
-                    <Skeleton className="w-2/5" />
+                <div className="h-11.5 pt-1">
+                    <Skeleton className="h-7 w-3/4" />
                 </div>
-                <div className="flex h-7 flex-col justify-between">
-                    <Skeleton className="h-3.5 w-1/3" />
-                    <Skeleton className="h-1.5" />
+                <div className="flex h-7 items-end">
+                    <Skeleton className="h-2 w-full" />
                 </div>
                 <div className="flex h-9 items-center justify-between">
                     <Skeleton className="size-9 rounded-full" />

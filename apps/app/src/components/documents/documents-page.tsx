@@ -38,20 +38,14 @@ const WIDTHS = { title: undefined, project: "w-60", status: "w-36", issues: "w-3
 const SKELETON_CELLS = [
     <div className="flex items-center gap-3.5">
         <Skeleton className="h-10 w-8" />
-        <div className="flex flex-col gap-2">
-            <Skeleton className="w-48" />
-            <Skeleton className="h-3.5 w-36" />
-        </div>
+        <Skeleton className="h-6 w-48" />
     </div>,
-    <Skeleton className="w-32" />,
+    <Skeleton className="h-6 w-32" />,
     <Skeleton className="h-7 w-18 rounded-full" />,
     <Skeleton className="h-7 w-18 rounded-full" />,
     <div className="flex items-center gap-2.5">
         <Skeleton className="size-8 rounded-full" />
-        <div className="flex flex-col gap-2">
-            <Skeleton className="w-24" />
-            <Skeleton className="h-3.5 w-16" />
-        </div>
+        <Skeleton className="h-6 w-24" />
     </div>,
     null,
 ];

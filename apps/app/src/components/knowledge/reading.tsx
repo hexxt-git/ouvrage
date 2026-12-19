@@ -24,24 +24,16 @@ export function ReadingSkeleton() {
         <Loading className="flex min-h-0 flex-1 gap-7 overflow-hidden">
             <div className="flex-1">
                 <div className="mx-auto flex max-w-[44rem] flex-col gap-4">
-                    <Skeleton className="h-5 w-full" />
-                    <Skeleton className="h-5 w-2/3" />
-                    <Skeleton className="mt-6 h-7 w-60" />
-                    {["w-full", "w-11/12", "w-full", "w-4/5"].map((width, index) => (
-                        <Skeleton key={index} className={width} />
-                    ))}
-                    <Skeleton className="mt-6 h-7 w-44" />
-                    {["w-full", "w-10/12", "w-3/5"].map((width) => (
-                        <Skeleton key={width} className={width} />
-                    ))}
+                    <Skeleton className="h-14" />
+                    <Skeleton className="mt-6 h-8 w-60" />
+                    <Skeleton className="h-32" />
+                    <Skeleton className="mt-6 h-8 w-44" />
+                    <Skeleton className="h-24" />
                 </div>
             </div>
             <div className={cn(asideClass, "max-lg:hidden")}>
                 {["w-32", "w-40", "w-24"].map((width) => (
-                    <div key={width} className="flex flex-col gap-2">
-                        <Skeleton className="h-3.5 w-16" />
-                        <Skeleton className={width} />
-                    </div>
+                    <Skeleton key={width} className={cn("h-11", width)} />
                 ))}
             </div>
         </Loading>

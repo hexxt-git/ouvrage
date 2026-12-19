@@ -22,17 +22,14 @@ const COLUMN_COUNT = 6;
 const SKELETON_CELLS = [
     <div className="flex items-center gap-3.5">
         <Skeleton className="h-10 w-8" />
-        <div className="flex flex-col gap-2">
-            <Skeleton className="w-44" />
-            <Skeleton className="h-3.5 w-72" />
-        </div>
+        <Skeleton className="h-6 w-60" />
     </div>,
-    <Skeleton className="w-20" />,
+    <Skeleton className="h-6 w-20" />,
     <Skeleton className="h-7 w-20 rounded-full" />,
-    <Skeleton className="w-28" />,
+    <Skeleton className="h-6 w-28" />,
     <div className="flex items-center gap-2.5">
         <Skeleton className="size-7 rounded-full" />
-        <Skeleton className="w-24" />
+        <Skeleton className="h-6 w-24" />
     </div>,
     null,
 ];
@@ -154,7 +151,7 @@ export function SourceTable({
                 ))}
                 {more && <LoadMore row loaded={sources?.length ?? 0} onReach={more.load} />}
                 {more?.loading && <TableSkeleton rows={2} cells={SKELETON_CELLS} />}
-                {!sources && !failed && <TableSkeleton rows={6} cells={SKELETON_CELLS} />}
+                {!sources && !failed && <TableSkeleton rows={8} cells={SKELETON_CELLS} />}
                 {(failed || (sources?.length === 0 && !uploading.length)) && (
                     <TableEmpty colSpan={COLUMN_COUNT}>
                         {failed ? t("knowledge.failed") : searching ? t("knowledge.noMatch") : emptyText}

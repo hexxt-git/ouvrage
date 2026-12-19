@@ -42,7 +42,7 @@ export function RunningProjects({
                 className="gap-2 px-5.5 py-4"
                 tabClassName={filterTabClass}
             />
-            {!projects && <CardListSkeleton />}
+            {!projects && <CardListSkeleton lead="none" />}
             {projects?.length === 0 && (
                 <CardEmpty>{t(status ? "projects.noMatch" : "projects.noneRunning")}</CardEmpty>
             )}
@@ -53,7 +53,7 @@ export function RunningProjects({
                             <ProjectRow project={project} />
                         </li>
                     ))}
-                    {loadingMore && <CardRowSkeletons count={2} />}
+                    {loadingMore && <CardRowSkeletons count={2} lead="none" />}
                     {hasMore && <LoadMore loaded={projects.length} onReach={loadMore} />}
                 </CardList>
             )}

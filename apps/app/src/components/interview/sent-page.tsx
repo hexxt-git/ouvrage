@@ -262,15 +262,9 @@ function SentSkeleton() {
         <Loading className={cn("flex min-h-0 flex-1 flex-col gap-5 px-7 pt-7", columnClass)}>
             <div className="flex items-center gap-3">
                 <Skeleton className="size-9 rounded-full" />
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="w-40" />
-                    <Skeleton className="h-3.5 w-56" />
-                </div>
+                <Skeleton className="h-6 w-56" />
             </div>
-            <div className="flex flex-col gap-2.5">
-                <Skeleton className="my-0.5 h-6 w-2/5" />
-                <Skeleton className="my-0.5 w-3/5" />
-            </div>
+            <Skeleton className="h-12 w-3/5" />
             <Skeleton className="h-40 max-w-160 rounded-control" />
         </Loading>
     );

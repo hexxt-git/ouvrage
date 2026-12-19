@@ -11,7 +11,7 @@ import { changedSections, languageOf, openIn, readText, reconcile } from "./issu
 import { logger } from "./logger.js";
 import { samplesFor } from "./samples.js";
 import type { Db } from "./store/db.js";
-import { projectTexts } from "./store/documents.js";
+import { addNote, projectTexts } from "./store/documents.js";
 import { documentIssues, storeIssues } from "./store/issues.js";
 import {
     claimReview,
@@ -37,7 +37,7 @@ type Reader = { db: DataSource; agent: Agent };
 const AT_MOST_MS = 5 * 60_000;
 
 /** The issues the agent has to know of: those whose passage is gone come back by themselves if it does. */
-const standing = (markdown: string, issues: ReviewIssue[]) => {
+export const standing = (markdown: string, issues: ReviewIssue[]) => {
     const open = new Set(openIn(markdown, issues));
     return issues.filter((issue) => issue.dismissed || open.has(issue));
 };
@@ -47,7 +47,7 @@ export async function changeIssues(
     tx: Db,
     organizationId: string,
     id: string,
-    { found, cleared }: IssueChanges,
+    { found, cleared, note }: IssueChanges,
     others: { id: string; markdown: string }[],
 ): Promise<boolean> {
     const now = await lockReviewed(tx, id);
@@ -60,16 +60,36 @@ export async function changeIssues(
         others: new Map(others.map((other) => [other.id, readText(other.markdown)])),
     });
     await storeIssues(tx, id, changes);
+    if (note && changes.added.length) await addNote(tx, id, note);
     if (changes.added.length || changes.changed.length || changes.gone.length)
         await tellProjects(tx, organizationId);
     return true;
 }
 
-async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: AbortSignal) {
+/** The documents someone waits for an answer about, and how many do. */
+const answering = new Map<string, number>();
+/** Stops the reading under way of a document. */
+const readings = new Map<string, AbortController>();
+
+/**
+ * Leaves a document to the chat until the function it returns is called: two at once would each find the same things.
+ * A reading under way is dropped, and starts over afterwards with what the answer made of the list.
+ */
+export function holdReview(id: string): () => void {
+    answering.set(id, (answering.get(id) ?? 0) + 1);
+    readings.get(id)?.abort();
+    return () => {
+        const left = answering.get(id)! - 1;
+        if (left) return void answering.set(id, left);
+        answering.delete(id);
+        wakeReviewer();
+    };
+}
+
+async function read({ db, agent }: Reader, { document, runner }: Claim, stop: AbortSignal) {
     const { id, organizationId, projectId, title, kind, markdown, revision } = document;
     const { reviewedText, messages, details, client } = document;
     const changed = changedSections(reviewedText, markdown);
-    await tellDocument(db, organizationId, id);
     const others = await projectTexts(db, organizationId, projectId, id);
     const known = await documentIssues(db, id);
     const prepared = await preparedFor(db, organizationId, projectId, id);
@@ -99,10 +119,10 @@ async function read({ db, agent }: Reader, { document, runner }: Claim, stop?: A
                 ),
                 history: saidIn(messages),
             },
-            { ...options, signal: stop ? AbortSignal.any([stop, late]) : late },
+            { ...options, signal: AbortSignal.any([stop, late]) },
         ),
     );
-    stop?.throwIfAborted();
+    stop.throwIfAborted();
     await runner.manager.transaction(async (tx) => {
         if (await changeIssues(tx, organizationId, id, found, others))
             await settleReview(tx, id, revision, markdown);
@@ -117,19 +137,26 @@ export async function reviewNext(reader: Reader, stop?: AbortSignal): Promise<bo
     const { db, agent } = reader;
     if (!agent.configured()) return false;
     for (const id of await dueReviews(db)) {
+        if (answering.has(id)) continue;
         const claim = await claimReview(db, id);
         if (!claim) continue;
+        const held = new AbortController();
+        if (answering.has(id)) held.abort();
+        readings.set(id, held);
         const { organizationId, revision } = claim.document;
         let done = false;
         try {
-            await read(reader, claim, stop);
+            await read(reader, claim, stop ? AbortSignal.any([stop, held.signal]) : held.signal);
             done = true;
         } catch (error) {
-            if (!stop?.aborted) {
+            // There may be others to read.
+            if (held.signal.aborted) done = true;
+            else if (!stop?.aborted) {
                 logger.error("agent: the review failed", { error, documentId: id });
                 await postponeReview(claim.runner.manager, id, revision).catch(() => {});
             }
         } finally {
+            readings.delete(id);
             await claim.release().catch(() => {});
         }
         await tellDocument(db, organizationId, id);

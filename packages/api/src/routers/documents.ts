@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import type { Agent } from "@ouvrage/agent";
 import {
     addImageSchema,
     askAssistantSchema,
@@ -34,7 +33,7 @@ import { publicUrl } from "../env.js";
 import { imagesIn, newImage } from "../images.js";
 import { openIn } from "../issues.js";
 import { userPrefix } from "../reading.js";
-import { scheduleReview, wakeReviewer, wakeReviewerLater } from "../review.js";
+import { scheduleReview, wakeReviewerLater } from "../review.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
@@ -52,7 +51,6 @@ import {
     settleProposals,
 } from "../store/documents.js";
 import { documentIssues, openIssues, setIssueDismissed } from "../store/issues.js";
-import { forceReview } from "../store/reviews.js";
 import { organizationDetails } from "../store/organizations.js";
 import { findProject, isCreator } from "../store/projects.js";
 import { tellDocument, tellProjects } from "../tell.js";
@@ -115,17 +113,15 @@ async function stored(
     {
         db,
         organizationId,
-        agent,
         userId,
         member,
-    }: { db: Db; organizationId: string; agent: Agent; userId: string; member: { role: string } },
+    }: { db: Db; organizationId: string; userId: string; member: { role: string } },
     id: string,
 ): Promise<DocumentDetails> {
     const row = found(await findDocument(db, organizationId, id));
     const canRemove =
         !row.archived && (member.role === "admin" || (await isCreator(db, row.project.id, userId)));
-    const document = { ...row, canRemove };
-    return agent.configured() ? document : { ...document, review: null };
+    return { ...row, canRemove };
 }
 
 const LINK_SECONDS = 5 * 60;
@@ -218,18 +214,6 @@ export const documentsRouter = router({
         .mutation(({ ctx, input }) => newImage(ctx.storage, ctx.organizationId, input.extension)),
 
     /** Has the text read now rather than once it has rested, and again if it was read already. */
-    check: organizationProcedure
-        .meta({ audit: false })
-        .input(z.object({ id: z.string().min(1).max(100) }))
-        .mutation(async ({ ctx, input: { id } }) => {
-            if (writableSample(ctx.samples, id)) return;
-            await ctx.db.transaction(async (tx) => {
-                allowed(await forceReview(tx, ctx.organizationId, id));
-                await tellDocument(tx, ctx.organizationId, id, ctx.userId);
-            });
-            wakeReviewer();
-        }),
-
     /** `dismissed` false brings the issue back. */
     dismissIssue: organizationProcedure
         .meta({ audit: false })

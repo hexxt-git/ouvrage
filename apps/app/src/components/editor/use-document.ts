@@ -57,12 +57,6 @@ export function useDocumentActions(id: string) {
             onSuccess: (document) => void queryClient.setQueryData(queryKey, document),
         }),
     );
-    const check = useMutation(
-        trpc.documents.check.mutationOptions({
-            onError,
-            onSuccess: () => patch(() => ({ review: "reading" })),
-        }),
-    );
     const press = useMutation(trpc.documents.settleAction.mutationOptions());
     const detail = useMutation({
         ...trpc.documents.setDetail.mutationOptions({ onError }),
@@ -72,7 +66,6 @@ export function useDocumentActions(id: string) {
     return {
         status,
         restore,
-        check,
         setDetail(field: DetailId, value: string) {
             patch(({ details }) => ({ details: withDetail(details, field, value) }));
             detail.mutate({ id, field, value });

@@ -73,9 +73,6 @@ export function documentHandlers({
             const address = `/api/images/${crypto.randomUUID()}/${crypto.randomUUID()}.${extension}`;
             return { address, url: address };
         },
-        "documents.check": (input: unknown) => {
-            found(store.get((input as { id: string }).id)).review = "reading";
-        },
         "documents.dismissIssue": (input: unknown) => {
             const { id, issueId, dismissed } = input as { id: string; issueId: string; dismissed: boolean };
             store.dismissIssue(id, issueId, dismissed);

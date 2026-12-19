@@ -161,10 +161,7 @@ export function UserMenuSkeleton() {
     return (
         <div className="flex h-12 items-center gap-2.5 p-1.5">
             <Skeleton className="size-8 rounded-full" />
-            <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="h-3 w-20" />
-            </div>
+            <Skeleton className="h-6 w-28" />
         </div>
     );
 }

@@ -29,8 +29,7 @@ export function OverviewPage() {
         ) : (
             number.format(value)
         );
-    const note = (text: string) =>
-        isPending ? <Skeleton className="my-0.5 w-40" /> : data ? text : "\u00a0";
+    const note = (text: string) => (data ? text : "\u00a0");
     const percent = new Intl.NumberFormat(locale, { style: "percent" });
     const health = data?.health;
     const [asked, ...others] = data?.questions ?? [];
@@ -66,7 +65,6 @@ export function OverviewPage() {
                             <Icon name="add" />
                             {t("projects.new")}
                         </Link>
-                        {isPending && <Skeleton className="w-64" />}
                         {health && (
                             <p className="text-subtitle font-semibold tabular-nums">
                                 {health.change === null

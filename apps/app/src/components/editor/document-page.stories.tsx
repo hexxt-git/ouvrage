@@ -79,13 +79,6 @@ export const Questions: StoryObj = {
     ],
     render: () => <Page />,
 };
-export const Checking: StoryObj = {
-    name: "Being checked",
-    decorators: [
-        withApp(PATH, documentHandlers({ change: (document) => ({ ...document, review: "reading" }) })),
-    ],
-    render: () => <Page />,
-};
 export const Versions: StoryObj = {
     name: "Version history",
     decorators: [withApp(PATH)],

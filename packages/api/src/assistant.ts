@@ -26,7 +26,7 @@ import type { GivenUpload } from "./interview/state.js";
 import type { Desk } from "./interview/stored.js";
 import { editedSince } from "./issues.js";
 import { logger } from "./logger.js";
-import { changeIssues } from "./review.js";
+import { changeIssues, holdReview, standing } from "./review.js";
 import { addMessages, projectTexts, textAtLastAnswer, type findDocument } from "./store/documents.js";
 import { documentIssues } from "./store/issues.js";
 import { findProject } from "./store/projects.js";
@@ -105,7 +105,12 @@ export async function* answerRequest(
     const locked = document.status === "approved" || Boolean(document.archived);
     const questions = locked ? [] : await documentQuestions(ctx, document.project.id, document.id);
     const answering = ctx.member.demo ? scripted : written;
-    yield* answering(ctx, { document, input, questions, locked, signal });
+    const release = holdReview(document.id);
+    try {
+        yield* answering(ctx, { document, input, questions, locked, signal });
+    } finally {
+        release();
+    }
 }
 
 type Request = {
@@ -137,12 +142,13 @@ async function* written(ctx: Asking, request: Request): Events {
     if (input.files?.length && document.archived)
         throw new TRPCError({ code: "CONFLICT", message: "The project is archived." });
     const uploads = await checkFiles(ctx, input.files ?? []);
-    const [issues, others, before, prepared] = await Promise.all([
+    const [known, others, before, prepared] = await Promise.all([
         documentIssues(ctx.db, document.id),
         projectTexts(ctx.db, ctx.organizationId, document.project.id, document.id),
         textAtLastAnswer(ctx.db, document.id),
         preparedFor(ctx.db, ctx.organizationId, document.project.id, document.id),
     ]);
+    const issues = standing(document.markdown, known);
     const issue = issues.find(({ id, dismissed }) => id === input.issue && !dismissed)?.id;
     const edits: ProposedEdit[] = [];
     const steps: AssistantStep[] = [];
