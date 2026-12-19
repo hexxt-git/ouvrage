@@ -25,6 +25,7 @@ import {
 } from "./material.js";
 import { slug } from "./questions.js";
 import type { Run } from "./session.js";
+import type { WebSearch } from "./web-search.js";
 
 export type WriteInput = InterviewSoFar & {
     title: string;
@@ -99,7 +100,7 @@ function writePrompt(input: WriteInput, passages: string, now = new Date()): str
         ...(passages ? ["", "From the library:", passages] : []),
         "",
         "The interview:",
-        answersText(asked),
+        answersText(asked, input.remarks),
         ...(previous?.length
             ? [
                   "",
@@ -229,13 +230,14 @@ const RULES_ON: Record<DocumentKind, Record<Locale, string>> = {
 
 export async function writeDocument(
     run: Run,
-    draw: Draw,
+    { draw, web }: { draw: Draw; web: WebSearch },
     input: WriteInput,
     { onSection, ...options }: RunOptions & { onSection?: (section: DraftPreviewSection) => void } = {},
 ): Promise<DraftPreviewSection[]> {
     const { kind, locale, title, asked, needs, project, previous } = input;
-    const look = new LookUp(input, 4, options.signal);
-    for (const text of [project.brief, ...asked.map(({ answer }) => answer?.text ?? "")])
+    const look = new LookUp(input, 8, options);
+    const remarks = input.remarks ?? [];
+    for (const text of [project.brief, ...asked.map(({ answer }) => answer?.text ?? ""), ...remarks])
         look.citations.allow(text);
     for (const { markdown } of previous ?? []) look.citations.allow(markdown);
     const passages = await look.gather(
@@ -262,6 +264,7 @@ export async function writeDocument(
                 project.brief,
                 ...input.company.rules,
                 ...asked.map(({ question, answer }) => (answer ? `${question.prompt}\n${answer.text}` : "")),
+                ...remarks,
                 ...input.files.map(({ markdown }) => markdown),
                 ...(previous ?? []).map(({ markdown }) => markdown),
             ].join("\n"),
@@ -276,8 +279,8 @@ export async function writeDocument(
         thinking: "low",
         maxTokens: 24_000,
         timeoutMs: 300_000,
-        maxCalls: 9,
-        tools: look.tools(),
+        maxCalls: 16,
+        tools: [...look.tools(), ...look.webTools(web, options)],
         // What came before a look-up or a failure is an unfinished section.
         onReply: () => reader.end(true),
         onText: (delta) => reader.push(delta),

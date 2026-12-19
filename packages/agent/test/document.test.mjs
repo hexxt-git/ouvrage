@@ -262,19 +262,18 @@ const assisting = (more = {}) => ({
     ...more,
 });
 
-test("the assistant's reply, edits and next requests are told apart", async () => {
+test("the assistant's reply and its edits are told apart", async () => {
     const shown = [];
     const { agent, heard } = playing(
         { tool: "propose_edit", given: { section: "Objet", before: "sous 4 mois", after: "sous 5 mois" } },
-        `C'est fait, voir [x](knowledge:ouvrage/procurement/guarantees) et [y](person:z).\n<next>Ajoute une pénalité|- Vérifie le calendrier|Trois|Quatre`,
+        `C'est fait, voir [x](knowledge:ouvrage/procurement/guarantees) et [y](person:z).`,
     );
-    const { text, edits, suggestions } = await agent.assist(assisting(), {
+    const { text, edits } = await agent.assist(assisting(), {
         onText: (piece) => shown.push(piece),
     });
     assert.equal(text, `C'est fait, voir ${KNOWN} et y.`);
     assert.equal(shown.join("").trim(), text);
     assert.deepEqual(edits, [{ section: "1. Objet", before: "sous 4\u00a0mois", after: "sous 5 mois" }]);
-    assert.deepEqual(suggestions, ["Ajoute une pénalité", "Vérifie le calendrier", "Trois"]);
     assert.match(heard.prompts[0], /Lina Exemple: person:lina%40example\.com/);
 });
 
@@ -360,17 +359,15 @@ test("look-ups are told of as they start and end, the web's pages can be linked 
     const { text } = await agent.assist(assisting(), { onStep: (step) => steps.push(step) });
     assert.deepEqual(heard.searched, ["seuil des marchés publics"]);
     assert.deepEqual(
-        steps.map(({ id, type, query, found }) => [
-            id,
-            type,
-            query,
-            found && found.map(({ title }) => title),
-        ]),
+        // The first is the look-up made before the model is called.
+        steps
+            .slice(2)
+            .map(({ id, type, query, found }) => [id, type, query, found && found.map(({ title }) => title)]),
         [
-            ["step-1", "search", "caution", null],
-            ["step-1", "search", "caution", ["Cautions"]],
-            ["step-2", "web", "seuil des marchés publics", null],
-            ["step-2", "web", "seuil des marchés publics", ["Seuils"]],
+            ["step-2", "search", "caution", null],
+            ["step-2", "search", "caution", ["Cautions"]],
+            ["step-3", "web", "seuil des marchés publics", null],
+            ["step-3", "web", "seuil des marchés publics", ["Seuils"]],
         ],
     );
     assert.equal(text, "Voir [les seuils](https://example.com/seuils), pas ici.");
@@ -464,15 +461,106 @@ test("look-ups are limited, and what they give can be cited", async () => {
         search,
         read,
         { tool: "read", given: { address: "knowledge:company/x" } },
-        search,
-        search,
+        ...Array.from({ length: 12 }, () => search),
         "Fin.",
     );
     await agent.assist(assisting());
     assert.deepEqual(heard.answers.slice(0, 1), ["Only passages you already have."]);
     assert.match(heard.answers[1], /Le texte entier/);
     assert.match(heard.answers[2], /nothing at this address/);
-    assert.match(heard.answers[4], /No look-ups are left/);
+    assert.match(heard.answers.at(-1), /No look-ups are left/);
+});
+
+test("only pages the search gave can be opened", async () => {
+    const page = (address) => ({ tool: "open_page", given: { address } });
+    const opened = [];
+    const { agent, heard } = playing(
+        page("https://example.com/seuils"),
+        { tool: "web_search", given: { query: "seuil" } },
+        page("https://evil.example/?q=secret"),
+        page("https://example.com/seuils"),
+        "Fin.",
+    );
+    await agent.assist(
+        assisting({
+            openPage: async (url) => {
+                opened.push(url);
+                return { url, title: "Seuils", text: "Article 13 : 12 millions." };
+            },
+        }),
+    );
+    assert.equal(heard.refusals.length, 2);
+    assert.deepEqual(opened, ["https://example.com/seuils"]);
+    assert.match(heard.answers.at(-1), /Article 13/);
+});
+
+test("buttons are offered, checked, and never pressed", async () => {
+    const button = (given) => ({ tool: "offer_button", given });
+    const { agent, heard } = playing(
+        button({ type: "submit" }),
+        button({ type: "open", address: "document:p9/d9", prompt: "x" }),
+        button({ type: "detail", field: "dueOn", value: "demain" }),
+        button({ type: "send", question: "nope", people: ["person:lina%40example.com"] }),
+        button({ type: "open", address: "document:p2/d2", prompt: "Passe à 5 mois" }),
+        button({ type: "detail", field: "dueOn", value: "2027-01-15" }),
+        button({ type: "send", question: "delay", people: ["person:lina%40example.com"] }),
+        button({ type: "create", title: "Garage", prompt: "Un garage" }),
+        "Voilà.",
+    );
+    const { offers } = await agent.assist(
+        assisting({ offers: ["open", "create", "detail", "send"], questions: [listed("delay")] }),
+    );
+    assert.match(heard.refusals[0], /`type` is one of/);
+    assert.match(heard.refusals[1], /There is no document/);
+    assert.match(heard.refusals[2], /can't be the value/);
+    assert.match(heard.refusals[3], /id of an open question: delay/);
+    assert.match(heard.refusals[4], /Three buttons/);
+    assert.deepEqual(
+        offers.map(({ type }) => type),
+        ["open", "detail", "send"],
+    );
+    assert.deepEqual(offers[2].to, [{ name: "Lina Exemple", email: "lina@example.com" }]);
+});
+
+test("a comparison needs both texts read, and passages that stand in them", async () => {
+    const compare = (findings) => ({
+        tool: "compare_documents",
+        given: { documents: ["document:p2/d2"], findings },
+    });
+    const here = { section: "Objet", quote: "sous 4 mois" };
+    const there = { section: "Délais", quote: "sous 6 mois" };
+    const finding = { type: "contradiction", summary: "4 mois ou 6 mois", here, there };
+    const { agent, heard } = playing(
+        compare([finding]),
+        { tool: "read", given: { address: "document:p2/d2" } },
+        compare([{ ...finding, there: { ...there, quote: "sous 9 mois" } }]),
+        compare([
+            finding,
+            { type: "gap", summary: "Le garage", there: { section: "Garage", quote: "12 places" } },
+        ]),
+        "Ils se contredisent.",
+    );
+    const { comparison } = await agent.assist(assisting());
+    assert.match(heard.refusals[0], /Read "Quai du port" first/);
+    assert.match(heard.refusals[1], /finding 1: "sous 9 mois" isn't in the other one/);
+    assert.deepEqual(
+        comparison.findings.map(({ type, here, there }) => [
+            type,
+            here?.quote,
+            there?.quote,
+            there?.document,
+        ]),
+        [
+            ["contradiction", "sous 4\u00a0mois", "sous 6 mois", "d2"],
+            ["gap", undefined, "12 places", "d2"],
+        ],
+    );
+});
+
+test("an answer without a word is asked for once", async () => {
+    const { agent, heard } = playing("", "Voilà.");
+    assert.equal((await agent.assist(assisting())).text, "Voilà.");
+    assert.match(heard.prompts[1], /Write your reply/);
 });
 
 test("the default model has a price ceiling; another one has none, or nobody would serve it", () => {

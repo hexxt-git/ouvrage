@@ -1,6 +1,7 @@
 import type { Background } from "@ouvrage/agent";
 import { PRESETS, type Locale, type PresetId } from "@ouvrage/shared";
 import { libraryFor } from "./library.js";
+import type { Website } from "./providers/website.js";
 import type { Samples } from "./samples.js";
 import type { Db } from "./store/db.js";
 import { organizationDetails } from "./store/organizations.js";
@@ -11,7 +12,12 @@ import { findProject } from "./store/projects.js";
  * `except` is the document it works on.
  */
 export async function background(
-    { db, organizationId, samples }: { db: Db; organizationId: string; samples: Samples },
+    {
+        db,
+        organizationId,
+        samples,
+        website,
+    }: { db: Db; organizationId: string; samples: Samples; website?: Website },
     projectId: string,
     locale: Locale,
     except?: string,
@@ -34,6 +40,7 @@ export async function background(
             brief: project?.brief ?? "",
             people: project?.people ?? [],
         },
+        ...(website && { openPage: website.open }),
         library: libraryFor(db, { organizationId, projectId, locale, except }),
     };
 }

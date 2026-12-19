@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AssistantAction, Comparison } from "./actions.js";
 import { LOCALES } from "./config.js";
 import type { DocumentSettings } from "./details.js";
 import { attachmentSchema } from "./interview.js";
@@ -51,10 +52,10 @@ export type ProposedEdit = {
     state: EditState;
 };
 
-/** Something the assistant looked up before it answered: in the library, a whole text of it, or on the web. */
+/** Something the agent looked up: in the library, the list of documents, a whole text or page, or on the web. */
 export type AssistantStep = {
     id: string;
-    type: "search" | "read" | "web";
+    type: "search" | "list" | "read" | "web";
     /** What it looked for, or the title of what it read. */
     query: string;
     /** What came of it; null while it is under way. `href` is an address as tags have them, or one of the web. */
@@ -70,6 +71,9 @@ export type AssistantMessage = {
     edits: ProposedEdit[];
     /** In order; absent when it looked nothing up. */
     steps?: AssistantStep[];
+    /** The buttons under it. */
+    actions?: AssistantAction[];
+    comparison?: Comparison;
     /** The questions it added to the document's list, as they are worded. */
     asked?: string[];
     /** What the person gave with it; `href` is the source it became, null when it couldn't be read. */
@@ -78,7 +82,7 @@ export type AssistantMessage = {
 
 /**
  * What `documents.ask` streams: each edit as soon as it is proposed and the answer as it is written, then the whole
- * message, whose edits have the same ids, and the requests worth making next when there are new ones.
+ * message, whose edits have the same ids.
  */
 export type AssistantEvent =
     | { type: "text"; text: string }
@@ -87,7 +91,7 @@ export type AssistantEvent =
     | { type: "step"; step: AssistantStep }
     /** An image is being drawn, which takes a while. */
     | { type: "drawing" }
-    | { type: "done"; message: AssistantMessage; suggestions?: string[] };
+    | { type: "done"; message: AssistantMessage };
 
 /**
  * Kept once a document has rested for a few hours after an edit, and at least once a day while it is being
@@ -119,8 +123,6 @@ export type DocumentDetails = ProjectDocument & {
     /** Where the review is with the text as it stands: `waiting` for its turn, or `done`. Null when it won't read it. */
     review?: "waiting" | "reading" | "done" | null;
     messages: AssistantMessage[];
-    /** Requests worth making of the assistant, for this document as it stands. */
-    suggestions: string[];
     /** The newest first. */
     versions: DocumentVersion[];
 };
@@ -151,6 +153,7 @@ export const settleEditsSchema = z.object({
     edits: z.array(id).min(1).max(200),
     state: z.enum(EDIT_STATES),
 });
+export const settleActionSchema = z.object({ id, actionId: id });
 export const documentStatusSchema = z.object({ id, status: z.enum(DOCUMENT_STATUSES) });
 export const renameDocumentSchema = z.object({ id, title: documentTitleSchema });
 export const restoreVersionSchema = z.object({ id, versionId: id });

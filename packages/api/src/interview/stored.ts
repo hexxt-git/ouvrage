@@ -5,6 +5,7 @@ import { publish } from "../live.js";
 import { tellQuestions } from "../tell.js";
 import type { Email } from "../providers/email.js";
 import type { Storage } from "../providers/storage.js";
+import type { Website } from "../providers/website.js";
 import type { Samples } from "../samples.js";
 import type { Db } from "../store/db.js";
 import {
@@ -24,6 +25,7 @@ export type Desk = {
     agent: Agent;
     storage: Storage;
     email: Email;
+    website: Website;
     samples: Samples;
     organizationId: string;
     userId: string;

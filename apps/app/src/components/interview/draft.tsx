@@ -1,44 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { DraftPreviewSection, InterviewStep, Need } from "@ouvrage/shared";
 import { cn } from "@ouvrage/ui/cn";
 import { Icon } from "@ouvrage/ui/icon";
 import { RichTextView } from "@/components/common/rich-text/rich-text-view";
+import { toTop } from "@/libs/to-top";
 import { namesOf } from "@/libs/names";
-
-/** The steel ground a sheet lies on, with its blocks. */
-export function SteelGround({ className, children }: { className?: string; children: ReactNode }) {
-    return (
-        // Clipped, not hidden: what is hidden can still be scrolled by a focus or `scrollIntoView` inside.
-        <div className={cn("relative flex min-h-0 flex-1 overflow-clip bg-brand", className)}>
-            <span aria-hidden="true" className="absolute top-[16%] left-0 h-[22%] w-[30%] bg-graphite/7" />
-            <span aria-hidden="true" className="absolute top-0 left-[30%] h-[16%] w-[38%] bg-graphite/7" />
-            <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-[12%] h-[24%] w-[24%] bg-graphite/7"
-            />
-            {children}
-        </div>
-    );
-}
-
-/** A sheet that runs off the bottom of the ground, with another under it. Paper stays white in dark mode. */
-export function Sheet({ className, children }: { className?: string; children: ReactNode }) {
-    return (
-        <div className={cn("paper relative flex min-h-0 w-full", className)}>
-            <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 -bottom-10 origin-bottom rotate-2 rounded-lg border border-black/8 bg-[#eef1f3]"
-            />
-            <div
-                tabIndex={-1}
-                className="relative min-h-0 flex-1 overflow-y-auto rounded-t-lg bg-surface font-display text-ink-soft outline-none"
-            >
-                {children}
-            </div>
-        </div>
-    );
-}
 
 /** An empty square, half filled, then checked. */
 export function Mark({ status }: { status: Need["status"] }) {
@@ -73,7 +40,7 @@ export function useWhy() {
     };
 }
 
-/** The draft as it stands, scrolled to the part written last. */
+/** The draft as it stands, drawn as the editor will show it and scrolled to the part written last. */
 export function Draft({ title, sections }: { title: string; sections: DraftPreviewSection[] }) {
     const article = useRef<HTMLElement>(null);
     const before = useRef(sections);
@@ -83,24 +50,18 @@ export function Draft({ title, sections }: { title: string; sections: DraftPrevi
                 markdown && before.current.find((old) => old.id === id)?.markdown !== markdown,
         );
         before.current = sections;
-        const section =
-            changed && article.current?.querySelector<HTMLElement>(`[data-section="${changed.id}"]`);
-        if (section)
-            article.current!.parentElement!.scrollTo({
-                top: section.offsetTop - 28,
-                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-            });
+        if (!changed) return;
+        const section = article.current!.querySelector(`[data-section="${CSS.escape(changed.id)}"]`);
+        toTop(article.current!.parentElement!, section);
     }, [sections]);
     return (
-        <article ref={article} className="flex flex-col gap-6.5 px-9 pt-9 pb-24">
-            <h2 className="text-[26px] leading-8 font-bold tracking-[-0.02em] text-balance text-ink">
-                {title}
-            </h2>
+        <article ref={article} className="document">
+            <h1>{title}</h1>
             {sections.map(({ id, heading, markdown }, index) => (
-                <section key={id} data-section={id} className="flex flex-col gap-2">
-                    <h3 className={cn("text-base leading-6 font-bold text-ink", !markdown && "text-muted")}>
+                <section key={id} data-section={id}>
+                    <h2 className={cn(!markdown && "text-muted")}>
                         {index + 1}. {heading}
-                    </h3>
+                    </h2>
                     {markdown && <Written key={markdown.replace(IMAGE, "")} markdown={markdown} />}
                 </section>
             ))}
@@ -118,7 +79,7 @@ function Written({ markdown }: { markdown: string }) {
     return (
         <RichTextView
             markdown={markdown}
-            className="text-sm leading-5.5 text-pretty"
+            className="text-[17px] leading-7"
             draw={(text, start) =>
                 text.split(" ").map((word, index) => (
                     <span

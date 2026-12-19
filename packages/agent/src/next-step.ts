@@ -10,9 +10,19 @@ import { Type } from "typebox";
 import type { InterviewSoFar, NextStep, RunOptions } from "./contract.js";
 import { KIND_GUIDES, KIND_NAMES } from "./kinds.js";
 import { LookUp, said, trimKeys, withoutNulls } from "./library-tools.js";
-import { answersText, backgroundText, filesText, LANGUAGE, MATERIAL_RULE, today } from "./material.js";
+import {
+    answersText,
+    backgroundText,
+    EFFORT_RULE,
+    filesText,
+    LANGUAGE,
+    MATERIAL_RULE,
+    today,
+} from "./material.js";
 import { buildQuestion, questionSchema, Refused, slug } from "./questions.js";
 import type { Run } from "./session.js";
+import { openOffer, openSchema } from "./tools/offer.js";
+import type { WebSearch } from "./web-search.js";
 
 /** Questions asked before the interview ends, whatever the model thinks is missing. */
 const QUESTIONS_MAX = 16;
@@ -20,12 +30,17 @@ const QUESTIONS_AIM = 13;
 /** Below this, stopping while a need has nothing at all is refused. */
 const QUESTIONS_LEAST = 7;
 const KIND_AFTER = 3;
+/** Fewer answers than this, short and without a file, are never enough, whatever the needs are said to be. */
+const ANSWERS_LEAST = 3;
+const SHORT = 600;
 /** Statements to check come once there is something to state. */
 const PROPOSALS_AFTER = 6;
 const PROPOSALS_MAX = 2;
 const FILES_MAX = 60_000;
 const REFUSALS_MAX = 4;
 const NEEDS_MAX = 12;
+const QUERY_FROM_FILE = 300;
+const NOTE_MAX = 300;
 
 const OPENING: Record<Locale, { prompt: string; help: string; placeholder: string }> = {
     en: {
@@ -43,6 +58,21 @@ const OPENING: Record<Locale, { prompt: string; help: string; placeholder: strin
 
 const SYSTEM_PROMPT = `You are a senior business analyst in Algeria. You interview someone who needs a requirement document, so that a colleague can write it without asking anything more. They know their trade; they don't know how such documents are made. You choose each question from what they already said, as an expert would, and you call \`decide\` once with the result.
 
+# What it is about
+
+- What the person says they need, and the files they give, say what this document is about. The project's brief is only background: when they speak of something else, follow them, never the brief, and take nothing for this document from it.
+- When the need or a file is plainly about another project than this one, ask that before anything else, with a choice that names both: which one is this document for?
+- \`existing\`: when a document in the lists or the passages already is the one they need, or an older version of it, or they say they want to change one, give its address, the request to make there worded as they would, and in \`reason\` one sentence to them that names it and says why. A button takes them to it; they may also go on here. Never for a document that is only alike, nor for one offered before.
+
+# An answer that answers nothing
+
+- "Not sure", "test", a few random letters, a joke, or words that fit any project leave you with nothing to ask from. Then don't ask another question: give \`unanswered\`, with the id of that question and, in \`note\`, one friendly sentence to them on the one or two things that would be enough, without examples taken from the project. It goes back to them as they left it.
+- Only when nothing can be done with it: a short, clumsy or partial answer is an answer, and you ask for the rest. Someone who says plainly that they don't know yet, on any question but the first, has answered: leave that point open and go on.
+
+# Looking up
+
+${EFFORT_RULE} Most questions need none of it: look up when what you find would change the question, its options or their hints.
+
 # The question
 
 - Ask the one thing that now matters most: what changes the most in the document, or what a bidder, a developer or a judge would otherwise argue about. Early questions settle the kind of document and how things will be done; later ones the details. Take a need nobody touched before going deeper into one that is partly known.
@@ -59,7 +89,7 @@ const SYSTEM_PROMPT = `You are a senior business analyst in Algeria. You intervi
 
 Pick what makes the answer quickest to give, and vary: a good interview hardly uses \`text\`.
 
-- choice: the likely answers are known. 2 to 6 options that exclude each other (or \`multiple\`), each with a \`hint\` saying what it entails. \`other\` true when your list may miss one; never write an "Other" or "I don't know" option yourself: they can skip. A hint says what the choice leads to, never that it is usual, recommended or required, unless the library says so. A question that yes or no would answer is a choice whose options are the real answers: "Yes, backups included", "Only the reports", "No".
+- choice: the likely answers are known from what they said, their files, or the very thing they asked for. Offer only what was hinted at: never a tour of what the project could need, nor of the kinds of documents. When nothing points to the options, ask with longText. 2 to 6 options, fewer rather than more, that exclude each other (or \`multiple\`), each with a \`hint\` saying what it entails. \`other\` true when your list may miss one; never write an "Other" or "I don't know" option yourself: they can skip. A hint says what the choice leads to, never that it is usual, recommended or required, unless the library says so. A question that yes or no would answer is a choice whose options are the real answers: "Yes, backups included", "Only the reports", "No".
 - quantities: several kinds of a thing and how many of each. \`suggestions\` are 3 to 6 kinds likely in their case; \`total\` only if they gave it.
 - amount: one number or a range: money, time, size, capacity. \`min\` and \`max\` wide enough around what is plausible, \`step\` fitting them. Money in DZD, as "millions DZD" when large. \`per\` when a count is known and the share speaks to them.
 - timeline: when 2 to 6 steps happen, all at once. \`milestones\` are their names, like "Contract signed". From this month on.
@@ -92,12 +122,17 @@ const kindsText = () =>
         "\n",
     );
 
-function nextStepPrompt(input: InterviewSoFar, passages: string, now = new Date()): string {
+function nextStepPrompt(
+    input: InterviewSoFar,
+    { passages, documents }: { passages: string; documents: string[] },
+    now = new Date(),
+): string {
     const { asked, kind, title, needs, files, locale } = input;
     const count = asked.length;
     return [
         ...backgroundText(input),
         ...filesText(files, FILES_MAX),
+        ...documents,
         ...(passages ? ["", "From the library, what may bear on this:", passages] : []),
         "",
         ...(kind
@@ -112,7 +147,7 @@ function nextStepPrompt(input: InterviewSoFar, passages: string, now = new Date(
             : []),
         "",
         `What was asked, in order, the latest last (${count}):`,
-        answersText(asked),
+        answersText(asked, input.remarks),
         "",
         `Today is ${today(now)}. Write everything people read in ${LANGUAGE[locale]}.`,
         count >= QUESTIONS_MAX
@@ -142,6 +177,8 @@ const decision = Type.Object({
     ),
     dropped: Type.Optional(Type.Array(Type.String())),
     question: Type.Optional(questionSchema),
+    existing: Type.Optional(Type.Object({ ...openSchema, reason: Type.String() })),
+    unanswered: Type.Optional(Type.Object({ question: Type.String(), note: Type.String() })),
 });
 
 type Decision = {
@@ -150,6 +187,8 @@ type Decision = {
     needs?: { id: string; label?: string; status: string }[];
     dropped?: string[];
     question?: Parameters<typeof buildQuestion>[0];
+    existing?: { address: string; prompt: string; reason: string };
+    unanswered?: { question: string; note: string };
 };
 
 /** The needs after what changed, those known keeping their place and their id. */
@@ -182,6 +221,26 @@ function settleStep(
     { now = new Date(), lenient = false }: { now?: Date; lenient?: boolean } = {},
 ): NextStep {
     const { asked } = input;
+    if (decided.unanswered && !lenient) {
+        const { question: questionId, note } = decided.unanswered;
+        const step = asked.find(({ question }) => question.id === questionId);
+        if (step?.status !== "answered")
+            throw new Refused(`"${questionId}" isn't the id of a question they answered.`);
+        if (input.kept?.includes(questionId))
+            throw new Refused(
+                "That question can't be put again: make do with the answer, and ask another one.",
+            );
+        if (!note.trim()) throw new Refused("`note` is empty.");
+        const { title, kind, needs } = input;
+        return {
+            title,
+            kind,
+            needs,
+            dropped: [],
+            question: null,
+            again: { questionId, note: note.trim().slice(0, NOTE_MAX) },
+        };
+    }
     const kind = (decided.kind?.trim() || input.kind) as DocumentKind | null;
     if (kind && !DOCUMENT_KINDS.includes(kind))
         throw new Refused(`"${kind}" isn't a kind: ${DOCUMENT_KINDS.join(", ")}.`);
@@ -200,6 +259,9 @@ function settleStep(
     if (!decided.question && !over) {
         const open = needs.filter(({ status }) => status === "missing");
         if (!kind) throw new Refused("The kind isn't settled: ask what settles it.");
+        const said = answered.reduce((length, { answer }) => length + (answer?.text.length ?? 0), 0);
+        if (asked.length < ANSWERS_LEAST && !input.files.length && said < SHORT)
+            throw new Refused("It is too early to stop: too little was said to write from. Ask a question.");
         // A need whose question was skipped or sent away stays missing, and must not be asked again.
         const untouched = open.filter(({ id }) => !asked.some(({ question }) => question.needId === id));
         if (asked.length < QUESTIONS_LEAST && untouched.length)
@@ -270,8 +332,9 @@ const firstStep = (locale: Locale): NextStep => {
 };
 
 /** What to look up before asking: the need at first, then what is still open. */
-function queriesFor({ asked, kind, title, needs, project }: InterviewSoFar): string[] {
-    const need = asked[0]?.answer?.text ?? project.brief;
+function queriesFor({ asked, kind, title, needs, project, files }: InterviewSoFar): string[] {
+    // Any file says more of what it is about than the brief of a project it may not even belong to.
+    const need = asked[0]?.answer?.text ?? files[0]?.markdown.slice(0, QUERY_FROM_FILE) ?? project.brief;
     const latest = asked.at(-1)!;
     const open = needs.filter(({ status }) => status !== "covered").map(({ label }) => label);
     const about = title ?? need.slice(0, 200);
@@ -281,10 +344,23 @@ function queriesFor({ asked, kind, title, needs, project }: InterviewSoFar): str
     ];
 }
 
-export async function nextStep(run: Run, input: InterviewSoFar, options: RunOptions = {}): Promise<NextStep> {
+export async function nextStep(
+    run: Run,
+    web: WebSearch,
+    input: InterviewSoFar,
+    options: RunOptions = {},
+): Promise<NextStep> {
     if (!input.asked.length) return firstStep(input.locale);
-    const look = new LookUp(input, 2, options.signal);
-    const passages = await look.gather(queriesFor(input), { most: 5, max: 900 });
+    const look = new LookUp(input, 8, options);
+    const [passages, documents] = await Promise.all([
+        look.gather(queriesFor(input), { most: 6, max: 900 }),
+        look.projectDocuments(),
+    ]);
+    /** One that can't be opened, or was offered before, is left out: the question matters more. */
+    const offerOf = async ({ existing }: Decision) => {
+        const offer = existing && (await openOffer(look, existing).catch(() => null));
+        return offer && !input.offered?.includes(offer.document.id) ? offer : null;
+    };
 
     let step: NextStep | null = null;
     let refusals = 0;
@@ -292,14 +368,15 @@ export async function nextStep(run: Run, input: InterviewSoFar, options: RunOpti
     await run({
         ...options,
         systemPrompt: `${SYSTEM_PROMPT}\n\n${spokenIn(input.locale)}`,
-        prompt: nextStepPrompt(input, passages),
+        prompt: nextStepPrompt(input, { passages, documents }),
         waiting: true,
         thinking: "low",
         maxTokens: 6000,
-        timeoutMs: 60_000,
-        maxCalls: 8,
+        timeoutMs: 150_000,
+        maxCalls: 14,
         tools: [
             ...look.tools(),
+            ...look.webTools(web, options),
             defineTool({
                 name: "decide",
                 label: "Decide the next question",
@@ -311,7 +388,10 @@ export async function nextStep(run: Run, input: InterviewSoFar, options: RunOpti
                 prepareArguments: (given) => withoutNulls(trimKeys(given)),
                 execute: async (_, given) => {
                     try {
-                        step = settleStep(given as Decision, input);
+                        step = {
+                            ...settleStep(given as Decision, input),
+                            offer: await offerOf(given as Decision),
+                        };
                     } catch (error) {
                         if (!(error instanceof Refused)) throw error;
                         if (++refusals >= REFUSALS_MAX) {

@@ -141,7 +141,18 @@ async function summarise(
     return text.replace(/\s+/g, " ").trim();
 }
 
-export async function readFile(run: Run, input: ReadFileInput, options: RunOptions = {}): Promise<ReadFile> {
+/** What wasn't taken from a file, in words; null when all of it was. */
+export function leftOutNote(left: LeftOut[], locale: Locale): string | null {
+    const notes = left.filter(({ count }) => count > 0).map(LEFT_OUT[locale]);
+    return notes.length ? `${INCOMPLETE[locale]}${notes.join(", ")}.` : null;
+}
+
+/** All the words of a file. */
+export async function readText(
+    run: Run,
+    input: ReadFileInput,
+    options: RunOptions,
+): Promise<{ markdown: string; left: LeftOut[] }> {
     const { pieces, leftOut } = await extractFile(input.name, input.bytes, options.signal);
     const texts: string[] = pieces.map(({ text }) => text);
     const toRead = pieces.flatMap(({ image }, at) => (image ? [at] : []));
@@ -169,6 +180,11 @@ export async function readFile(run: Run, input: ReadFileInput, options: RunOptio
         left.push({ what: "text", count: markdown.length - TEXT_MAX });
         markdown = markdown.slice(0, TEXT_MAX);
     }
+    return { markdown, left };
+}
+
+export async function readFile(run: Run, input: ReadFileInput, options: RunOptions = {}): Promise<ReadFile> {
+    const { markdown, left } = await readText(run, input, options);
     let summary: string;
     try {
         summary = await summarise(run, input, markdown, options);
@@ -177,8 +193,7 @@ export async function readFile(run: Run, input: ReadFileInput, options: RunOptio
         options.signal?.throwIfAborted();
         summary = clip(markdown.replace(/[#|*\s]+/g, " ").trim(), 160).split("\n")[0]!;
     }
-    const notes = left.filter(({ count }) => count > 0).map(LEFT_OUT[input.locale]);
-    if (!notes.length) return { markdown, summary };
-    const note = `${INCOMPLETE[input.locale]}${notes.join(", ")}.`;
+    const note = leftOutNote(left, input.locale);
+    if (!note) return { markdown, summary };
     return { markdown: `${markdown}\n\n> ${note}`, summary: `${summary} ${note}` };
 }

@@ -5,13 +5,15 @@ import { Button as BaseButton } from "@ui-sdk/react/button";
 import { Button } from "@ouvrage/ui/button";
 import { cn } from "@ouvrage/ui/cn";
 import { IconButton } from "@ouvrage/ui/icon-button";
+import { useChangeName } from "./change-name";
 import type { Settle } from "./changes";
-import { DiffLine } from "./diff-view";
+import { RichTextLine, RichTextView } from "@/components/common/rich-text/rich-text-view";
 import { acceptChanges, changesFor, goToChange, rejectChanges, useEditable, useReview } from "./review";
 
+const IMAGE = /!\[[^\]]*\]\(/;
 const smallButton = "h-8 px-3 text-sm tracking-normal";
 
-/** The edits that came with an answer, as diffs to accept or reject there as well as in the text. */
+/** The edits that came with an answer, a line each: what changes is shown in the text. */
 export function ProposedChanges({
     editor,
     edits,
@@ -22,6 +24,7 @@ export function ProposedChanges({
     onSettle: Settle;
 }) {
     const { t } = useTranslation();
+    const nameOf = useChangeName();
     const { changes } = useReview(editor);
     const editable = useEditable(editor);
     if (!edits.length) return null;
@@ -38,16 +41,16 @@ export function ProposedChanges({
         >
             <ul className="flex flex-col gap-1">
                 {edits.map((edit) => {
-                    const { id, section, before, after, state } = edit;
+                    const { id, after, state } = edit;
                     const change = waiting.find(({ edits }) => edits[0]!.id === id);
-                    const name = section || t("editor.untitled");
+                    const name = nameOf(edit);
                     return (
                         <li key={id} className="overflow-hidden rounded-xl bg-surface">
                             <div className="flex min-h-9.5 items-center gap-0.5 ps-3 pe-1">
                                 {change ? (
                                     <BaseButton
                                         onClick={() => goToChange(editor, changeOf(changes, id))}
-                                        title={t("editor.showInText")}
+                                        title={name}
                                         className="min-w-0 flex-1 cursor-pointer truncate rounded-sm py-1.5 text-start font-display text-sm font-semibold text-ink outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-ring"
                                     >
                                         {name}
@@ -90,11 +93,18 @@ export function ProposedChanges({
                                     </span>
                                 )}
                             </div>
-                            {change && (
-                                <div className="relative max-h-56 overflow-y-auto px-3 pb-3 font-sans text-[14.5px] leading-5.5 text-ink">
-                                    <DiffLine before={before} after={after} />
-                                </div>
-                            )}
+                            {change &&
+                                after &&
+                                (edit.before || !/^#{1,6}\s/m.test(after)) &&
+                                (IMAGE.test(after) ? (
+                                    <div className="relative max-h-56 overflow-y-auto px-3 pb-3 font-sans text-sm">
+                                        <RichTextView markdown={after} links={false} />
+                                    </div>
+                                ) : (
+                                    <p className="-mt-1.5 truncate px-3 pb-2 font-sans text-sm text-muted">
+                                        <RichTextLine markdown={after} />
+                                    </p>
+                                ))}
                         </li>
                     );
                 })}

@@ -5,11 +5,18 @@ import { persist } from "zustand/middleware";
 /** The text as it stands now, in the list of versions. */
 export const CURRENT = "current";
 
-/** Which version the history shows, kept in the URL; without one the document is open for writing. */
-export type DocumentView = { version?: string };
+/**
+ * Kept in the URL: which version the history shows, without which the document is open for writing, and the passage to
+ * show on arrival, under its heading.
+ */
+export type DocumentView = { version?: string; section?: string; passage?: string };
 
-export const validateDocumentView = ({ version }: Record<string, unknown>): DocumentView => ({
-    version: typeof version === "string" && version ? version : undefined,
+const written = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+
+export const validateDocumentView = (search: Record<string, unknown>): DocumentView => ({
+    version: written(search.version),
+    section: written(search.section),
+    passage: written(search.passage),
 });
 
 /** The list unfolded in the chat: there is room for one at a time. */
@@ -25,6 +32,9 @@ const useChatStore = create<Left>()(
         },
     }),
 );
+
+/** Has the next document open with its chat. */
+export const openChat = () => useChatStore.setState({ open: true });
 
 export function useChatList() {
     const { list } = useChatStore();
@@ -45,11 +55,11 @@ const useMedia = (query: string) =>
     );
 
 /**
- * The chat beside the text. Where there is no room it starts closed, since nobody asked for it, and opens over
+ * The chat beside the text. Where there is no room it starts closed, unless it was `asked` for, and opens over
  * the text.
  */
-export function useChat() {
-    const [covering, setCovering] = useState(false);
+export function useChat(asked: boolean) {
+    const [covering, setCovering] = useState(asked);
     const { open } = useChatStore();
     const wide = useMedia(BESIDE);
     const show = (next: boolean) => (wide ? useChatStore.setState({ open: next }) : setCovering(next));

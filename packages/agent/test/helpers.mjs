@@ -1,5 +1,18 @@
 import { createAgent } from "../dist/index.js";
 
+/** Another document of the workspace, as the library lists it. */
+export const PORT = {
+    id: "d2",
+    title: "Quai du port",
+    kind: "cdc",
+    status: "draft",
+    project: { id: "p2", name: "Port" },
+    href: "document:p2/d2",
+    here: true,
+};
+const PORT_TEXT =
+    "# Quai du port\n\n## 1. Délais\n\nLes camions arrivent sous 6 mois.\n\n## 2. Garage\n\nLe garage a 12 places.";
+
 const ENTRY = "knowledge:ouvrage/procurement%2Fguarantees";
 
 export const passage = {
@@ -21,8 +34,13 @@ export const background = (more = {}) => ({
     },
     library: {
         search: async () => [passage],
+        documents: async () => [PORT],
         read: async (href) =>
-            href === ENTRY ? { href, title: "Cautions", markdown: "Le texte entier." } : null,
+            href === ENTRY
+                ? { href, title: "Cautions", markdown: "Le texte entier." }
+                : href === PORT.href
+                  ? { href, title: PORT.title, markdown: PORT_TEXT }
+                  : null,
     },
     ...more,
 });

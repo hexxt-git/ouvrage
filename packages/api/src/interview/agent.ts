@@ -13,6 +13,7 @@ import { keepDocument } from "./document.js";
 import { draftSoon, resumeDraft, soFar, writeDraft } from "./drafting.js";
 import { checkAnswerFiles, checkFiles, entryText, readUploads, textsOf } from "./files.js";
 import {
+    addRemark,
     close,
     hasChanged,
     isSettled,
@@ -25,6 +26,7 @@ import {
     speak,
     stepOf,
     toRead,
+    unheard,
     type GivenUpload,
     type State,
     type StoredStep,
@@ -34,6 +36,7 @@ import { think, THINK_AT_MOST_MS } from "./thinking.js";
 
 /** Less than the proxy in front of the server waits for an answer. */
 const FINISH_WAIT_MS = 45_000;
+const LISTEN_AGAIN_MS = 400;
 
 const written = () => new TRPCError({ code: "CONFLICT", message: "The document is written." });
 
@@ -119,7 +122,7 @@ export function heldByAgent(
             const state = (await loadState(db, key)) ?? newState(locale);
             if (state.documentId) return read(state);
             speak(state, locale);
-            if (state.owed || state.reading.length || state.filling) think(desk, key);
+            if (state.owed || state.reading.length || state.filling || unheard(state)) think(desk, key);
             else resumeDraft(desk, key);
             return read(state);
         },
@@ -186,6 +189,16 @@ export function heldByAgent(
             const { prompt } = after.steps.find(({ question }) => question.id === questionId)!.question;
             sendQuestion(desk, people, { locale: after.locale, project, prompt, id });
             return after;
+        },
+
+        async say(text, locale) {
+            const state = await changeOwn(db, key, locale, (state) => {
+                if (state.documentId) throw written();
+                speak(state, locale);
+                addRemark(state, text);
+            });
+            think(desk, key);
+            return read(state);
         },
 
         async look(questionId, where) {
@@ -282,6 +295,7 @@ export function heldByAgent(
                     const state = await loadState(tx, key);
                     if (!state?.title || !state.kind) throw new TRPCError({ code: "PRECONDITION_FAILED" });
                     if (state.documentId) return { id: state.documentId, title: state.title };
+                    if (unheard(state)) return "listening";
                     if (state.drafted !== state.revision) return null;
                     const { title, kind, draft } = state;
                     const kept = await keepDocument(tx, desk, project, { title, kind, draft });
@@ -291,6 +305,11 @@ export function heldByAgent(
                     await tell(tx, key, state, state);
                     return kept;
                 });
+                if (document === "listening") {
+                    think(desk, key);
+                    if ((await Promise.race([setTimeout(LISTEN_AGAIN_MS), late])) === "late") return null;
+                    continue;
+                }
                 if (document) return document;
                 const written = writeDraft(desk, key);
                 // It goes on, and may fail, after this call has given up on it.

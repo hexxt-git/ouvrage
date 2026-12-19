@@ -1,5 +1,5 @@
-import type { AssistantStep } from "@ouvrage/shared";
-import type { AssistInput, RunOptions } from "./contract.js";
+import type { Comparison, Offer } from "@ouvrage/shared";
+import type { Assisted, AssistInput, RunOptions } from "./contract.js";
 import { figuresIn } from "./figures.js";
 import { KIND_GUIDES, KIND_NAMES } from "./kinds.js";
 import type { Draw } from "./draw-image.js";
@@ -11,6 +11,7 @@ import {
     clip,
     detailsText,
     fenced,
+    EFFORT_RULE,
     LANGUAGE,
     MATERIAL_RULE,
     PUBLIC_RULE,
@@ -18,18 +19,18 @@ import {
 } from "./material.js";
 import { languageOf } from "./questions.js";
 import type { AgentTool, Run } from "./session.js";
+import { COMPARE_RULES, compareTool } from "./tools/compare.js";
+import { offerRules, offerTool } from "./tools/offer.js";
 import { proposeEditTool, type EditProposal } from "./tools/propose-edit.js";
 import { proposeImageTool } from "./tools/propose-image.js";
 import { QUESTION_RULES, questionsText, questionTools, type QuestionChanges } from "./tools/questions.js";
 import type { WebSearch } from "./web-search.js";
 
-const NEXT = "<next>";
-
 const SYSTEM_PROMPT = `You help a team in Algeria write one requirement document: you answer questions about it and propose changes to its text. You know how such documents are argued over, and you say it when a request would weaken this one.
 
 # Pace
 
-Act at once. When the request says what to change, your first move is the calls that change it, without announcing them. Look something up only when the answer depends on it and the material doesn't settle it, and never twice for the same thing.
+Act at once. When the request says what to change, your first move is the calls that change it, without announcing them. Never look twice for the same thing.
 
 # Changing the text
 
@@ -38,6 +39,8 @@ Act at once. When the request says what to change, your first move is the calls 
 - Change only what was asked, everywhere it has to change: if a figure or a date moves, so do the totals and the other passages that repeat it. Keep each passage as short as the change allows.
 - The new text has the language and the style of the document: exact, testable, no filler.
 - Never invent: a place, a means, a figure, a duration, a date or a name that the document, the person or the library didn't give is an invention, however plausible. Asked to make something precise, use what the document already says elsewhere. Where a fact is missing, still propose the exact wording, with a blank in square brackets that names it, like [start-up time, in seconds], and call ask_questions for that fact.
+- A budget stays out of a cahier des charges and of termes de référence: bidders read them. Never write it there, wherever you found it.
+- A new section goes at the end, numbered after the last one, not between two others.
 - A question gets an answer and no change. Look in the document first, then in the library.
 
 # Open questions
@@ -46,30 +49,38 @@ ${QUESTION_RULES}
 
 # Images
 
-Call propose_image when the person asks for an image, a diagram, a sketch or a mock-up, or asks to change one; otherwise don't, though one of the next requests may offer it. One image, unless they asked for several. What the document doesn't say of how the thing looks, choose plainly and say so in a few words in your reply; don't ask first. To change an image, give its address in replaces. Never write an image or its address in your reply.
+Call propose_image when the person asks for an image, a diagram, a sketch or a mock-up, or asks to change one; otherwise don't, though your reply may offer it. One image, unless they asked for several. What the document doesn't say of how the thing looks, choose plainly and say so in a few words in your reply; don't ask first. To change an image, give its address in replaces. Never write an image or its address in your reply.
 ${IMAGE_RULES}
 
 # Looking up
 
-Search the library when the answer depends on a rule, on the company's own practice or on another document, and what you have doesn't settle it. One or two searches are enough. If the library doesn't settle a law, a threshold, a standard or a price, search the web once, prefer official pages, and link the page you rely on as [title](address). If nothing settles it, say so; don't answer from memory on law, thresholds or rates. ${PUBLIC_RULE} So check first, in the document and what is known of the company, which the buyer is.
+${EFFORT_RULE} Link the page you rely on as [title](address). Say so when sources disagree, and when nothing settles it; don't answer from memory on law, thresholds or rates. ${PUBLIC_RULE} So check first, in the document and what is known of the company, which the buyer is.
+
+# Comparing
+
+${COMPARE_RULES}
 
 # The reply
 
 - In the language of the request. Short Markdown: one to four sentences, or a short list when there are several points. No heading, no table, no repeat of the new text.
 - Say what you changed and why, or the answer first and then its ground. A section is named by its heading, without a link. Nothing about your tools or about yourself.
 - ${CITE_RULE}
-- Then, on a last line, up to three requests this person could usefully make next about this document, in their words and language, each under 60 characters, concrete to what it lacks or to what was just done:
-${NEXT}first request|second request
 
 ${MATERIAL_RULE}`;
 
+/** Enough for a question that needs several sources; a plain change uses none. */
+const LOOK_UPS = 14;
 const IMAGES_AT_MOST = 3;
 /** Earlier messages beyond these are left out. */
 const HISTORY = 12;
 const DOCUMENT_MAX = 400_000;
 const FILES_MAX = 160_000;
 
-export function assistPrompt(input: AssistInput, passages = "", now = new Date()): string {
+export function assistPrompt(
+    input: AssistInput,
+    { passages = "", documents = [] }: { passages?: string; documents?: string[] } = {},
+    now = new Date(),
+): string {
     const {
         title,
         kind,
@@ -94,6 +105,7 @@ export function assistPrompt(input: AssistInput, passages = "", now = new Date()
         ...detailsText(input.details),
         ...questionsText(input.questions ?? []),
         `This kind can't go without: ${KIND_GUIDES[kind].checks}.`,
+        ...(documents.length ? ["", ...documents] : []),
         ...(passages ? ["", "From the library, what may bear on the request:", passages] : []),
         ...(earlier.length ? ["", "Said before:", ...earlier] : []),
         ...(quote
@@ -122,46 +134,9 @@ export function assistPrompt(input: AssistInput, passages = "", now = new Date()
         `Today is ${today(now)}. The request:`,
         request,
         ...(language
-            ? [
-                  "",
-                  `The reply and the next requests are in ${LANGUAGE[language]}; the new text, in the language of the document.`,
-              ]
+            ? ["", `The reply is in ${LANGUAGE[language]}; the new text, in the language of the document.`]
             : []),
     ].join("\n");
-}
-
-/** Keeps the suggestions at the end of a reply out of what is shown, while it streams. */
-function beforeNext(emit: (text: string) => void) {
-    let text = "";
-    let shown = 0;
-    const show = (end: number) => {
-        if (end > shown) emit(text.slice(shown, end));
-        shown = Math.max(shown, end);
-    };
-    const start = () => {
-        const at = text.indexOf(NEXT);
-        return at === -1 ? text.length : at;
-    };
-    return {
-        push(delta: string) {
-            text += delta;
-            let end = start();
-            if (end === text.length) {
-                const tail = text.lastIndexOf("<");
-                if (tail !== -1 && NEXT.startsWith(text.slice(tail))) end = tail;
-            }
-            show(end);
-        },
-        end() {
-            show(start());
-            return text
-                .slice(start() + NEXT.length)
-                .replace(/<\/?next>/g, "|")
-                .split(/[|\n]/)
-                .map((item) => item.replace(/^[-*\d.\s"«]+|["»\s]+$/g, "").trim())
-                .filter((item) => item && item.length <= 100);
-        },
-    };
 }
 
 /** Answers a request about a document; what it proposes is returned, never applied. */
@@ -173,18 +148,15 @@ export async function assistDocument(
         onText,
         onDraw,
         onEdit,
-        onStep,
         ...options
     }: RunOptions & {
         onText?: (delta: string) => void;
         onDraw?: () => void;
         onEdit?: (edit: EditProposal) => void;
-        onStep?: (step: AssistantStep) => void;
     } = {},
-): Promise<{ text: string; edits: EditProposal[]; suggestions: string[] } & QuestionChanges> {
+): Promise<Assisted> {
     const { markdown, request, quote, history, project, locked } = input;
-    const look = new LookUp(input, 4, options.signal);
-    look.onStep = onStep;
+    const look = new LookUp(input, LOOK_UPS, options);
     for (const known of [markdown, request, project.brief, ...history.map(({ text }) => text)])
         look.citations.allow(known);
     for (const { name, href, markdown } of input.files ?? []) {
@@ -194,10 +166,16 @@ export async function assistDocument(
     }
     const images = new Illustrations(draw, input.images, IMAGES_AT_MOST, options);
     images.allow(markdown);
-    const passages = await look.gather([`${request} ${quote?.slice(0, 200) ?? ""}`], { most: 4, max: 1200 });
+    const [passages, documents] = await Promise.all([
+        look.gather([`${request} ${quote?.slice(0, 200) ?? ""}`], { most: 5, max: 1200 }),
+        look.projectDocuments(),
+    ]);
 
     const edits: EditProposal[] = [];
     const changes: QuestionChanges = { asked: [], settled: [] };
+    const offers: Offer[] = [];
+    let comparison: Comparison | null = null;
+    const types = input.offers ?? [];
     let told = 0;
     const announced = (tool: AgentTool): AgentTool => ({
         ...tool,
@@ -208,34 +186,38 @@ export async function assistDocument(
         },
     });
     let text = "";
-    let suggestions: string[] = [];
+    let reminded = false;
     const show = (piece: string) => {
         text += piece;
         onText?.(piece);
     };
-    const open = () => {
-        const tags = look.citations.stream(show);
-        return { tags, cut: beforeNext((piece) => tags.push(piece)) };
-    };
-    let reply = open();
-    const close = () => {
-        const next = reply.cut.end();
-        reply.tags.end();
-        if (next.length) suggestions = next;
-    };
+    let reply = look.citations.stream(show);
     await run({
         ...options,
-        systemPrompt: SYSTEM_PROMPT,
-        prompt: assistPrompt(input, passages),
+        systemPrompt: `${SYSTEM_PROMPT}\n\n# Buttons\n\n${offerRules(types)}`,
+        prompt: assistPrompt(input, { passages, documents }),
         waiting: true,
         // A passage picked by hand says what to change: there is little to look for.
         thinking: quote && !input.files?.length ? "off" : "low",
-        maxTokens: 12_000,
-        timeoutMs: 240_000,
-        maxCalls: 10,
+        maxTokens: 16_000,
+        timeoutMs: 420_000,
+        maxCalls: 24,
         tools: [
             ...look.tools(),
-            look.webTool(web, options),
+            ...look.webTools(web, options),
+            compareTool(markdown, look, (made) => (comparison = made)),
+            ...(types.length
+                ? [
+                      offerTool(types, offers, {
+                          look,
+                          kind: input.kind,
+                          settings: input.settings ?? {},
+                          people: project.people,
+                          questions: input.questions ?? [],
+                          changes,
+                      }),
+                  ]
+                : []),
             ...(locked
                 ? []
                 : [
@@ -257,18 +239,24 @@ export async function assistDocument(
                   ]),
         ],
         onReply() {
-            close();
+            reply.end();
             if (text && !/\s$/.test(text)) show("\n\n");
-            reply = open();
+            reply = look.citations.stream(show);
         },
-        onText: (delta) => reply.cut.push(delta),
+        onText: (delta) => reply.push(delta),
+        followUp() {
+            reply.end();
+            if (text.trim() || reminded) return null;
+            reminded = true;
+            return "Write your reply to the person now.";
+        },
     });
-    close();
-    const asked = new Set(history.map(({ text }) => text.trim()));
+    reply.end();
     return {
         text: text.trim(),
         edits,
+        offers,
+        comparison,
         ...changes,
-        suggestions: [...new Set(suggestions)].filter((item) => !asked.has(item)).slice(0, 3),
     };
 }

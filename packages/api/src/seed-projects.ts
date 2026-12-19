@@ -29,7 +29,6 @@ type SeedDocument = {
     submitted?: Moment;
     approved?: Moment;
     issues?: SeedIssue[];
-    suggestions?: string[];
     /** What people asked of the assistant, and its answers. */
     messages?: (
         | { text: string }

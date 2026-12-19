@@ -78,6 +78,8 @@ export function interviewHandlers({
             return { answer: current().look((input as { questionId: string }).questionId) };
         },
         "interviews.attach": move<{ files: Attachment[] }>((interview, { files }) => interview.attach(files)),
+        "interviews.say": move<{ text: string }>((interview, { text }) => interview.say(text)),
+        "interviews.importFile": () => ({ id: "d1", title: "Fleet", incomplete: null }),
         "interviews.resume": move(() => {}),
         "interviews.rethink": async () => read(),
         "interviews.restart": move((interview) => interview.restart()),

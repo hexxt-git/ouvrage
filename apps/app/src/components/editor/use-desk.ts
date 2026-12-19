@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import {
-    ASSISTANT_REQUEST_MAX,
-    detailGroups,
-    type DetailId,
-    type DocumentDetails,
-    type DocumentQuestion,
-} from "@ouvrage/shared";
+import { ASSISTANT_REQUEST_MAX, type DocumentDetails, type DocumentQuestion } from "@ouvrage/shared";
 import type { Subject } from "./conversation";
 import { useChatList } from "./document-view";
 import { editorExtensions } from "./extensions";
@@ -22,6 +16,7 @@ import {
     reviewOf,
     setIssues,
     stepIssue,
+    useReview,
     type OpenIssue,
 } from "./review";
 import { useAssistant, useDocumentActions, type Question } from "./use-document";
@@ -51,12 +46,10 @@ export function useDesk(document: DocumentDetails) {
     useRememberedFolds(editor, id);
     useImageUploads();
     const saving = useSync(editor, document);
-    const { dismissIssue, check, setDetail, settleEdits, ...actions } = useDocumentActions(id);
+    const { dismissIssue, check, settleEdits, ...actions } = useDocumentActions(id);
     const assistant = useAssistant(editor, id, saving, settleEdits);
     const [, setList] = useChatList();
     const questions = useQuestions(id, () => setList("questions"));
-    /** A request that puts a setting that just changed in the text. */
-    const [offer, setOffer] = useState<string | null>(null);
     const [subject, setSubject] = useState<Subject | null>(null);
 
     useEffect(() => {
@@ -87,8 +80,11 @@ export function useDesk(document: DocumentDetails) {
         if (waiting.length) proposeEdits(editor, waiting, false);
     }, [editor, messages]);
 
+    const { open: openIssues } = useReview(editor);
+
     return {
         ...actions,
+        issuesOpen: openIssues.length,
         document,
         editor,
         editable,
@@ -119,23 +115,6 @@ export function useDesk(document: DocumentDetails) {
                 answered: id,
             });
         },
-        offer,
-        setDetail(field: DetailId, value: string) {
-            setDetail(field, value);
-            if (field !== "client" && field !== "contractor") return;
-            const { label } = detailGroups(document.kind, document.details)
-                .flatMap(({ fields }) => fields)
-                .find((item) => item.id === field)!;
-            setOffer(
-                value
-                    ? t("editor.details.putIn", {
-                          name: t(`editor.details.fields.${label}`),
-                          value,
-                          interpolation: { escapeValue: false },
-                      })
-                    : null,
-            );
-        },
         /** Asks about an issue at once, with its passage. */
         askIssue({ summary, quote, section }: OpenIssue) {
             openIssue(editor, null);
@@ -145,8 +124,6 @@ export function useDesk(document: DocumentDetails) {
                 section,
             });
         },
-        /** A request that stands on its own, like those suggested. */
-        askFor: (text: string) => assistant.ask({ text, quote: null, section: null }),
         subject,
         clearSubject: () => setSubject(null),
         /** Takes the selected text or image as the subject of the next request; or that request is for a new image. */

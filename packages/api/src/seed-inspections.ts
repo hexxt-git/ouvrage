@@ -240,10 +240,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         suggestion: "The application must open the camera in less than 1 second.",
                     },
                 ],
-                suggestions: [
-                    "Compare it with the business requirements",
-                    "Add acceptance criteria to each feature",
-                ],
             },
             {
                 title: "Inspection report: functional specification",
@@ -274,11 +270,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         answer: "No. REQ-06 locks it: a correction is a new report that names the first one. The document doesn't say who may write that second report; the inspector who signed, or the team leader, would both fit the roles in section 5.",
                     },
                 ],
-                suggestions: [
-                    "Say who may correct a signed report",
-                    "Draw the summary screen shown before the signature",
-                    "Give the number of photos a report may hold",
-                ],
             },
             {
                 title: "Supply of 50 tablets: specifications",
@@ -297,7 +288,6 @@ export const INSPECTION_PROJECTS: SeedProject[] = [
                         suggestion: "The tablets are under warranty for 3 years from their delivery.",
                     },
                 ],
-                suggestions: ["Add penalties for late delivery", "Say how the drop test is checked"],
             },
         ],
         interview: {

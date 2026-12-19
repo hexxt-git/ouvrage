@@ -11,6 +11,7 @@ import {
     type OpenInterview,
     type Question,
     type QuestionType,
+    type Remark,
     type TypedAnswer,
 } from "./interview.js";
 import type { Person } from "./projects.js";
@@ -37,6 +38,7 @@ export type InterviewState = {
     locale: Locale;
     steps: Stored[];
     typed: Record<string, TypedAnswer>;
+    remarks?: Remark[];
     updatedAt: string;
 };
 
@@ -881,6 +883,8 @@ const WRITERS: Record<string, (known: Known) => string[]> = {
             : [],
 };
 
+const isNote = ({ text }: Remark) => !text.trim().endsWith("?");
+
 export type SampleInterview = ReturnType<typeof sampleInterview>;
 
 /** One interview, from its stored `saved` state or else with `answered` sample answers in. */
@@ -893,6 +897,7 @@ export function sampleInterview(
     let locale = saved?.locale ?? initialLocale;
     let steps: Stored[] = saved?.steps ?? [];
     let typed = saved?.typed ?? {};
+    let remarks = saved?.remarks ?? [];
     let updatedAt = saved ? new Date(saved.updatedAt) : new Date();
     const shown = () => steps.filter(({ hidden }) => !hidden);
 
@@ -986,6 +991,15 @@ export function sampleInterview(
             heading: label,
             markdown: WRITERS[need]!(known).filter(Boolean).join("\n\n"),
         })),
+        ...(remarks.some(isNote)
+            ? [
+                  {
+                      id: "others",
+                      heading: known.l("Other requirements", "Autres exigences"),
+                      markdown: bullets(remarks.filter(isNote).map(({ text }) => text)),
+                  },
+              ]
+            : []),
     ];
 
     const interview = {
@@ -1020,7 +1034,12 @@ export function sampleInterview(
                     ),
                     ...stored,
                 })),
+                remarks,
                 question: pending ? toQuestion(pending, known) : null,
+                note: null,
+                lookUps: [],
+                offer: null,
+                draftLookUps: [],
                 thinking: false,
                 stalled: false,
                 reading: [],
@@ -1035,7 +1054,7 @@ export function sampleInterview(
                 updatedAt,
             };
         },
-        state: (): InterviewState => ({ locale, steps, typed, updatedAt: updatedAt.toISOString() }),
+        state: (): InterviewState => ({ locale, steps, typed, remarks, updatedAt: updatedAt.toISOString() }),
         /** The language follows the reader until the first answer. */
         speak(wanted: Locale) {
             if (!steps.length) locale = wanted;
@@ -1053,6 +1072,29 @@ export function sampleInterview(
         skip: (question: string) => put(question, { status: "skipped" }),
         assign: (question: string, assignees: Person[]) =>
             put(question, { status: "assigned", assignees, replyIn: REPLY_AFTER }),
+        /** What is said beside the questions. A demo takes it as it is: there is no agent to read it. */
+        say(text: string) {
+            const { l } = know();
+            const said: Remark = {
+                id: `remark-${remarks.length + 1}`,
+                text,
+                after: shown().length,
+                status: "done",
+                reply: "",
+                changed: [],
+            };
+            said.reply = isNote(said)
+                ? l(
+                      "Noted. It goes in the document, under “Other requirements”.",
+                      "C'est noté. Cela figurera dans le cahier, sous « Autres exigences ».",
+                  )
+                : l(
+                      "In a demo workspace the agent doesn't answer questions.",
+                      "Dans un espace de démonstration, l'agent ne répond pas aux questions.",
+                  );
+            remarks = [...remarks, said];
+            updatedAt = new Date();
+        },
         /** What a file would answer to one question; nothing is kept. */
         look(question: string): Answer | null {
             const scripted = SCRIPT.find((item) => item.id === question);
@@ -1076,6 +1118,7 @@ export function sampleInterview(
         restart() {
             steps = [];
             typed = {};
+            remarks = [];
             updatedAt = new Date();
         },
         open: (): Omit<OpenInterview, "id"> | null =>

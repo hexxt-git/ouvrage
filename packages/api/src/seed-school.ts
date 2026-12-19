@@ -509,11 +509,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                         ],
                     },
                 ],
-                suggestions: [
-                    "Ajouter les critères de notation des offres",
-                    "Préciser les essais de la réception",
-                    "Dessiner la façade d'un bâtiment de cours",
-                ],
             },
             {
                 title: "Cahier des charges : équipement des laboratoires et ateliers",
@@ -538,10 +533,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                             quote: "Le lycée doit compter six laboratoires et deux ateliers.",
                         },
                     },
-                ],
-                suggestions: [
-                    "Ajouter les critères de notation des offres",
-                    "Comparer avec le cahier des charges de la construction",
                 ],
             },
         ],
@@ -673,10 +664,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                             "Le portail doit afficher chaque page en moins de 2 secondes avec 800 étudiants connectés en même temps.",
                     },
                 ],
-                suggestions: [
-                    "Compléter la clause de pénalités",
-                    "Ajouter les critères de notation des offres",
-                ],
             },
             {
                 title: "Vérification des dossiers : spécifications fonctionnelles",
@@ -684,10 +671,6 @@ export const SCHOOL_PROJECTS: SeedProject[] = [
                 versions: [
                     { by: LEILA, daysAgo: 2.4, markdown: PORTAL_FRD.slice(0, PORTAL_FRD.indexOf("## 4.")) },
                     { by: SARA, daysAgo: 0.8, markdown: PORTAL_FRD },
-                ],
-                suggestions: [
-                    "Proposer une durée de conservation des dossiers refusés",
-                    "Décrire la réinscription d'un élève",
                 ],
             },
         ],

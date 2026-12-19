@@ -101,7 +101,7 @@ test("nothing is sent without an answer, and skipping moves on", async () => {
     show({}, { handlers: { "interviews.answer": answer } });
     await question("What do you need?");
     await press("Next");
-    expect(await screen.findByText("Answer first, or skip the question.")).toBeTruthy();
+    expect(await screen.findByText("Say what you need first, or give a file.")).toBeTruthy();
     expect(answer).not.toHaveBeenCalled();
 });
 
@@ -252,6 +252,48 @@ test("files are uploaded, and one that didn't get there is sent again", async ()
     expect(look.mock.calls[0]![0]).toMatchObject({ files: [stored] });
 });
 
+test("a file given first is the document, or what to write one from", async () => {
+    const stored = { key: "users/u1/k/prd.pdf", name: "prd.pdf", size: 1, mime: "application/pdf" };
+    vi.mocked(upload).mockReset().mockResolvedValue(stored);
+    const handlers = interviewHandlers({ patch: byAgent });
+    const attach = vi.fn(handlers["interviews.attach"]);
+    let asked = 0;
+    const bringIn = vi.fn((_: unknown) =>
+        ++asked < 2 ? null : { id: "d7", title: "Fleet", incomplete: "2 pictures were not read" },
+    );
+    const { onFinished } = show(
+        {},
+        { handlers: { ...handlers, "interviews.attach": attach, "interviews.importFile": bringIn } as never },
+    );
+    await question("What do you need?");
+    useFile("prd.pdf");
+    await question("What should become of this file?");
+    await press("Back");
+    await question("What do you need?");
+    useFile("prd.pdf");
+    await userEvent.click(await screen.findByRole("button", { name: /^Open it as the document/ }));
+    await waitFor(() => expect(onFinished).toHaveBeenCalledWith("d7"));
+    expect(bringIn.mock.calls[0]![0]).toMatchObject({
+        projectId: "sahara",
+        file: { key: stored.key, name: "prd.pdf" },
+    });
+    expect(await screen.findByText("2 pictures were not read")).toBeTruthy();
+    expect(attach).not.toHaveBeenCalled();
+});
+
+test("a file given first can be used for the questions, and a question sent back says why", async () => {
+    vi.mocked(upload).mockReset().mockResolvedValue({ key: "k", name: "prd.pdf", size: 1, mime: "" });
+    const handlers = interviewHandlers({
+        patch: (interview) => byAgent({ ...interview, note: "One sentence is enough." }),
+    });
+    const attach = vi.fn(handlers["interviews.attach"]);
+    show({}, { handlers: { ...handlers, "interviews.attach": attach } });
+    expect(await screen.findByText("One sentence is enough.")).toBeTruthy();
+    useFile("prd.pdf");
+    await userEvent.click(await screen.findByRole("button", { name: /^Write a new one from it/ }));
+    await waitFor(() => expect(attach).toHaveBeenCalled());
+});
+
 test("while the agent thinks nothing can be sent, and the next question comes by itself", async () => {
     let thinking = true;
     const handlers = interviewHandlers({
@@ -356,6 +398,57 @@ test("without a connection nothing is lost: it stays on the device until the ser
     await waitFor(() => expect(keep).toHaveBeenCalled());
     await waitFor(() => expect(localStorage.length).toBe(0));
     expect(screen.queryByText(/The server can't be reached/)).toBeNull();
+});
+
+const say = async (text: string) => {
+    const ref = "Or say anything: another answer, a change, a question";
+    await act([{ ref, action: "setValue", args: [text] }]);
+    await press("Send");
+};
+
+test("anything can be said beside the question, which stays with what was picked", async () => {
+    show({ answered: 1 });
+    await question("How will you get the trucks?");
+    await userEvent.click(screen.getByRole("radio", { name: /Lease them for years/ }));
+    await say("Every truck needs a GPS tracker.");
+    expect(await screen.findByText(/Noted\. It goes in the document/)).toBeTruthy();
+    expect(screen.getByText("Every truck needs a GPS tracker.")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /Lease them for years/ })).toHaveProperty(
+        "ariaChecked",
+        "true",
+    );
+    await press("Next");
+    await question("How will you choose the lessor?");
+    expect(screen.getByText("Every truck needs a GPS tracker.")).toBeTruthy();
+});
+
+test("a document that exists is offered beside the question, which can still be answered", async () => {
+    const offer = {
+        type: "open",
+        document: { id: "d9", title: "Fleet 2025", kind: "cdc", project: { id: "sahara", name: "Sahara" } },
+        prompt: "Make it 500 trucks",
+        reason: "You already have a document on this fleet.",
+    } as const;
+    const lookUps = [{ id: "s", type: "search" as const, query: "trucks", found: [] }];
+    show({ answered: 1, patch: (interview) => ({ ...interview, offer, lookUps }) });
+    await question("How will you get the trucks?");
+    expect(screen.getByText("You already have a document on this fleet.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Looked up 1 thing/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Open it" }));
+    expect(localStorage.getItem("unsent:request:d9")).toContain("Make it 500 trucks");
+});
+
+test("what couldn't be sent stays, and is sent again", async () => {
+    const handlers = interviewHandlers({ answered: 3 });
+    const send = vi.fn(handlers["interviews.say"]).mockImplementationOnce(() => {
+        throw { error: { code: -32603, message: "down", data: { httpStatus: 500 } } };
+    });
+    show({}, { handlers: { ...handlers, "interviews.say": send } });
+    await question("Which trucks, and how many of each?");
+    await say("Only new trucks");
+    expect(await screen.findByText("It wasn't sent.")).toBeTruthy();
+    await press("Try again");
+    expect(await screen.findByText(/Noted\. It goes in the document/)).toBeTruthy();
 });
 
 test("the end writes the document", async () => {

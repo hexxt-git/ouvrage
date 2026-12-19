@@ -30,6 +30,9 @@ export const unsent = {
     },
 };
 
+/** What is written in a document's chat and not sent, or was written there for the person to send. */
+export const requestKey = (documentId: string) => `request:${documentId}`;
+
 /** The server never answered: the same request can be made again later. */
 export const isUnreached = (error: unknown) => error instanceof TRPCClientError && !error.data;
 

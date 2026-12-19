@@ -42,7 +42,7 @@ export class Document {
     @Column({ type: "jsonb", default: () => "'[]'" })
     messages: AssistantMessage[];
 
-    /** Requests worth making of the assistant, as the review left them. */
+    /** Unused: no longer read or written. */
     @Column({ type: "jsonb", default: () => "'[]'" })
     suggestions: string[];
 

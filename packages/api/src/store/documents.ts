@@ -14,6 +14,7 @@ import {
     type EditState,
     type ListDocumentsInput,
     type ListedDocument,
+    type ProjectDocument,
     type RecentDocument,
     type SavedDocument,
 } from "@ouvrage/shared";
@@ -249,18 +250,11 @@ export async function deleteDocument(
     return { title: row.title };
 }
 
-/** `suggestions` take the place of those there were, unless there are none. */
-export async function addMessages(
-    db: Db,
-    id: string,
-    messages: AssistantMessage[],
-    suggestions: string[] = [],
-) {
-    await db.query(
-        `UPDATE "document" SET "messages" = "messages" || $2::jsonb, "suggestions" = COALESCE($3::jsonb, "suggestions")
-         WHERE "id" = $1`,
-        [id, JSON.stringify(messages), suggestions.length ? JSON.stringify(suggestions) : null],
-    );
+export async function addMessages(db: Db, id: string, messages: AssistantMessage[]) {
+    await db.query(`UPDATE "document" SET "messages" = "messages" || $2::jsonb WHERE "id" = $1`, [
+        id,
+        JSON.stringify(messages),
+    ]);
 }
 
 export async function settleProposals(
@@ -283,6 +277,25 @@ export async function settleProposals(
     return true;
 }
 
+/** A button that was pressed and must not do the same twice. */
+export async function settleAction(tx: Db, organizationId: string, id: string, actionId: string) {
+    const row = await lock(tx, organizationId, id);
+    if (!row) return false;
+    const messages = row.messages.map((message) =>
+        message.actions
+            ? {
+                  ...message,
+                  actions: message.actions.map((own) => (own.id === actionId ? { ...own, done: true } : own)),
+              }
+            : message,
+    );
+    await tx.query(`UPDATE "document" SET "messages" = $2::jsonb WHERE "id" = $1`, [
+        id,
+        JSON.stringify(messages),
+    ]);
+    return true;
+}
+
 const VERSIONS_SHOWN = 100;
 
 export async function findDocument(
@@ -294,7 +307,7 @@ export async function findDocument(
     const [row]: (Omit<DocumentDetails, "here" | "issues" | "versions"> & { read: boolean })[] =
         await db.query(
             `SELECT d."id", d."title", d."kind", d."status", d."markdown", d."revision", d."messages", d."updatedAt",
-                d."suggestions", d."details",
+                d."details",
                 json_build_object('id', p."id", 'name', p."name", 'client', p."client") AS "project",
                 p."archivedAt" IS NOT NULL AS "archived", ${PROJECT_PEOPLE} AS "people", d."reviewedRevision" IS NOT DISTINCT FROM d."revision" AS "read",
                 CASE WHEN o."demo" OR p."archivedAt" IS NOT NULL OR d."status" = 'approved' THEN NULL
@@ -441,6 +454,20 @@ export async function searchDocuments(
         [organizationId, query, projectId ?? null, limit],
     );
 }
+
+/** Every document outside archived projects, those of one project first, then the last edited. */
+export const openDocuments = (
+    db: Db,
+    organizationId: string,
+    projectId: string,
+): Promise<(ProjectDocument & { project: { id: string; name: string } })[]> =>
+    db.query(
+        `SELECT d."id", d."title", d."kind", d."status", json_build_object('id', p."id", 'name', p."name") AS "project"
+         FROM "document" d JOIN "project" p ON p."id" = d."projectId"
+         WHERE p."organizationId" = $1 AND p."archivedAt" IS NULL
+         ORDER BY (p."id"::text = $2) DESC, d."updatedAt" DESC, d."id"`,
+        [organizationId, projectId],
+    );
 
 /** Every document of the workspace with its text, the last edited first; `except` is left out. */
 export async function documentTexts(

@@ -35,10 +35,13 @@ export function ChatIssues({ desk, onOpen }: Props) {
                 </CollapsibleTrigger>
                 {document.review && (
                     <>
+                        {/* Seen only while something is going on: otherwise the button says enough. */}
                         <p
                             role="status"
-                            title={t(`editor.review.${checking ? "reading" : document.review}`)}
-                            className="ms-auto min-w-0 truncate font-display text-[13px] font-medium text-muted"
+                            className={cn(
+                                "min-w-0 truncate font-display text-[13px] font-medium text-muted",
+                                !checking && "sr-only",
+                            )}
                         >
                             {t(`editor.review.${checking ? "reading" : document.review}`)}
                         </p>
@@ -46,8 +49,9 @@ export function ChatIssues({ desk, onOpen }: Props) {
                             variant="ghost"
                             disabled={checking}
                             focusableWhenDisabled
+                            title={t(`editor.review.${checking ? "reading" : document.review}`)}
                             onClick={() => void check()}
-                            className="h-8 shrink-0 px-2.5 text-[13px] tracking-normal"
+                            className="ms-auto h-8 shrink-0 px-2.5 text-[13px] tracking-normal"
                         >
                             {t("editor.review.check")}
                         </Button>
@@ -61,7 +65,7 @@ export function ChatIssues({ desk, onOpen }: Props) {
     );
 }
 
-/** In the order of the text. One opens under its passage. */
+/** In the order of the text, a line each. One opens in the text, where it is settled. */
 function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dismissed: string[] }) {
     const { t } = useTranslation();
     const { open, active, hovered } = useReview(editor);
@@ -72,12 +76,13 @@ function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dism
     return (
         <ul
             ref={list}
-            className="relative max-h-[min(15rem,30vh)] overflow-y-auto border-t border-table-line font-display"
+            className="relative max-h-[min(11rem,30vh)] overflow-y-auto px-1.5 pb-1.5 font-display"
         >
             {open.map(({ id, category, summary, section }) => (
-                <li key={id} className="border-b border-table-line last:border-b-0">
+                <li key={id}>
                     <BaseButton
                         aria-current={id === active || undefined}
+                        title={summary}
                         onPointerEnter={() => hoverIssue(editor, id)}
                         onPointerLeave={() => hoverIssue(editor, null)}
                         onClick={() => {
@@ -85,20 +90,17 @@ function List({ desk: { editor, bringBack }, onOpen, dismissed }: Props & { dism
                             onOpen?.();
                         }}
                         className={cn(
-                            "flex w-full cursor-pointer gap-3 px-3.5 py-2.5 text-start outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-hover",
+                            "flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-button px-2 text-start text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-hover",
                             id === hovered && "bg-hover",
                         )}
                     >
-                        <span className="flex h-5 items-center">
-                            <CategoryMark category={category} />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-sm leading-5 font-semibold text-pretty text-ink">
-                                {summary}
-                            </span>
-                            <span className="truncate text-[13px] leading-4.5 font-medium text-muted">
+                        <CategoryMark category={category} />
+                        <span className="min-w-0 flex-1 truncate font-medium text-ink">{summary}</span>
+                        <span className="max-w-[40%] shrink-0 truncate text-[13px] font-medium text-muted">
+                            <span className="sr-only">
                                 {t(`editor.categories.${category}`)} · {section}
                             </span>
+                            <span aria-hidden="true">{section}</span>
                         </span>
                     </BaseButton>
                 </li>

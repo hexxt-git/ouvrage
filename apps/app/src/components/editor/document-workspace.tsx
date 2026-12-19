@@ -2,9 +2,9 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ouvrage/ui/button";
 import { IconButton } from "@ouvrage/ui/icon-button";
+import { requestKey, unsent } from "@/libs/unsent";
 import { Resizable, ResizableHandle, ResizablePanel } from "@ouvrage/ui/resizable";
 import { AssistantPanel } from "./assistant-panel";
-import { ChangesBar } from "./changes";
 import { DocumentColumn } from "./document-column";
 import { DetailsStrip } from "./document-details";
 import { useChat } from "./document-view";
@@ -17,8 +17,8 @@ import type { Desk } from "./use-desk";
 export function DocumentWorkspace({ desk }: { desk: Desk }) {
     const { t } = useTranslation();
     const scroller = useRef<HTMLDivElement>(null);
-    const chat = useChat();
-    const { editor } = desk;
+    const { editor, document } = desk;
+    const chat = useChat(unsent.read(requestKey(document.id)) !== null);
     const { open } = useReview(editor);
     const askAbout = (draw?: boolean) => {
         chat.show(true);
@@ -74,9 +74,6 @@ export function DocumentWorkspace({ desk }: { desk: Desk }) {
                         </div>
                         <Outline editor={editor} scroller={scroller} />
                         <FindBar editor={editor} scroller={scroller} />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 flex justify-center">
-                            <ChangesBar editor={editor} onSettle={desk.settleEdits} />
-                        </div>
                     </div>
                 </ResizablePanel>
             </Resizable>

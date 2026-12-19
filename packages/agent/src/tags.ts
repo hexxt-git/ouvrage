@@ -1,7 +1,7 @@
 import { tagTarget } from "@ouvrage/shared";
 
 /** The same thing however its address is encoded: models copy `a%2Fb` as `a/b`. */
-function keyOf(href: string): string | null {
+export function keyOf(href: string): string | null {
     const exact = tagTarget(href);
     if (exact) return JSON.stringify(exact);
     const [, type, rest] = /^(knowledge|document):(.+)$/.exec(href) ?? [];

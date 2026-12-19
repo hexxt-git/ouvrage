@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { UnreadableFileError } from "@ouvrage/agent";
 import { appRouter, createCallerFactory, createDataSource } from "../dist/index.js";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -57,7 +58,15 @@ const found = (id, rest = {}) => ({
  * remembers what it was asked.
  */
 function stub(overrides = {}) {
-    const calls = { nextStep: [], write: [], readFile: [], answerFrom: [], assist: [] };
+    const calls = {
+        nextStep: [],
+        write: [],
+        readFile: [],
+        answerFrom: [],
+        listen: [],
+        assist: [],
+        importFile: [],
+    };
     const acts = {
         nextStep: async ({ asked }) => found(`q${asked.length}`),
         write: async ({ asked }, { onSection }) => {
@@ -71,6 +80,7 @@ function stub(overrides = {}) {
         },
         readFile: async ({ bytes }) => ({ markdown: Buffer.from(bytes).toString(), summary: "A file." }),
         answerFrom: async () => null,
+        listen: async () => ({ answers: [], noted: true, reply: "Noted.", offer: null }),
         ...overrides,
     };
     const agent = { configured: () => true };
@@ -322,6 +332,151 @@ test("two questions with the same id are told apart", { skip }, async () => {
     acts.nextStep = async () => found("need");
     await answer("need", "trucks");
     await asks("need-2");
+});
+
+test("what is said answers, corrects and adds, and the question on screen stays", { skip }, async () => {
+    const { projectId, mine, answer, asks, until, acts, calls } = await setUp();
+    const say = (text) => mine.say({ projectId, locale, text });
+    const replied = (count) =>
+        until(
+            ({ remarks, thinking }) =>
+                !thinking && remarks.length === count && remarks.every(({ status }) => status !== "reading"),
+        );
+    await answer("need", "500 trucks");
+    await asks("q1");
+    const sent = await say("Every truck needs a GPS");
+    assert.deepEqual([sent.remarks[0].status, sent.question.id], ["reading", "q1"]);
+    const noted = await replied(1);
+    assert.deepEqual([noted.remarks[0].reply, noted.question.id, noted.steps.length], ["Noted.", "q1", 1]);
+
+    const to = (questionId, text) => ({ questionId, answer: { text, value: text } });
+    acts.listen = async () => ({
+        answers: [to("need", "60 trucks"), to("q1", "north")],
+        noted: false,
+        reply: "Done.",
+    });
+    await say("60, and in the north");
+    const after = await until(
+        ({ question, remarks }) => question?.id === "q2" && remarks[1]?.status === "done",
+    );
+    assert.deepEqual(after.remarks[1].changed, ["need", "q1"]);
+    assert.deepEqual(
+        after.steps.map(({ answer }) => answer.text),
+        ["60 trucks", "north"],
+    );
+    assert.deepEqual(calls.nextStep.at(-1).remarks, ["Every truck needs a GPS"]);
+
+    const before = calls.nextStep.length;
+    acts.listen = async () => ({ answers: [], noted: false, reply: "It is your guarantee." });
+    await say("Why?");
+    await replied(3);
+    assert.equal(calls.nextStep.length, before, "a mere question has nothing thought through again");
+});
+
+test("what couldn't be read is kept for the document", { skip }, async () => {
+    const { projectId, mine, answer, asks, until, acts, calls } = await setUp();
+    await answer("need", "500 trucks");
+    await asks("q1");
+    acts.listen = async () => {
+        throw new Error("down");
+    };
+    await mine.say({ projectId, locale, text: "Only new trucks" });
+    const now = await until(({ remarks }) => remarks[0].status === "failed");
+    assert.equal(now.question.id, "q1");
+    await until(() => calls.nextStep.at(-1).remarks.length === 1);
+});
+
+test(
+    "look-ups are shown as they are made, and a document to change is offered with the question",
+    { skip },
+    async () => {
+        const { projectId, answer, until, acts, calls, mine } = await setUp();
+        let go;
+        const offer = {
+            type: "open",
+            document: { id: "d1", title: "Old", kind: "cdc", project: { id: projectId, name: "Sahara" } },
+            prompt: "Make it 60",
+            reason: "It exists.",
+        };
+        const step = { id: "step-1", type: "search", query: "trucks" };
+        const places = [{ title: "Old", href: `document:${projectId}/d1` }];
+        acts.nextStep = async (_, { onStep }) => {
+            onStep({ ...step, found: null });
+            await new Promise((resolve) => (go = resolve));
+            onStep({ ...step, found: places });
+            return { ...found("q1"), offer };
+        };
+        await answer("need", "500 trucks");
+        await until(({ thinking, lookUps }) => thinking && lookUps[0]?.found === null);
+        go();
+        const now = await until(({ question }) => question?.id === "q1");
+        assert.deepEqual([now.lookUps, now.offer], [[{ ...step, found: places }], offer]);
+
+        acts.nextStep = async () => found("q2");
+        await answer("q1", "north");
+        const after = await until(({ question }) => question?.id === "q2");
+        assert.deepEqual([after.lookUps, after.offer], [[], null]);
+        assert.deepEqual(calls.nextStep.at(-1).offered, ["d1"]);
+
+        acts.listen = async (_, { onStep }) => {
+            onStep({ ...step, found: places });
+            return { answers: [], noted: false, reply: "Open it.", offer };
+        };
+        await mine.say({ projectId, locale, text: "I want to change the old one" });
+        const said = await until(({ remarks }) => remarks[0]?.status === "done");
+        assert.deepEqual([said.remarks[0].lookUps.length, said.remarks[0].offer], [1, offer]);
+    },
+);
+
+test("an answer that says nothing comes back with its words, and why", { skip }, async () => {
+    const { answer, until, asks, acts, calls } = await setUp();
+    const note = "One sentence on what you buy is enough.";
+    acts.nextStep = async () => found(null, { kind: null, needs: [], again: { questionId: "need", note } });
+    await answer("need", "not sure");
+    const back = await until(({ question }) => question?.id === "need");
+    assert.deepEqual([back.steps, back.note, back.typed.need.value], [[], note, "not sure"]);
+
+    acts.nextStep = async () => found("q1");
+    await answer("need", "500 trucks");
+    const { note: gone, steps } = await asks("q1");
+    assert.deepEqual([gone, steps.length], [null, 1]);
+    assert.deepEqual(calls.nextStep.at(-1).kept, ["need"]);
+});
+
+test("a file becomes a document as it is, once, however often it is asked for", { skip }, async () => {
+    const { projectId, caller, upload, acts } = await setUp();
+    let reads = 0;
+    acts.importFile = async ({ bytes }) => {
+        reads++;
+        await sleep(50);
+        return { title: "Old PRD", kind: "prd", markdown: Buffer.from(bytes).toString(), incomplete: null };
+    };
+    const api = caller(amina);
+    const { key, name } = upload(amina, "# Old PRD\n\nText", "old.md");
+    const ask = () => api.interviews.importFile({ projectId, locale, file: { key, name } });
+    const [one, two] = await Promise.all([ask(), ask()]);
+    assert.deepEqual([one.id, reads], [two.id, 1]);
+    const document = await api.documents.get({ id: one.id });
+    assert.deepEqual(
+        [document.title, document.kind, document.status, document.markdown, document.versions.length],
+        ["Old PRD", "prd", "draft", "# Old PRD\n\nText", 1],
+    );
+    const { entries } = await api.logs.list({});
+    assert.ok(entries.some(({ action, subject }) => action === "document.created" && subject === "Old PRD"));
+    await assert.rejects(
+        caller(karim).interviews.importFile({ projectId, locale, file: { key, name } }),
+        { code: "NOT_FOUND" },
+        "someone else's upload",
+    );
+
+    acts.importFile = async () => {
+        throw new UnreadableFileError("locked");
+    };
+    const locked = upload(amina, "x", "locked.pdf");
+    const file = { key: locked.key, name: locked.name };
+    await assert.rejects(api.interviews.importFile({ projectId, locale, file }), {
+        code: "UNPROCESSABLE_CONTENT",
+    });
 });
 
 /** Answers until there is enough for a draft. */
@@ -736,7 +891,7 @@ test("the assistant works on the questions of the document, which go when it doe
     };
     const ids = async () =>
         (await questions.list({ documentId: id })).map(({ question, status }) => [question.id, status]);
-    const reply = { text: "Done.", edits: [], suggestions: [], asked: [], settled: [] };
+    const reply = { text: "Done.", edits: [], offers: [], comparison: null, asked: [], settled: [] };
     const edit = { section: "Purpose", before: "", after: "48 h" };
 
     acts.assist = async () => ({ ...reply, asked: [question("place"), question("price")] });

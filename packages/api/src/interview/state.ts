@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { AskedQuestion, NextStep } from "@ouvrage/agent";
+import type { AskedQuestion, Heard, NextStep } from "@ouvrage/agent";
 import type {
     Answer,
+    AssistantStep,
     Attachment,
     DocumentKind,
     DocumentQuestion,
@@ -12,8 +13,10 @@ import type {
     Locale,
     Need,
     OpenInterview,
+    OpenOffer,
     Person,
     Question,
+    Remark,
     TypedAnswer,
 } from "@ouvrage/shared";
 
@@ -34,6 +37,9 @@ export type StoredStep = InterviewStep & {
     late?: boolean;
 };
 
+/** `noted`: what is asked and written next takes it into account. */
+type StoredRemark = Remark & { noted: boolean };
+
 /** An interview held by the agent, as its row keeps it. */
 export type State = {
     heldBy: "agent";
@@ -46,11 +52,25 @@ export type State = {
     kind: DocumentKind | null;
     needs: Need[];
     steps: StoredStep[];
+    /** Absent from interviews stored before there were any. */
+    remarks?: StoredRemark[];
     question: Question | null;
     typed: Record<string, TypedAnswer>;
     /** The agent has to think the answers through. It stays until that is done, so a restart picks it up. */
     owed: boolean;
     stalled: boolean;
+    /** What was looked up for the question that is up, or is being looked up for the next one. */
+    lookUps?: AssistantStep[];
+    /** A document to change instead, offered with the question that is up. */
+    offer?: OpenOffer | null;
+    /** The ids of the documents offered so far. */
+    offered?: string[];
+    /** The last question put again, and why. */
+    again?: { questionId: string; note: string } | null;
+    /** The questions put again so far: each is once at most. */
+    putAgain?: string[];
+    /** What was looked up for the draft. */
+    draftLookUps?: AssistantStep[];
     /** Files still to read. Those with `fill` are then searched for answers. */
     reading: (GivenUpload & { fill: boolean })[];
     /** The files being searched for answers, and how many more questions they may answer. */
@@ -205,8 +225,11 @@ export function keepTyped(state: State, questionId: string, typed: TypedAnswer, 
     state.updatedAt = new Date().toISOString();
 }
 
-/** Has the rest thought through again after the person's move, and brings back what applies again. */
-export function owe(state: State) {
+/**
+ * Has the rest thought through again after the person's move, and brings back what applies again. `stay` leaves the
+ * question that is up where it is.
+ */
+export function owe(state: State, { stay = false } = {}) {
     for (const step of state.steps)
         if (
             step.hiddenBy &&
@@ -216,7 +239,11 @@ export function owe(state: State) {
         )
             step.hiddenBy = null;
     // A question someone began to answer stays, or what they typed would be out of sight.
-    if (state.question && !(state.question.id in state.typed)) state.question = null;
+    if (!stay && state.question && !(state.question.id in state.typed)) state.question = null;
+    if (!state.question) {
+        state.lookUps = [];
+        state.offer = null;
+    }
     state.moves++;
     state.owed = true;
     state.stalled = false;
@@ -246,6 +273,22 @@ function named(state: State, question: Question): Question {
     return { ...question, id };
 }
 
+/** Puts a question back up with the answer it had, to be completed. */
+function putAgain(state: State, again: NonNullable<NextStep["again"]>) {
+    const step = stepOf(state, again.questionId);
+    if (!step?.answer) {
+        state.stalled = true;
+        return;
+    }
+    const { question, answer, source } = step;
+    state.steps = state.steps.filter((own) => own !== step);
+    state.question = question;
+    state.typed[question.id] = { value: answer.value, source };
+    state.again = again;
+    state.putAgain = [...(state.putAgain ?? []), question.id];
+    touch(state);
+}
+
 /**
  * Takes in what the agent decided from what it had `seen`. Nothing is kept once the person has moved on; a
  * colleague's answer in the meantime only means thinking again, behind the question that is now up.
@@ -267,7 +310,23 @@ export function decide(state: State, seen: Seen, next: NextStep) {
     }
     state.owed = state.answersOfOthers !== seen.answersOfOthers;
     state.stalled = false;
-    if (!state.question && next.question) state.question = named(state, next.question);
+    if (next.offer) {
+        state.offer = next.offer;
+        state.offered = [...(state.offered ?? []), next.offer.document.id];
+    }
+    if (state.question) return;
+    if (next.again) putAgain(state, next.again);
+    else if (next.question) state.question = named(state, next.question);
+}
+
+/** What is being looked up for the next question; behind one that is up it isn't shown. */
+export function lookedUp(state: State, seen: Seen, steps: AssistantStep[]) {
+    if (state.moves === seen.moves && !state.question) state.lookUps = steps;
+}
+
+export function lookedUpFor(state: State, remarkId: string, steps: AssistantStep[]) {
+    const remark = state.remarks?.find(({ id }) => id === remarkId);
+    if (remark) remark.lookUps = steps;
 }
 
 /** The agent failed. Behind a question that is up that only leaves the needs as they were. */
@@ -276,6 +335,51 @@ export function fail(state: State, seen: Seen) {
     state.owed = false;
     state.filling = null;
     state.stalled = !state.question;
+}
+
+export function addRemark(state: State, text: string) {
+    state.remarks ??= [];
+    state.remarks.push({
+        id: randomUUID(),
+        text,
+        after: shown(state).length,
+        status: "reading",
+        reply: "",
+        changed: [],
+        noted: false,
+    });
+    state.updatedAt = new Date().toISOString();
+}
+
+/** The remark the agent has to read now. */
+export const unheard = ({ remarks = [] }: State) => remarks.find(({ status }) => status === "reading");
+
+/** What the person said that the answers don't hold. */
+export const notedIn = ({ remarks = [] }: State) =>
+    remarks.filter(({ noted }) => noted).map(({ text }) => text);
+
+/** Takes in what came of a remark. An answer the person gave in the meantime stays. `heard` is null when it failed. */
+export function takeIn(state: State, remarkId: string, seen: Seen, heard: Heard | null) {
+    const remark = state.remarks?.find(({ id }) => id === remarkId);
+    if (!remark) return;
+    remark.status = heard ? "done" : "failed";
+    remark.reply = heard?.reply ?? "";
+    if (heard?.offer) {
+        remark.offer = heard.offer;
+        state.offered = [...(state.offered ?? []), heard.offer.document.id];
+    }
+    // What couldn't be read still counts: the next question and the document are given the words themselves.
+    remark.noted = heard?.noted ?? true;
+    for (const { questionId, answer } of heard?.answers ?? []) {
+        const step = stepOf(state, questionId);
+        if (!questionOf(state, questionId)) continue;
+        if (!isDeepStrictEqual(valueOf(step), seen.values[questionId] ?? null)) continue;
+        settle(state, questionId, { status: "answered", answer });
+        remark.changed.push(questionId);
+    }
+    if (!remark.noted && !remark.changed.length) return;
+    touch(state);
+    owe(state, { stay: true });
 }
 
 /** The interview is now a document: what was under way stops, and the questions left wait there. */
@@ -397,7 +501,12 @@ export function readState(state: State, id: string, project: Interview["project"
             source,
             declined,
         })),
+        remarks: (state.remarks ?? []).map(({ noted: _, ...remark }) => remark),
         question: state.question,
+        note: state.again && state.again.questionId === state.question?.id ? state.again.note : null,
+        lookUps: state.lookUps ?? [],
+        offer: state.offer ?? null,
+        draftLookUps: state.draftLookUps ?? [],
         thinking: state.owed && !state.question,
         stalled: state.stalled,
         reading: [

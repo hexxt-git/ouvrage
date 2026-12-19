@@ -5,10 +5,12 @@ import type { GivenFile, QuestionChanges } from "@ouvrage/agent";
 import {
     tagLink,
     type AskAssistantInput,
+    type AssistantAction,
     type AssistantEvent,
     type AssistantMessage,
     type AssistantStep,
     type DocumentQuestion,
+    type OfferType,
     type ProposedEdit,
 } from "@ouvrage/shared";
 import { demoAddition, demoAnswer, inPieces } from "@ouvrage/shared/sample-document";
@@ -47,6 +49,38 @@ const answerOf = (text: string, edits: ProposedEdit[], steps: AssistantStep[] = 
 const proposed = (
     edit: Pick<ProposedEdit, "section" | "before" | "after" | "image"> & Partial<ProposedEdit>,
 ): ProposedEdit => ({ issueId: null, ...edit, id: randomUUID(), state: "pending" });
+
+/** The buttons an answer may offer, given what can still be done to the document. */
+const offersFor = ({ status, archived }: Stored, locked: boolean): OfferType[] => [
+    "open",
+    "export",
+    "note",
+    ...(archived ? [] : (["create"] as const)),
+    ...(locked ? [] : (["detail", "send"] as const)),
+    ...(status === "draft" && !archived ? (["submit"] as const) : []),
+];
+
+/** What was said, with what came beside the words: a later request may be about it. */
+function wordsOf({ text, files, actions = [], comparison }: AssistantMessage): string {
+    const named = (action: AssistantAction) =>
+        action.type === "open"
+            ? `open "${action.document.title}" with: ${action.prompt}`
+            : action.type === "create" || action.type === "note"
+              ? `${action.type} "${action.title}"`
+              : action.type === "detail"
+                ? `set ${action.field} to ${action.value}`
+                : action.type;
+    return [
+        text,
+        ...(files ? [`[files: ${files.map(({ name }) => name).join(", ")}]`] : []),
+        ...(actions.length ? [`[buttons offered: ${actions.map(named).join("; ")}]`] : []),
+        ...(comparison
+            ? [
+                  `[compared with ${comparison.documents.map(({ title }) => title).join(", ")}: ${comparison.findings.map(({ type, summary }) => `${type}: ${summary}`).join("; ") || "nothing found"}]`,
+              ]
+            : []),
+    ].join(" ");
+}
 
 /** An answer that is already known, as one would come from the model. False when nobody listens any more. */
 async function* played(
@@ -143,11 +177,11 @@ async function* written(ctx: Asking, request: Request): Events {
                         kind: document.kind,
                         markdown: document.markdown,
                         details: detailsFor(document.kind, document.details, document.project.client),
-                        history: document.messages.map(({ from, text, files }) => ({
-                            from,
-                            text: files
-                                ? `${text} [files: ${files.map(({ name }) => name).join(", ")}]`
-                                : text,
+                        settings: document.details,
+                        offers: offersFor(document, locked),
+                        history: document.messages.map((message) => ({
+                            from: message.from,
+                            text: wordsOf(message),
                         })),
                         request: input.text,
                         quote: input.quote,
@@ -178,13 +212,22 @@ async function* written(ctx: Asking, request: Request): Events {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The assistant failed." });
     }
     if (signal?.aborted) return;
-    const { text, asked, suggestions } = answer;
+    const { text, asked, offers, comparison } = answer;
+    const { email } = ctx.session.user;
+    // A question is never sent to the one who asks it.
+    const actions = offers.flatMap((offer): AssistantAction[] => {
+        if (offer.type !== "send") return [{ id: randomUUID(), ...offer }];
+        const to = offer.to.filter((person) => person.email !== email);
+        return to.length ? [{ id: randomUUID(), ...offer, to }] : [];
+    });
     const message: AssistantMessage = {
         ...answerOf(text, edits, steps),
+        ...(actions.length && { actions }),
+        ...(comparison && { comparison }),
         ...(asked.length && { asked: asked.map(({ prompt }) => prompt) }),
     };
-    await keep(ctx, request, { message, files, changes: answer, suggestions });
-    yield { type: "done", message, ...(suggestions.length && { suggestions }) };
+    await keep(ctx, request, { message, files, changes: answer });
+    yield { type: "done", message };
 }
 
 /** Reads the files given with the request, as sources of the project, and says so as it does. */
@@ -219,12 +262,10 @@ async function keep(
         message,
         files,
         changes,
-        suggestions,
     }: {
         message: AssistantMessage;
         files: GivenFiles | undefined;
         changes: QuestionChanges;
-        suggestions?: string[];
     },
 ) {
     const { text, quote, answered, locale } = input;
@@ -236,7 +277,7 @@ async function keep(
         edits: [],
         ...(files && { files }),
     };
-    await addMessages(ctx.db, document.id, [request, message], suggestions);
+    await addMessages(ctx.db, document.id, [request, message]);
     await tellDocument(ctx.db, ctx.organizationId, document.id, ctx.userId);
     if (!changes.asked.length && !changes.settled.length && !answered) return;
     const project = await findProject(ctx.db, ctx.organizationId, document.project.id, ctx.samples);

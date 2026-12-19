@@ -256,3 +256,49 @@ test("a picture nobody could read fails, and an abort is passed on", async () =>
         /stopped/,
     );
 });
+
+/** Reads nothing itself, and answers `identify` with what is given. */
+const importing = (given) =>
+    createAgent(async ({ tools = [] }) => {
+        if (!given) throw new Error("down");
+        await tools.find(({ name }) => name === "identify").execute("1", given);
+    });
+const imported = (agent, text, name = "Export 12.md") =>
+    agent.importFile({ name, mime: "text/markdown", bytes: bytesOf(text), locale: "en" });
+
+test("a document is taken as it is, with its title as the only one of its level", async () => {
+    const agent = importing({ title: "Fleet PRD", kind: "prd" });
+    const text =
+        "---\ntags: x\n---\n\n# **Fleet PRD**\n\n# 1. Goals\n\nKeep *85* trucks.\n\n![plan](plan (1).png)\n\n## 1.1 Who\n\n```sh\n# not a heading\n```";
+    assert.deepEqual(await imported(agent, text), {
+        title: "Fleet PRD",
+        kind: "prd",
+        markdown:
+            "# Fleet PRD\n\n## 1. Goals\n\nKeep *85* trucks.\n\n### 1.1 Who\n\n```sh\n# not a heading\n```",
+        incomplete: "Incomplete reading: 1 pictures were not read.",
+    });
+    const plain = await imported(agent, "## Goals\n\nText");
+    assert.equal(plain.markdown, "# Fleet PRD\n\n## Goals\n\nText");
+    assert.equal(plain.incomplete, null);
+});
+
+test("the cover and the contents of a PDF aren't sections, and numbers give the levels", async () => {
+    const agent = importing({ title: "Pool, Djelfa", kind: "cdc" });
+    const text =
+        "## Atlas\n\n## Pool, Djelfa: cahier\n\nDate 19 May\n\n## Contents\n\n1. Purpose  3\n\n2. Scope  3\n\n# 1. Purpose\n\nFor 800\n\n## 2. Scope\n\n## 2.1 Basin\n\n### Notes\n\n## Signatures";
+    const { markdown } = await imported(agent, text);
+    assert.equal(
+        markdown,
+        "# Pool, Djelfa\n\nAtlas\n\nDate 19 May\n\n## 1. Purpose\n\nFor 800\n\n## 2. Scope\n\n### 2.1 Basin\n\n### Notes\n\n## Signatures",
+    );
+    const { markdown: kept } = await imported(agent, "## Contents\n\nThe box holds a pump.\n\n## Use");
+    assert.match(kept, /## Use/);
+    assert.match(kept, /The box holds a pump/);
+});
+
+test("a document whose kind can't be told is still taken", async () => {
+    const down = importing(null);
+    const { title, kind } = await imported(down, "## Fleet rules\n\nText");
+    assert.deepEqual([title, kind], ["Fleet rules", "other"]);
+    assert.equal((await imported(down, "Text only")).title, "Export 12");
+});

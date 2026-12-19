@@ -134,7 +134,12 @@ function Answers({
                     </SegmentedControl>
                 </div>
             )}
-            <InterviewRecord answering={answering} view={view} onViewChange={onViewChange} />
+            <InterviewRecord
+                answering={answering}
+                view={view}
+                onViewChange={onViewChange}
+                onFinished={onFinished}
+            />
         </div>,
         interview.draft ? (
             <Button
@@ -160,12 +165,12 @@ function Answers({
 function InterviewSkeleton() {
     return (
         <Loading className="-mx-7 -mb-7 flex min-h-0 flex-1">
-            <div className="flex flex-1 flex-col gap-5 px-7 pt-7">
-                <div className="flex flex-col gap-2.5">
-                    <Skeleton className="my-0.5 h-6 w-2/5" />
+            <div className="m-auto flex w-full max-w-174 flex-col gap-6 px-7 pb-16">
+                <div className="flex flex-col items-center gap-2.5">
+                    <Skeleton className="my-0.5 h-7 w-2/5" />
                     <Skeleton className="my-0.5 w-3/5" />
                 </div>
-                <Skeleton className="h-40 max-w-160 rounded-control" />
+                <Skeleton className="h-52 rounded-card" />
             </div>
         </Loading>
     );

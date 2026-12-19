@@ -1,4 +1,4 @@
-import type { Library, Passage } from "@ouvrage/agent";
+import type { Library, LibraryDocument, Passage } from "@ouvrage/agent";
 import { entry, excerptOf, index, search, searchEntries, type Text } from "@ouvrage/knowledge";
 import {
     tagLink,
@@ -10,7 +10,7 @@ import {
     type SourceDetails,
 } from "@ouvrage/shared";
 import type { Db } from "./store/db.js";
-import { documentTexts, findDocument, textsVersion } from "./store/documents.js";
+import { documentTexts, findDocument, openDocuments, textsVersion } from "./store/documents.js";
 import {
     librarySources,
     libraryVersion,
@@ -207,6 +207,14 @@ export function libraryFor(
                 .slice(0, FOUND_MAX)
                 .map(({ score: _, ...passage }) => passage);
         },
+        documents: async () =>
+            (await openDocuments(db, organizationId, projectId))
+                .filter(({ id }) => id !== except)
+                .map((document): LibraryDocument => ({
+                    ...document,
+                    href: tagLink({ type: "document", ...document }).href,
+                    here: document.project.id === projectId,
+                })),
         async read(href) {
             const target = tagTarget(href);
             if (target?.type === "knowledge" && target.origin === "ouvrage") {
