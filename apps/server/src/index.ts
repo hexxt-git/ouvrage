@@ -3,6 +3,7 @@ import {
     AppDataSource,
     env,
     logger,
+    startAuditing,
     startLiveListener,
     startReading,
     startReviewer,
@@ -22,6 +23,7 @@ await storage
     .catch((error: unknown) => logger.error("storage: bucket unavailable", { error }));
 const live = startLiveListener(env.DATABASE_URL);
 const reading = startReading();
+const auditing = startAuditing();
 const reviewer = startReviewer();
 
 const server = createApp().listen(env.PORT, () => logger.info("server listening", { port: env.PORT }));
@@ -39,6 +41,7 @@ async function shutdown(signal: string) {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     reading.stop();
+    auditing.stop();
     await reviewer.stop();
     await live.stop();
     await AppDataSource.destroy().catch(() => {});

@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { verifyPassword } from "better-auth/crypto";
 import { createDataSource, SEED_PEOPLE, seedContent, seedWorkspace } from "../dist/index.js";
 import { openIn, readText, stands } from "../dist/issues.js";
-import { readImageAddress } from "@ouvrage/shared";
+import { auditReport, proposedFacts, readImageAddress } from "@ouvrage/shared";
+import { SEED_AUDITS } from "../dist/seed-audits.js";
 import { SEED_SOURCES } from "../dist/seed-knowledge.js";
 import { SEED_PROJECTS } from "../dist/seed-projects.js";
 import { librarySources } from "../dist/store/sources.js";
@@ -102,6 +103,19 @@ test("every edit the seeded assistant proposes has its place in the text", () =>
             }
 });
 
+test("a seeded audit quotes its text word for word, under the headings it names", () => {
+    for (const { markdown, fields, proposals } of SEED_AUDITS) {
+        for (const occurrences of Object.values(fields))
+            for (const { quote, section } of occurrences) {
+                assert.ok(markdown.includes(`## ${section}\n`), section);
+                const under = markdown.split(`## ${section}\n`)[1].split("\n## ")[0];
+                assert.ok(under.includes(quote), quote);
+            }
+        for (const { quote } of Object.values(proposals))
+            if (quote) assert.ok(markdown.includes(quote), quote);
+    }
+});
+
 test("the seed fills a workspace that is already in use, once", { skip }, async () => {
     const [{ id: organizationId }] = await db.query(`SELECT "id" FROM "organization" WHERE "slug" = $1`, [
         slug,
@@ -110,8 +124,22 @@ test("the seed fills a workspace that is already in use, once", { skip }, async 
         `INSERT INTO "audit_log" ("organizationId", "actorName", "action") VALUES ($1, 'Sara', 'account.signedIn')`,
         [organizationId],
     );
-    assert.equal(await seedContent(db, storage, slug), SEED_PROJECTS.length + SEED_SOURCES.length);
+    assert.equal(
+        await seedContent(db, storage, slug),
+        SEED_PROJECTS.length + SEED_SOURCES.length + SEED_AUDITS.length,
+    );
     assert.equal(await seedContent(db, storage, slug), 0);
+
+    const audits = await db.query(
+        `SELECT "name", "status", "proposals", "fields" FROM "document_audit" WHERE "organizationId" = $1`,
+        [organizationId],
+    );
+    assert.deepEqual(
+        audits.map(({ name, status }) => [name, status]),
+        SEED_AUDITS.map(({ name }) => [name, "ready"]),
+    );
+    const report = auditReport(proposedFacts(audits[0].proposals), audits[0].fields);
+    assert.ok(report.counts.error > 0 && report.counts.warning > 0, "the seeded audit shows what it catches");
 
     const { entries } = await projectPage(db, organizationId);
     assert.deepEqual(

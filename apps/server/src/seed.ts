@@ -13,7 +13,7 @@ async function main() {
         logger.info(created ? "seed: workspace created" : "seed: workspace is already there");
         await storage.ensureBucket();
         const added = await seedContent(db, storage);
-        logger.info(added ? `seed: ${added} projects and sources added` : "seed: nothing new to add");
+        logger.info(added ? `seed: ${added} projects, sources and audits added` : "seed: nothing new to add");
     } finally {
         await db.destroy();
     }

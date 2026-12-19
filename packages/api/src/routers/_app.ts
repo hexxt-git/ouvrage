@@ -1,4 +1,5 @@
 import { agentRouter } from "./agent.js";
+import { auditsRouter } from "./audits.js";
 import { documentsRouter } from "./documents.js";
 import { filesRouter } from "./files.js";
 import { interviewsRouter } from "./interviews.js";
@@ -25,6 +26,7 @@ export const appRouter = router({
     interviews: interviewsRouter,
     questions: questionsRouter,
     knowledge: knowledgeRouter,
+    audits: auditsRouter,
     logs: logsRouter,
     tags: tagsRouter,
     files: filesRouter,
