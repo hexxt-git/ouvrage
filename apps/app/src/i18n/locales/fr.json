@@ -19,7 +19,8 @@
         "fold": "Réduire le menu",
         "unfold": "Déplier le menu",
         "documents": "Documents",
-        "skip": "Aller au contenu"
+        "skip": "Aller au contenu",
+        "audit": "Audit"
     },
     "account": {
         "menu": "Menu du compte {{email}}",
@@ -1013,6 +1014,11 @@
                 "added": "A ajouté à la base documentaire",
                 "edited": "A modifié la base documentaire",
                 "removed": "A retiré de la base documentaire"
+            },
+            "audit": {
+                "created": "A audité un document",
+                "confirmed": "A confirmé les faits d'un audit",
+                "removed": "A supprimé un audit"
             }
         },
         "showing": "{{shown}} entrées sur {{total}}",
@@ -1029,7 +1035,8 @@
             "template": "Modèles",
             "team": "Équipe",
             "workspace": "Espace de travail",
-            "knowledge": "Base documentaire"
+            "knowledge": "Base documentaire",
+            "audit": "Audit"
         }
     },
     "inviteDialog": {
@@ -1638,5 +1645,252 @@
             "overlap": "Répétition",
             "gap": "Manque"
         }
+    },
+    "audit": {
+        "title": "Audit",
+        "subtitle": "Vérifiez un cahier des charges selon les règles des marchés publics algériens.",
+        "upload": "Auditer un document",
+        "uploading": "Envoi…",
+        "dropHint": "Déposez un cahier des charges pour l'auditer",
+        "rejected": "Seuls les fichiers {{types}} jusqu'à {{size}} peuvent être audités.",
+        "notUploaded": "{{name}} n'a pas pu être envoyé.",
+        "list": "Audits",
+        "columns": {
+            "document": "Document",
+            "result": "Résultat",
+            "by": "Envoyé par",
+            "date": "Date"
+        },
+        "none": "Aucun audit pour l'instant. Envoyez un cahier des charges pour voir quelles règles il enfreint.",
+        "failed": "Les audits n'ont pas pu être chargés.",
+        "loadMore": "Afficher plus",
+        "statuses": {
+            "reading": "Lecture",
+            "failed": "Illisible"
+        },
+        "counts": {
+            "error_one": "{{count}} erreur",
+            "error_other": "{{count}} erreurs",
+            "warning_one": "{{count}} avertissement",
+            "warning_other": "{{count}} avertissements",
+            "clean": "Rien à signaler"
+        },
+        "factsToConfirm": "Faits à confirmer",
+        "factsConfirmed": "Faits confirmés",
+        "reading": "Lecture du document et recherche de ce que chaque règle demande",
+        "readingFailed": "Ce fichier n'a pas pu être lu. Envoyez-le à nouveau, ou enregistrez-le d'abord en PDF ou en Word.",
+        "notFound": "Cet audit n'existe pas, ou il a été supprimé.",
+        "loadFailed": "L'audit n'a pas pu être chargé.",
+        "menu": "Actions de l'audit",
+        "remove": "Supprimer",
+        "removeTitle": "Supprimer cet audit ?",
+        "removeBody": "« {{name}} » et son rapport seront supprimés pour tout l'espace de travail.",
+        "removed": "Audit supprimé.",
+        "proposedNote": "Ces résultats reposent sur des faits proposés par l'IA. Vérifiez-les à droite et confirmez.",
+        "clean": "Aucune erreur ni avertissement : toutes les règles applicables sont respectées.",
+        "sections": {
+            "error": "Erreurs",
+            "warning": "Avertissements",
+            "info": "Remarques",
+            "toConfirm": "À confirmer",
+            "passed": "Respectées"
+        },
+        "severities": {
+            "error": "Erreur",
+            "warning": "Avertissement",
+            "info": "Remarque"
+        },
+        "evidence": {
+            "law": "Loi",
+            "practice": "Pratique",
+            "reference": "Référence"
+        },
+        "needs": "Dépend de : {{facts}}",
+        "sources": "Sources",
+        "where": "Dans « {{section}} »",
+        "facts": {
+            "title": "L'achat",
+            "proposed": "Proposés par l'IA à partir du document. Vérifiez-les, puis confirmez.",
+            "confirmed": "Confirmés. Modifiez-en un et confirmez à nouveau pour mettre le rapport à jour.",
+            "confirm": "Confirmer les faits",
+            "saved": "Faits confirmés : le rapport en tient compte.",
+            "unknown": "Inconnu",
+            "yes": "Oui",
+            "no": "Non",
+            "readIn": "Lu dans : « {{quote}} »",
+            "inferred": "Déduit de l'ensemble du document",
+            "labels": {
+                "buyer": "Acheteur",
+                "nature": "Ce qui est acheté",
+                "amount": "Montant estimé (DA TTC)",
+                "procedure": "Procédure de passation",
+                "durationMonths": "Durée (mois)",
+                "priceType": "Prix",
+                "personalData": "Données personnelles traitées",
+                "hostingAbroad": "Hébergé hors d'Algérie",
+                "customSoftware": "Logiciel développé sur commande",
+                "hardware": "Matériel fourni"
+            },
+            "choices": {
+                "buyer": {
+                    "administration": "Administration publique",
+                    "publicCompany": "Entreprise publique",
+                    "private": "Entreprise privée"
+                },
+                "nature": {
+                    "supplies": "Fournitures",
+                    "works": "Travaux",
+                    "services": "Services",
+                    "studies": "Études"
+                },
+                "procedure": {
+                    "consultation": "Consultation",
+                    "open": "Appel d'offres ouvert",
+                    "openMinimum": "Ouvert avec exigence de capacités minimales",
+                    "restricted": "Appel d'offres restreint",
+                    "contest": "Concours",
+                    "negotiated": "Gré à gré"
+                },
+                "priceType": {
+                    "firm": "Ferme",
+                    "revisable": "Révisable",
+                    "updatable": "Actualisable"
+                }
+            }
+        },
+        "fields": {
+            "subject": "Objet",
+            "buyerName": "Nom du service contractant",
+            "legalReferences": "Visas juridiques",
+            "awardCriteria": "Critères d'attribution",
+            "priceStated": "Nature du prix",
+            "revisionFormula": "Formule de révision",
+            "paymentTerms": "Modalités de paiement",
+            "paymentDays": "Délai de paiement",
+            "advancePercent": "Avance",
+            "performanceBondPercent": "Caution de bonne exécution",
+            "executionPeriod": "Délai d'exécution",
+            "latePenalties": "Pénalités de retard",
+            "penaltyCap": "Plafond des pénalités",
+            "acceptance": "Conditions de réception",
+            "termination": "Clause de résiliation",
+            "disputes": "Règlement des litiges",
+            "subcontractingPercent": "Part sous-traitée",
+            "warrantyMonths": "Garantie",
+            "intellectualProperty": "Propriété du logiciel",
+            "personalDataClause": "Clause sur les données personnelles",
+            "transferAuthorisation": "Localisation des données ou autorisation de transfert"
+        },
+        "units": {
+            "percent": "{{value}} %",
+            "days": "{{value}} jours",
+            "months": "{{value}} mois",
+            "number": "{{value}}",
+            "text": "{{value}}"
+        },
+        "reasons": {
+            "missing": "Indiqué nulle part : {{field}}.",
+            "blank": "Laissé en blanc à compléter : {{field}}.",
+            "above": "{{field}} : {{value}}, au-delà des {{limit}} permis.",
+            "below": "{{field}} : {{value}}, en deçà des {{limit}} requis.",
+            "differs": "{{field}} est donné de façons différentes : {{values}}.",
+            "differsLot": "{{field}} est donné de façons différentes pour le lot {{lot}} : {{values}}.",
+            "lacks": "{{field}} : aucun de ces textes n'est cité : {{expected}}.",
+            "repealed": "{{field}} : cite {{found}}, abrogé ou erroné.",
+            "procedure": "Une consultation pour {{amount}} DA, au-delà du seuil de {{threshold}} DA : il faut un appel d'offres.",
+            "revisionThreshold": "Un prix révisable sous le seuil de passation.",
+            "revisionShort": "Un prix révisable pour un marché de {{months}} mois, moins de trois."
+        },
+        "rules": {
+            "LEG-002": {
+                "title": "Critères d'attribution",
+                "why": "Les critères et leur pondération doivent figurer dans le cahier des charges (loi 23-12 art. 53, décret 15-247 art. 78)."
+            },
+            "LEG-005": {
+                "title": "Nature du prix",
+                "why": "Le prix doit être dit ferme, actualisable ou révisable, et un prix révisable a besoin de sa formule (décret 15-247 art. 95 à 97)."
+            },
+            "LEG-006": {
+                "title": "Révision du prix interdite",
+                "why": "Pas de révision sous les seuils de passation ni pour un marché de moins de trois mois (loi 23-12 art. 75)."
+            },
+            "LEG-007": {
+                "title": "Pénalités de retard",
+                "why": "Le taux des pénalités et leur mode de calcul sont des clauses obligatoires (décret 15-247 art. 95)."
+            },
+            "LEG-008": {
+                "title": "Plafond des pénalités",
+                "why": "La pratique plafonne les pénalités à 10 % du montant du marché."
+            },
+            "LEG-009": {
+                "title": "Délai d'exécution",
+                "why": "Le délai d'exécution est une clause obligatoire (décret 15-247 art. 95)."
+            },
+            "LEG-010": {
+                "title": "Modalités de paiement",
+                "why": "Les conditions de règlement sont une clause obligatoire (décret 15-247 art. 95)."
+            },
+            "LEG-011": {
+                "title": "Avance forfaitaire",
+                "why": "L'avance forfaitaire ne peut dépasser 15 % du prix initial."
+            },
+            "LEG-012": {
+                "title": "Réception",
+                "why": "Les conditions de réception sont une clause obligatoire (décret 15-247 art. 95)."
+            },
+            "LEG-013": {
+                "title": "Résiliation",
+                "why": "Les conditions de résiliation sont une clause obligatoire (décret 15-247 art. 95)."
+            },
+            "LEG-014": {
+                "title": "Règlement des litiges",
+                "why": "Le mode de règlement des litiges doit figurer dans le cahier des charges (loi 23-12 art. 87)."
+            },
+            "LEG-016": {
+                "title": "Caution de bonne exécution",
+                "why": "Entre 5 % et 10 % du montant, pour une procédure formelle de plus de trois mois."
+            },
+            "LEG-017": {
+                "title": "Sous-traitance",
+                "why": "La sous-traitance ne peut dépasser 40 % du marché (loi 23-12 art. 82)."
+            },
+            "LEG-022": {
+                "title": "Procédure et montant",
+                "why": "Au-dessus du seuil (12 millions de DA pour les fournitures et travaux, 6 millions pour les services et études, TTC), une consultation ne suffit pas."
+            },
+            "LEG-024": {
+                "title": "Visas juridiques",
+                "why": "Le marché vise les textes en vigueur, la loi 23-12 et le décret 15-247, jamais des textes abrogés (loi 23-12 art. 72 et 112)."
+            },
+            "LEG-025": {
+                "title": "Service contractant et objet",
+                "why": "Le service contractant et l'objet doivent se lire de la même façon partout dans le document."
+            },
+            "LEG-028": {
+                "title": "Délai de paiement",
+                "why": "Le paiement est dû sous 30 jours ; au-delà, des intérêts moratoires courent."
+            },
+            "REQ-006": {
+                "title": "Clauses contradictoires",
+                "why": "Deux clauses qui se contredisent ouvrent un litige sur celle qui s'applique."
+            },
+            "IT-001": {
+                "title": "Propriété du logiciel",
+                "why": "Un logiciel développé sur commande a besoin d'une clause qui dit à qui il appartient et ce que l'acheteur peut en faire."
+            },
+            "IT-009": {
+                "title": "Garantie du matériel",
+                "why": "Le matériel a besoin d'une durée de garantie, avec son point de départ et ce qu'elle couvre."
+            },
+            "DAT-001": {
+                "title": "Clause sur les données personnelles",
+                "why": "Un titulaire qui traite des données personnelles doit être lié par une clause écrite (loi 18-07)."
+            },
+            "DAT-002": {
+                "title": "Données personnelles à l'étranger",
+                "why": "Des données personnelles hébergées à l'étranger demandent l'autorisation de l'ANPDP (loi 18-07)."
+            }
+        },
+        "unavailable": "Les audits demandent l’IA : les espaces de démonstration et ceux sans clé d’IA n’auditent pas de fichiers."
     }
 }

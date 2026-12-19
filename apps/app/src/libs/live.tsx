@@ -30,6 +30,8 @@ function staleKeysFor(trpc: Trpc, event: LiveEvent): QueryKey[] {
             return [trpc.questions.list.queryKey({ documentId: event.documentId })];
         case "sources.changed":
             return [trpc.knowledge.pathKey()];
+        case "audits.changed":
+            return [trpc.audits.pathKey()];
         case "interview.changed":
             return [trpc.interviews.pathKey(), trpc.projects.get.queryKey({ id: event.projectId })];
         case "research.changed":

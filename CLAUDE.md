@@ -236,6 +236,13 @@ points at the skill and docs shipped in `packages/ui/node_modules/@ui-sdk/`. In 
   Only the sections changed since `reviewedText` are read, the whole when much changed. `documents.check` (the "Check now" button) has
   all of it read at once, even one read already.
 - tRPC subscriptions reconnect after a server error: one that calls the model must unsubscribe in `onConnectionStateChange`.
+- Audit (`/audit`): a cahier des charges uploaded is read once (`auditing.ts`: `importFile`, then `agent.audit`), which
+  only proposes the facts of the purchase and finds every place each field is stated, quotes checked in code (`audit.ts`
+  in the agent). Which rules apply and whether each holds is decided in `packages/shared/src/audit.ts` (`auditReport`),
+  on every read: never stored, so confirming facts (`audits.confirm`) or changing a rule needs no model. An unknown fact
+  puts its rules "to confirm", never off. Only a rule with `evidence: "law"` may be an error (a test checks); each cites
+  knowledge entries. A reading cut off is failed, not restarted (`startAuditing`). Demo workspaces refuse audits.
+  Wording of rules, fields and reasons is in `audit.*` of the locales; a new rule needs both languages (a test checks).
 
 ## Deployment
 

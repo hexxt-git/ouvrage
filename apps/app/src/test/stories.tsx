@@ -8,6 +8,7 @@ import {
     RouterProvider,
 } from "@tanstack/react-router";
 import type { TeamInvitation, TeamMember } from "@/components/team/team-table";
+import { auditHandlers } from "./audits";
 import { documentHandlers } from "./documents";
 import { knowledgeHandlers } from "./knowledge";
 import { sampleLogPage } from "./logs";
@@ -52,6 +53,7 @@ function AppProviders({
             ...tagHandlers(MEMBERS),
             ...knowledgeHandlers(),
             ...researchHandlers(),
+            ...auditHandlers(),
             ...handlers,
         }),
     );
@@ -94,6 +96,8 @@ export const LOADING: Handlers = Object.fromEntries(
         "knowledge.entry",
         "knowledge.source",
         "knowledge.ofProject",
+        "audits.list",
+        "audits.get",
     ].map((path) => [path, never]),
 );
 
