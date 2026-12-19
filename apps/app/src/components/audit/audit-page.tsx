@@ -99,7 +99,7 @@ export function AuditPage() {
                     }),
                 )
             }
-            className="flex min-h-0 flex-1 flex-col gap-5.5"
+            className="flex min-h-0 flex-1 flex-col gap-5.5 max-md:gap-4"
         >
             <PageHeader
                 title={t("audit.title")}
@@ -115,7 +115,8 @@ export function AuditPage() {
                 <Table
                     aria-label={t("audit.list")}
                     aria-busy={audits.isPending}
-                    className="min-w-190 table-fixed"
+                    stacked
+                    className="table-fixed [--lead:2.875rem] md:min-w-190"
                 >
                     <TableHead className="bg-surface">
                         <tr>
@@ -154,11 +155,13 @@ export function AuditPage() {
                                         {audit.createdBy && (
                                             <Avatar
                                                 {...audit.createdBy}
-                                                className="relative z-[1] size-7 text-[10px]"
+                                                className="relative z-[1] size-7 text-[10px] max-md:hidden"
                                             />
                                         )}
                                         <span className="flex min-w-0 flex-col leading-4.5">
-                                            <span className="truncate">{audit.createdBy?.name}</span>
+                                            <span className="truncate max-md:sr-only">
+                                                {audit.createdBy?.name}
+                                            </span>
                                             <time
                                                 dateTime={audit.createdAt.toISOString()}
                                                 className="text-muted"

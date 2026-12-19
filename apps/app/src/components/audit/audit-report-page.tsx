@@ -71,7 +71,7 @@ function Sources({ ids }: { ids: string[] }) {
 function FindingRow({ finding }: { finding: AuditFinding }) {
     const { t, i18n } = useTranslation();
     return (
-        <li className="flex gap-3 border-b border-table-line px-5.5 py-4 last:border-b-0">
+        <li className="flex gap-3 border-b border-table-line px-5.5 py-4 max-md:px-4 last:border-b-0">
             <SeverityMark severity={finding.severity} className="mt-1 self-start" />
             <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -97,7 +97,7 @@ function FindingRow({ finding }: { finding: AuditFinding }) {
 function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
     return (
         <section className="flex flex-col">
-            <h2 className="flex items-center gap-2 border-b border-table-line bg-band px-5.5 py-2.5 font-display text-label font-bold text-ink">
+            <h2 className="flex items-center gap-2 border-b border-table-line bg-band px-5.5 py-2.5 max-md:px-4 font-display text-label font-bold text-ink">
                 {title}
                 <span className="font-medium text-muted tabular-nums">{count}</span>
             </h2>
@@ -113,13 +113,13 @@ function Report({ report, confirmed }: { report: AuditReport; confirmed: boolean
     return (
         <div className="relative min-h-0 flex-1 overflow-y-auto">
             {!confirmed && (
-                <p className="flex items-center gap-2 border-b border-table-line px-5.5 py-3 text-help text-ink-soft">
+                <p className="flex items-center gap-2 border-b border-table-line px-5.5 py-3 max-md:px-4 text-help text-ink-soft">
                     <Icon name="info" className="size-4 shrink-0" />
                     {t("audit.proposedNote")}
                 </p>
             )}
             {!report.counts.error && !report.counts.warning && (
-                <p className="flex items-center gap-2 border-b border-table-line px-5.5 py-4 font-display text-subtitle font-medium text-positive">
+                <p className="flex items-center gap-2 border-b border-table-line px-5.5 py-4 max-md:px-4 font-display text-subtitle font-medium text-positive">
                     <Icon name="check" className="size-4.5" />
                     {t("audit.clean")}
                 </p>
@@ -145,7 +145,7 @@ function Report({ report, confirmed }: { report: AuditReport; confirmed: boolean
                     {report.toConfirm.map(({ rule, needs }) => (
                         <li
                             key={rule}
-                            className="flex gap-3 border-b border-table-line px-5.5 py-3 last:border-b-0"
+                            className="flex gap-3 border-b border-table-line px-5.5 py-3 max-md:px-4 last:border-b-0"
                         >
                             <Icon name="info" className="mt-0.5 size-4.5 shrink-0 text-ink-soft" />
                             <div className="flex flex-col gap-0.5">
@@ -165,7 +165,7 @@ function Report({ report, confirmed }: { report: AuditReport; confirmed: boolean
                     {report.passed.map(({ rule, places }) => (
                         <li
                             key={rule}
-                            className="flex gap-3 border-b border-table-line px-5.5 py-3 last:border-b-0"
+                            className="flex gap-3 border-b border-table-line px-5.5 py-3 max-md:px-4 last:border-b-0"
                         >
                             <Icon name="check" className="mt-0.5 size-4.5 shrink-0 text-positive" />
                             <div className="flex min-w-0 flex-col gap-0.5">
@@ -258,7 +258,7 @@ export function AuditReportPage({ id }: { id: string }) {
     const missing = audit.error?.data?.code === "NOT_FOUND";
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-5.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-5.5 max-md:gap-4">
             <BreadcrumbBar
                 to="/audit"
                 parent={t("audit.title")}
@@ -281,17 +281,17 @@ export function AuditReportPage({ id }: { id: string }) {
                     {t("audit.readingFailed")}
                 </p>
             ) : (
-                <div className="flex min-h-0 flex-1 gap-5.5 max-lg:flex-col">
-                    <Card className="min-h-0 flex-1">
+                <div className="relative flex min-h-0 flex-1 gap-5.5 max-lg:flex-col max-lg:overflow-y-auto max-md:gap-4">
+                    <Card className="min-h-0 flex-1 max-lg:flex-none">
                         {data!.incomplete && (
-                            <p className="border-b border-table-line px-5.5 py-3 text-help text-muted">
+                            <p className="border-b border-table-line px-5.5 py-3 max-md:px-4 text-help text-muted">
                                 {data!.incomplete}
                             </p>
                         )}
                         <Report report={data!.report} confirmed={data!.confirmed} />
                     </Card>
-                    <Card title={t("audit.facts.title")} className="min-h-0 lg:w-88">
-                        <div className="relative min-h-0 flex-1 overflow-y-auto px-5.5 pb-5.5">
+                    <Card title={t("audit.facts.title")} className="min-h-0 max-lg:flex-none lg:w-88">
+                        <div className="relative min-h-0 flex-1 overflow-y-auto px-5.5 pb-5.5 max-md:px-4">
                             <FactsForm
                                 key={String(data!.confirmed) + JSON.stringify(data!.facts)}
                                 audit={data!}

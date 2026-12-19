@@ -1703,7 +1703,7 @@
         "removeTitle": "Supprimer cet audit ?",
         "removeBody": "« {{name}} » et son rapport seront supprimés pour tout l'espace de travail.",
         "removed": "Audit supprimé.",
-        "proposedNote": "Ces résultats reposent sur des faits proposés par l'IA. Vérifiez-les à droite et confirmez.",
+        "proposedNote": "Ces résultats reposent sur des faits proposés par l'IA. Vérifiez-les et confirmez-les.",
         "clean": "Aucune erreur ni avertissement : toutes les règles applicables sont respectées.",
         "sections": {
             "error": "Erreurs",

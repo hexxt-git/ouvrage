@@ -1699,7 +1699,7 @@
         "removeTitle": "Delete this audit?",
         "removeBody": "“{{name}}” and its report will be deleted for everyone in the workspace.",
         "removed": "Audit deleted.",
-        "proposedNote": "These results rest on facts the AI proposed. Check them on the right and confirm.",
+        "proposedNote": "These results rest on facts the AI proposed. Check and confirm them.",
         "clean": "No error or warning: every rule that applies holds.",
         "sections": {
             "error": "Errors",
